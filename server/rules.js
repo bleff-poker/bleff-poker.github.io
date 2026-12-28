@@ -1,0 +1,49 @@
+import { randomInt } from 'node:crypto';
+import { rankMany, shuffle } from './cards.js';
+
+export const MODES = {
+  classic: { name: 'Классика', text: 'Техасский холдем: две карты на руках, пять общих.' },
+  silly: { name: 'Дурацкий', text: 'Перед каждой раздачей меняется одно правило. Какое — узнаете вместе с картами.' },
+  omaha: { name: 'Омаха', text: 'Четыре карты на руках, в комбинацию идут ровно две из них.' },
+  short: { name: 'Короткая колода', text: 'Самая младшая карта — шестёрка. Флеш старше фулл-хауса.' },
+  blitz: { name: 'Блиц', text: 'Короткие стеки и 8 секунд на ход.' },
+  duel: { name: 'Дуэль', text: 'Один на один, до последней фишки.' },
+};
+
+export const STAKES = [
+  { id: 0, sb: 10, bb: 20, buy: 1000 },
+  { id: 1, sb: 50, bb: 100, buy: 5000 },
+  { id: 2, sb: 250, bb: 500, buy: 25000 },
+  { id: 3, sb: 1000, bb: 2000, buy: 100000 },
+];
+
+const SUIT = ['пики', 'червы', 'бубны', 'трефы'];
+
+// Правила «Дурацкого» режима. make() возвращает флаги, которые понимает движок.
+export const SILLY = {
+  wild: { name: 'Джокеры', make: () => { const r = randomInt(13); return { wild: r, text: `Все ${rankMany(r)} заменяют любую карту.` }; } },
+  low: { name: 'Наоборот', make: () => ({ low: true, text: 'Банк забирает самая слабая комбинация.' }) },
+  three: { name: 'Три на руки', make: () => ({ hole: 3, text: 'У каждого по три карты вместо двух.' }) },
+  forehead: { name: 'Карта на лбу', make: () => ({ forehead: true, text: 'Одну вашу карту видят все, кроме вас.' }) },
+  open: { name: 'Нараспашку', make: () => ({ open: true, text: 'Одна карта каждого игрока открыта для всех.' }) },
+  seven: { name: 'Семь-два', make: () => ({ seven: true, text: 'Выиграете с семёркой и двойкой на руках — каждый доплатит вам 2 больших блайнда.' }) },
+  boards: { name: 'Два борда', make: () => ({ boards: 2, text: 'Общих карт два ряда. За каждый — половина банка.' }) },
+  short: { name: 'Без мелочи', make: () => ({ short: true, text: 'Из колоды убрали всё младше шестёрки. Флеш старше фулл-хауса.' }) },
+  trump: { name: 'Козырь', make: () => { const s = randomInt(4); return { trump: s, text: `Козырь — ${SUIT[s]}. Для козырного флеша хватит четырёх карт.` }; } },
+  six: { name: 'Шестая карта', make: () => ({ six: true, text: 'После ривера выйдет ещё одна общая карта и будет ещё один круг ставок.' }) },
+  swap: { name: 'Обмен', make: () => ({ swap: true, text: 'После флопа можно поменять одну или обе свои карты.' }) },
+  bomb: { name: 'Бомба', make: () => ({ bomb: true, text: 'Все ставят по 2 больших блайнда и сразу смотрят флоп.' }) },
+  fog: { name: 'Туман', make: () => ({ fog: true, text: 'Ривер лежит рубашкой вверх до самого вскрытия.' }) },
+};
+
+export function ruleFor(table) {
+  const m = table.mode;
+  if (m === 'omaha') return { id: '', hole: 4, boards: 1, omaha: true };
+  if (m === 'short') return { id: '', hole: 2, boards: 1, short: true };
+  if (m !== 'silly') return { id: '', hole: 2, boards: 1 };
+  if (table.forceRule) return { hole: 2, boards: 1, id: table.forceRule, name: SILLY[table.forceRule].name, ...SILLY[table.forceRule].make() };
+  // «Мешок» правил: пока не выпадут все, повторов не будет
+  if (!table.bag?.length) table.bag = process.env.RULES ? process.env.RULES.split(',').reverse() : shuffle(Object.keys(SILLY));
+  const id = table.bag.pop();
+  return { hole: 2, boards: 1, id, name: SILLY[id].name, ...SILLY[id].make() };
+}

@@ -1,0 +1,1 @@
+{"name":"blef","version":"1.0.0","private":true,"type":"module","scripts":{"build":"node build.mjs","start":"node server/server.js","test":"node test/engine.test.js && node test/server.test.js"},"dependencies":{"better-sqlite3":"^12.11.1","ws":"^8.23.4"},"devDependencies":{"esbuild":"^0.28.2","lucide-preact":"^1.96.0","preact":"^11.3.0"}}

@@ -1,0 +1,89 @@
+import { useEffect, useReducer } from 'preact/hooks';
+import { playFor, beep } from './sound.js';
+
+export const S = { ready: false, net: 'connecting', me: null, table: null, tours: null, friends: null, info: null, tab: 'play', sheet: null, toasts: [], chat: [], bubbles: {}, tourEnd: null, invite: null, dm: null, view: 'auto', rot: false, unreadChat: 0 };
+const subs = new Set();
+let queued = false;
+export function set(p) { if (p.tours) S.toursAt = performance.now(); Object.assign(S, p); if (!queued) { queued = true; queueMicrotask(() => { queued = false; subs.forEach((f) => f()); }); } }
+export function useS() { const [, f] = useReducer((x) => x + 1, 0); useEffect(() => { subs.add(f); return () => subs.delete(f); }, []); return S; }
+
+let tn = 1;
+export function toast(text, kind = '') { const id = tn++; set({ toasts: [...S.toasts.slice(-2), { id, text, kind }] }); setTimeout(() => set({ toasts: S.toasts.filter((t) => t.id !== id) }), 3800); }
+export const fmt = (n) => Math.round(n || 0).toLocaleString('ru-RU');
+export const plural = (n, a, b, c) => { const x = Math.abs(n) % 100, y = x % 10; return x > 10 && x < 20 ? c : y === 1 ? a : y > 1 && y < 5 ? b : c; };
+
+// ---------- связь с сервером ----------
+const raw = window.__API_BASE__ || '';
+const BASE = raw.startsWith('__PORT_') ? '' : raw.replace(/\/$/, '');
+const dir = location.pathname.replace(/\/[^/]*$/, '');
+const http = (p) => (BASE ? `${BASE}/${p}` : `${dir}/${p}`);
+const wsUrl = () => (/^https?:/.test(BASE) ? BASE : `${location.origin}${dir}/${BASE.replace(/^\/|^\.\//, '')}`).replace(/^http/, 'ws').replace(/\/$/, '') + `/ws?token=${token}`;
+const post = async (p, b) => { const r = await fetch(http(p), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); if (!r.ok) throw new Error(r.status); return r.json(); };
+
+let token = '', ws = null, mode = 'ws', fails = 0, seq = 1, out = [], pollT = 0;
+const wait = new Map();
+function send(m) { if (mode === 'ws' && ws?.readyState === 1) ws.send(JSON.stringify(m)); else { out.push(m); if (mode === 'poll') { clearTimeout(pollT); poll(); } } }
+export function call(t, d, quiet) {
+  return new Promise((ok, no) => {
+    const id = seq++, timer = setTimeout(() => { wait.delete(id); if (!quiet) toast('Нет ответа от сервера'); no(new Error('timeout')); }, 15000);
+    wait.set(id, { ok, no, timer, quiet }); send({ t, d, id });
+  });
+}
+// Вызов из кнопки: ошибка уже показана тостом, дальше её не пробрасываем
+export const run = (t, d, then) => call(t, d).then((r) => then?.(r), () => {});
+
+async function hello() {
+  try { token = (await post('api/hello', { visitor: new URLSearchParams(location.search).get('v') || '' })).token; connect(); } catch { set({ net: 'offline' }); setTimeout(hello, 2500); }
+}
+function connect() {
+  if (mode === 'poll') return poll();
+  let opened = false, w;
+  try { w = ws = new WebSocket(wsUrl()); } catch { mode = 'poll'; return poll(); }
+  const guard = setTimeout(() => { if (!opened) w.close(); }, 5000);
+  w.onopen = () => { opened = true; fails = 0; clearTimeout(guard); out.splice(0).forEach(send); sync(); };
+  w.onmessage = (e) => on(JSON.parse(e.data));
+  w.onclose = () => {
+    clearTimeout(guard); if (ws !== w) return; ws = null; set({ net: 'offline' });
+    if (!opened && ++fails >= 2) { mode = 'poll'; return poll(); }
+    setTimeout(opened ? connect : hello, opened ? 600 : 1500);
+    if (opened) fails = 0;
+  };
+}
+let polling = false, synced = false;
+async function poll() {
+  if (polling) return; polling = true;
+  try {
+    if (!synced) { synced = true; sync(); }
+    const r = await post('api/poll', { token, msgs: out.splice(0) });
+    if (r.gone) { synced = false; polling = false; return hello(); }
+    r.msgs.forEach(on);
+  } catch { set({ net: 'offline' }); synced = false; }
+  polling = false; clearTimeout(pollT); pollT = setTimeout(poll, out.length ? 0 : 800);
+}
+setInterval(() => { if (mode === 'ws' && ws?.readyState === 1) ws.send('{"t":"ping"}'); }, 20000);
+export const sync = () => call('sync', {}, true).then((d) => set({ ...d, ready: true, net: 'ok', table: stamp(d.table) }), () => {});
+const stamp = (v) => { if (v) v.at = performance.now(); return v; };
+
+function on(m) {
+  if (m.re) { const w = wait.get(m.re); if (!w) return; wait.delete(m.re); clearTimeout(w.timer); if (m.ok) w.ok(m.d); else { if (!w.quiet) toast(m.err, 'bad'); w.no(new Error(m.err)); } return; }
+  switch (m.t) {
+    case 'me': return set({ me: m.me });
+    case 'table': { const was = S.table; if (was && was.id !== m.v.id) set({ chat: [], bubbles: {}, unreadChat: 0 }); playFor(was, m.v); return set({ table: stamp(m.v) }); }
+    case 'left': if (m.note) toast(m.note); return set({ table: null, chat: [], bubbles: {}, sheet: null });
+    case 'seated': return set({ sheet: null, tourEnd: null, chat: [], bubbles: {} });
+    case 'tourEnd': beep(m.prize ? 'win' : 'fold'); return set({ tourEnd: m, table: null, sheet: null });
+    case 'tours': return set({ tours: m.v });
+    case 'friends': return set({ friends: m.v });
+    case 'toast': return toast(m.text, m.kind);
+    case 'invite': return set({ invite: m });
+    case 'chat': {
+      set({ chat: [...S.chat.slice(-80), m], bubbles: { ...S.bubbles, [m.from]: m }, unreadChat: S.sheet?.k === 'chat' ? 0 : S.unreadChat + 1 }); beep('msg');
+      return setTimeout(() => { if (S.bubbles[m.from] === m) { const b = { ...S.bubbles }; delete b[m.from]; set({ bubbles: b }); } }, 4500);
+    }
+    case 'dm': {
+      const other = m.m.a === S.me.id ? m.m.b : m.m.a;
+      if (S.dm?.id === other) { set({ dm: { ...S.dm, list: [...S.dm.list, m.m] } }); if (m.m.b === S.me.id) call('dms', { id: other }, true).catch(() => {}); } else if (m.name && !m.m.chips && !m.m.code) { toast(`${m.name}: ${m.m.text}`); beep('msg'); }
+    }
+  }
+}
+export function start() { hello(); }

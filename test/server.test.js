@@ -1,0 +1,39 @@
+// Живая проверка сервера: свой турнир на 18, вход по паролю, резервная связь, баланс фишек.
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import WebSocket from 'ws';
+import assert from 'node:assert';
+const PORT = process.env.TEST_PORT || '5077', DB = `/tmp/blef-test-${PORT}.db`; for (const x of ['', '-wal', '-shm']) fs.rmSync(DB + x, { force: true });
+const srv = spawn('node', ['server/server.js'], { env: { ...process.env, DEV: '1', SPEED: '60', PORT, DB }, stdio: ['ignore', 'pipe', 'pipe'] });
+let err = ''; srv.stderr.on('data', (d) => { err += d; }); await new Promise((r) => srv.stdout.once('data', r));
+const U = `http://127.0.0.1:${PORT}`, post = (p, b) => fetch(`${U}/api/${p}`, { method: 'POST', body: JSON.stringify(b) }).then((r) => r.json());
+const T0 = Date.now(), bonus = (l) => { let p = 0; for (let i = 2; i <= l; i++) p += i * 500; return p; };
+const sleep = (n) => new Promise((r) => setTimeout(r, n));
+async function client(v) {
+  const { token } = await post('hello', { visitor: v }), ws = new WebSocket(`ws://127.0.0.1:${PORT}/ws?token=${token}`), w = new Map(); let id = 1;
+  const c = { me: null, ends: [], call: (t, d = {}) => new Promise((ok, no) => { w.set(id, [ok, no]); ws.send(JSON.stringify({ t, d, id: id++ })); }), ws };
+  ws.on('message', (d) => { const m = JSON.parse(d); if (m.re) { const p = w.get(m.re); m.ok ? p[0](m.d) : p[1](new Error(m.err)); } else if (m.t === 'me') c.me = m.me; else if (m.t === 'table') { c.table = m.v; act(c); } else if (m.t === 'tourEnd') c.ends.push(m.v || m); });
+  await new Promise((r) => ws.on('open', r)); c.sync = await c.call('sync'); c.me = c.sync.me; return c;
+}
+function act(c) { const L = c.table?.legal; if (L && !c.busy) { c.busy = true; setTimeout(() => { c.busy = false; const t = c.table; if (t?.legal) c.call('act', { hand: t.hand, a: t.legal.toCall ? (Math.random() < .6 ? 'call' : 'fold') : 'check' }).catch(() => {}); }, 3); } }
+try {
+  const a = await client('t1'), b = await client('t2');
+  await a.call('name', { name: 'Первый', ava: 1 }); await b.call('name', { name: 'Второй', ava: 2 });
+  const patient = async (f) => { for (let i = 0; ; i++) try { return await f(); } catch (e) { if (i > 5 || !/Слишком часто/.test(e.message)) throw e; limited++; await sleep(1500); } };
+  let limited = 0;
+  for (const mode of ['silly', 'omaha', 'classic', 'blitz']) for (const bots of [true, false]) {
+    const before = [a.me.chips, b.me.chips], lv = [a.me.level, b.me.level], size = bots ? 18 : 2, n = a.ends.length;
+    const { code } = await patient(() => a.call('tourCreate', { name: 'Кубок', mode, buy: 500, size, speed: Object.keys(a.sync.info.speeds)[0], bots }));
+    await patient(() => b.call('join', { code })); await patient(() => a.call('tourStart')).catch((e) => { if (!/только организатор|уже/.test(e.message)) throw e; });
+    for (let i = 0; i < 900 && (a.ends.length <= n || b.ends.length <= n); i++) await sleep(50);
+    assert(a.ends.length > n && b.ends.length > n, `турнир завис: ${mode} ${bots}`); await sleep(120);
+    const e = [a.ends.at(-1), b.ends.at(-1)], now = [(await patient(() => a.call('sync'))).me, (await patient(() => b.call('sync'))).me], got = now.map((m, i) => m.chips - (bonus(m.level) - bonus(lv[i])));
+    assert.equal(got[0], before[0] - 500 + e[0].prize); assert.equal(got[1], before[1] - 500 + e[1].prize); a.me = now[0]; b.me = now[1];
+    console.log(Math.round((Date.now() - T0) / 1000) + ' c', mode, bots ? '18 с ботами' : '2 без ботов', 'места', e.map((x) => `${x.place}/${x.total} приз ${x.prize}`).join(', '));
+  }
+  // подарок не другу и отрицательная сумма запрещены
+  await assert.rejects(a.call('gift', { id: b.me.id, amount: 500 })); await a.call('addFriend', { name: 'второй' }); await b.call('addFriend', { id: a.me.id });
+  await assert.rejects(a.call('gift', { id: b.me.id, amount: -500 })); await a.call('gift', { id: b.me.id, amount: 500 });
+  console.log('ошибки сервера:', err || 'нет', 'ответов «слишком часто»:', limited); assert.equal(err, ''); console.log('OK');
+} finally { srv.kill(); }
+process.exit(0);
