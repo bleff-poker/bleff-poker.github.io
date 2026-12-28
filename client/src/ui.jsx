@@ -77,12 +77,15 @@ export const Chips = ({ n, w = 34, c }) => <span class="pile" style={{ '--pw': `
 // Блайнды: текущий уровень крупно, рядом шаг вниз и вверх, под ними вся лестница
 export const affordable = (list, v, chips, buy) => { let i = Math.max(0, list.findIndex((x) => x.id === v)); while (i > 0 && chips < buy(list[i])) i--; return i; };
 export function Stakes({ value, onChange, list, chips, buy }) {
-  const i = affordable(list, value, chips, buy), x = list[i], can = (k) => list[k] && chips >= buy(list[k]);
-  return <div class="stake" role="group" aria-label="Блайнды">
-    <button type="button" class="ic" aria-label="Блайнды ниже" disabled={!i} onClick={() => onChange(list[i - 1].id)}><Minus size={19} /></button>
-    <div aria-live="polite"><small>Блайнды</small><strong key={i}>{fmt(x.sb)} / {fmt(x.bb)}</strong><small>Вход за стол <b>{fmt(buy(x))}</b></small></div>
-    <button type="button" class="ic" aria-label="Блайнды выше" disabled={!can(i + 1)} onClick={() => onChange(list[i + 1].id)}>{list[i + 1] && !can(i + 1) ? <Lock size={17} /> : <Plus size={19} />}</button>
-    <span class="steps">{list.map((y, k) => <button type="button" key={y.id} class={k === i ? 'on' : k < i ? 'was' : ''} disabled={!can(k)} aria-pressed={k === i} aria-label={`Блайнды ${y.sb} и ${y.bb}`} title={`${fmt(y.sb)}/${fmt(y.bb)}`} onClick={() => onChange(y.id)} />)}</span>
+  // Ползунок ходит только по уровням, которые сейчас по карману
+  const i = affordable(list, value, chips, buy), x = list[i], ok = list.filter((y) => chips >= buy(y)), top = Math.max(0, ok.length - 1), next = list[top + 1], part = top ? i / top : 1;
+  return <div class="take" role="group" aria-label="Сколько беру за стол">
+    <small>Сколько беру за стол</small>
+    <strong key={i}>{fmt(buy(x))}</strong>
+    <input type="range" class="fat" aria-label="Сколько беру за стол" aria-valuetext={`${fmt(buy(x))}, блайнды ${x.sb} и ${x.bb}`} min={0} max={top || 1} step={1} value={top ? i : 1} disabled={!top} style={{ '--p': `calc(17px + (100% - 34px) * ${part})` }} onInput={(e) => { const k = +e.target.value; if (k !== i && list[k]) onChange(list[k].id); }} />
+    <span class="ends"><i>{fmt(buy(list[0]))}</i>{top > 0 && <i>{fmt(buy(list[top]))}</i>}</span>
+    <p><span>Блайнды</span><b>{fmt(x.sb)} / {fmt(x.bb)}</b></p>
+    {next && <small class="nxt"><Lock size={13} />{fmt(next.sb)} / {fmt(next.bb)} откроется с {fmt(buy(next))} на счёте</small>}
   </div>;
 }
 export const short = (n) => (n >= 1e6 ? +(n / 1e6).toFixed(1) + 'M' : n >= 1000 && n % 100 === 0 ? n / 1000 + 'K' : fmt(n)).toString().replace('.', ',');

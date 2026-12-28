@@ -22,7 +22,7 @@ const AI = { first: Star, h100: Flame, h1000: ShieldCheck, bluff25: Drama, full:
 
 // ---------- Играть ----------
 // Каждый режим лежит как карта: нажали и сели за стол
-const DECK = ['silly', 'classic', 'omaha', 'short', 'blitz', 'duel'];
+const DECK = ['classic', 'silly', 'omaha', 'short', 'blitz', 'duel'];
 export function Play() {
   const s = useS(), me = s.me, { stakes } = s.info, [busy, setBusy] = useState(''), buy = (m) => (x) => (m === 'blitz' ? x.blitz : x.buy);
   const stake = affordable(stakes, s.stake, me.chips, buy());
