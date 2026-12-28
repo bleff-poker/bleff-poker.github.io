@@ -46,9 +46,9 @@ const START = 10000, GIFT_DAY = 20000;
 const DAILY = [1000, 1500, 2000, 2500, 3000, 4000, 7000];
 const QUESTS = {
   hands: { text: 'Сыграть 15 раздач', need: 15, prize: 600 }, wins: { text: 'Выиграть 5 банков', need: 5, prize: 800 },
-  bluff: { text: 'Забрать 3 банка без вскрытия', need: 3, prize: 700 }, silly: { text: 'Сыграть 10 раздач в «Дурацком»', need: 10, prize: 700 },
-  combo: { text: 'Выиграть со стритом или старше', need: 1, prize: 900 }, tour: { text: 'Дойти до призов в турнире', need: 1, prize: 1500 },
-  big: { text: 'Выиграть банк от 30 больших блайндов', need: 1, prize: 900 },
+  bluff: { text: '3 банка без вскрытия', need: 3, prize: 700 }, silly: { text: '10 раздач в «Дурацком»', need: 10, prize: 700 },
+  combo: { text: 'Победа со стритом и выше', need: 1, prize: 900 }, tour: { text: 'Призы в турнире', need: 1, prize: 1500 },
+  big: { text: 'Банк от 30 блайндов', need: 1, prize: 900 },
 };
 const ACH = {
   first: { name: 'Начало', text: 'Выиграть первый банк', need: 1, prize: 500 },
@@ -65,12 +65,14 @@ const SHOP = {
 };
 const day = (t = Date.now()) => Math.floor((t + 5 * 3600e3) / 86400e3);
 const week = () => Math.floor((day() + 3) / 7);
+// Характер бота для карточки: доверчивость, напор, блеф — от 1 до 5
+const styleOf = (b) => { const k = (v, a, z) => Math.max(1, Math.min(5, 1 + Math.round(((v - a) / (z - a)) * 4))); return [k(b.loose, -0.09, 0.12), k(b.aggr, 0.2, 0.85), k(b.bluff, 0.02, 0.2)]; };
 const levelOf = (xp) => Math.floor((Math.sqrt(1 + (8 * xp) / 100) - 1) / 2) + 1;
 const xpAt = (l) => 50 * l * (l - 1);
 
 // ---------- пользователи ----------
 const cache = new Map(), rt = new Map();
-const blank = () => ({ xp: 0, ava: randomInt(8), streak: 0, daily: 0, refill: 0, stats: { hands: 0, wins: 0, bluff: 0, shows: 0, showWins: 0, bigpot: 0, tours: 0, tourWins: 0, net: 0, best: null, rules: [] }, items: ['back:plain', 'face:classic'], back: 'plain', face: 'classic', prefs: {}, q: null, ach: {}, gift: { d: 0, s: 0 }, week: { k: 0, n: 0 }, fresh: true });
+const blank = () => ({ xp: 0, ava: randomInt(12), streak: 0, daily: 0, refill: 0, stats: { hands: 0, wins: 0, bluff: 0, shows: 0, showWins: 0, bigpot: 0, tours: 0, tourWins: 0, net: 0, best: null, rules: [] }, items: ['back:plain', 'face:classic'], back: 'plain', face: 'classic', prefs: {}, q: null, ach: {}, gift: { d: 0, s: 0 }, week: { k: 0, n: 0 }, fresh: true });
 function getUser(id) {
   if (cache.has(id)) return cache.get(id);
   const r = Q.user.get(id); if (!r) return null;
@@ -93,13 +95,13 @@ function quests(u) {
   if (u.data.q?.d !== d) u.data.q = { d, list: shuffle(Object.keys(QUESTS)).slice(0, 3).map((id) => ({ id, n: 0, got: false })) };
   return u.data.q.list;
 }
-function bump(u, id, n = 1) { const q = quests(u).find((x) => x.id === id); if (q && q.n < QUESTS[id].need) { q.n = Math.min(QUESTS[id].need, q.n + n); if (q.n === QUESTS[id].need) toast(u.id, `Задание выполнено: ${QUESTS[id].text.toLowerCase()}`, 'good'); } }
+function bump(u, id, n = 1) { const q = quests(u).find((x) => x.id === id); if (q && q.n < QUESTS[id].need) { q.n = Math.min(QUESTS[id].need, q.n + n); if (q.n === QUESTS[id].need) toast(u.id, QUESTS[id].text, 'quest'); } }
 function ach(u, id, n) {
   const a = (u.data.ach[id] ||= { n: 0, got: false }); if (a.n >= ACH[id].need) return;
   a.n = Math.min(ACH[id].need, n ?? a.n + 1);
-  if (a.n >= ACH[id].need) toast(u.id, `Достижение «${ACH[id].name}»`, 'good');
+  if (a.n >= ACH[id].need) toast(u.id, ACH[id].name, 'award');
 }
-function xp(u, n) { const a = levelOf(u.data.xp); u.data.xp += n; const b = levelOf(u.data.xp); if (b > a) { let p = 0; for (let l = a + 1; l <= b; l++) p += l * 500; u.chips += p; toast(u.id, `Уровень ${b}. +${p} фишек`, 'good'); } }
+function xp(u, n) { const a = levelOf(u.data.xp); u.data.xp += n; const b = levelOf(u.data.xp); if (b > a) { let p = 0; for (let l = a + 1; l <= b; l++) p += l * 500; u.chips += p; toast(u.id, `Уровень ${b}: +${p}`, 'level'); } }
 
 function meView(u) {
   const D = u.data, l = levelOf(D.xp), d = day();
@@ -286,7 +288,7 @@ const seat = (u) => { const t = R(u.id).table; const i = t ? t.seatOf(u.id) : -1
 const wake = (t, s) => { s.timeouts = 0; if (s.away) { s.away = false; t.changed(); t.kick(); } };
 
 const API = {
-  sync: (u) => { const t = R(u.id).table; return { me: meView(u), table: t ? t.view(u.id) : null, tours: tourList(u.id), friends: friendList(u.id), info: { modes: MODES, stakes: STAKES.map((s) => ({ ...s, blitz: buyIn('blitz', s) })), rules: Object.entries(SILLY).map(([id, r]) => ({ id, name: r.name, text: ({ wild: 'Одно из достоинств заменяет любую карту.', trump: 'Одна масть — козырь. Для козырного флеша хватит четырёх карт.' })[id] || r.make().text })), shop: SHOP, bots: BOTS.map(({ id, name, about }) => ({ id, name, about })), speeds: SPEEDS } }; },
+  sync: (u) => { const t = R(u.id).table; return { me: meView(u), table: t ? t.view(u.id) : null, tours: tourList(u.id), friends: friendList(u.id), info: { modes: MODES, stakes: STAKES.map((s) => ({ ...s, blitz: buyIn('blitz', s) })), rules: Object.entries(SILLY).map(([id, r]) => ({ id, name: r.name, text: ({ wild: 'Одно из достоинств заменяет любую карту.', trump: 'Одна масть — козырь. Для козырного флеша хватит четырёх карт.' })[id] || r.make().text })), shop: SHOP, bots: BOTS.map((b) => ({ id: b.id, name: b.name, about: b.about, style: styleOf(b) })), speeds: SPEEDS } }; },
   name: (u, { name }) => {
     name = cleanText(name, 14).replace(/\s+/g, ' ');
     if (!/^[\p{L}\p{N}][\p{L}\p{N} _-]{1,13}$/u.test(name)) fail('Имя: от 2 до 14 букв или цифр');
@@ -296,7 +298,7 @@ const API = {
     const t = R(u.id).table; if (t) { t.seats[t.seatOf(u.id)].name = name; t.changed(); }
     pushMe(u);
   },
-  prefs: (u, p) => { for (const k of ['sound', 'theme', 'four', 'hint']) if (k in p && ['string', 'boolean'].includes(typeof p[k])) u.data.prefs[k] = typeof p[k] === 'string' ? p[k].slice(0, 10) : p[k]; if (Number.isInteger(p.ava) && p.ava >= 0 && p.ava < 8) u.data.ava = p.ava; save(u); pushMe(u); },
+  prefs: (u, p) => { for (const k of ['sound', 'theme', 'four', 'hint']) if (k in p && ['string', 'boolean'].includes(typeof p[k])) u.data.prefs[k] = typeof p[k] === 'string' ? p[k].slice(0, 10) : p[k]; if (Number.isInteger(p.ava) && p.ava >= 0 && p.ava < 12) u.data.ava = p.ava; save(u); pushMe(u); },
   password: (u, { pass }) => { pass = String(pass || ''); if (pass.length < 6 || pass.length > 72) fail('Пароль: не короче 6 символов'); if (u.data.fresh) fail('Сначала выберите имя'); u.pass = hash(pass); save(u); pushMe(u); },
   login: (u, { name, pass }, c) => {
     const key = cleanText(name, 14).toLowerCase(), k = key + '|' + u.id, n = tries.get(key) || { n: 0, t: 0 };
@@ -335,7 +337,7 @@ const API = {
   swap: (u, { idx }) => { const [t, i, s] = seat(u); s.timeouts = 0; t.doSwap(i, Array.isArray(idx) ? idx.slice(0, 4) : []); },
   back: (u) => { const [t, , s] = seat(u); wake(t, s); },
   rebuy: (u) => { const [t, , s] = seat(u); if (t.tour) fail('В турнире докупка закрыта'); if (s.stack > 0) return; if (u.chips < t.buy) fail('Не хватает фишек для докупки'); u.chips -= t.buy; s.stack = t.buy; u.escrow = t.buy; s.away = false; save(u); pushMe(u); t.changed(); t.kick(); },
-  chat: (u, { text }) => { const [t, , s] = seat(u); text = cleanText(text, 140); if (!text) return; if (Date.now() - (s.chatAt || 0) < 600) fail('Не так быстро'); s.chatAt = Date.now(); chat(t, s, text); },
+  chat: (u, { text }) => { const [t, , s] = seat(u); text = cleanText(text, 140); if (!text) return; s.said = (s.said || []).filter((x) => Date.now() - x < 5000); if (s.said.length >= 5) fail('Не так быстро'); s.said.push(Date.now()); chat(t, s, text); },
 
   friends: (u) => friendList(u.id),
   addFriend: (u, { name, id }) => {
@@ -388,7 +390,7 @@ function handle(c, m) {
 
 // ---------- сеть: WebSocket, а если он недоступен — обычные запросы ----------
 const sessions = new Map();
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json' };
 const PUB = path.join(ROOT, 'dist', 'public');
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
@@ -444,4 +446,5 @@ setInterval(() => {
   for (const [k, c] of sessions) if (!c.ws && Date.now() - c.seen > (R(c.uid).conns.has(c) ? 15000 : 600000)) { detach(c); if (Date.now() - c.seen > 600000) sessions.delete(k); }
 }, 15000);
 process.on('uncaughtException', (e) => console.error('uncaught', e));
+server.on('error', (e) => { console.error('Сервер не запустился:', e.message); process.exit(1); });
 server.listen(PORT, '0.0.0.0', () => console.log('Блеф слушает порт ' + PORT));

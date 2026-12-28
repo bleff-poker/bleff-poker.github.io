@@ -1,14 +1,18 @@
 import { useEffect, useReducer } from 'preact/hooks';
 import { playFor, beep } from './sound.js';
 
-export const S = { ready: false, net: 'connecting', me: null, table: null, tours: null, friends: null, info: null, tab: 'play', sheet: null, toasts: [], chat: [], bubbles: {}, tourEnd: null, invite: null, dm: null, view: 'auto', rot: false, unreadChat: 0 };
+export const S = { ready: false, net: 'connecting', me: null, table: null, tours: null, friends: null, info: null, tab: 'play', sheet: null, toasts: [], chat: [], bubbles: {}, tourEnd: null, invite: null, dm: null, view: 'auto', rot: false, unreadChat: 0, sub: null, dir: '', stake: 0, burst: 0 };
 const subs = new Set();
 let queued = false;
 export function set(p) { if (p.tours) S.toursAt = performance.now(); Object.assign(S, p); if (!queued) { queued = true; queueMicrotask(() => { queued = false; subs.forEach((f) => f()); }); } }
 export function useS() { const [, f] = useReducer((x) => x + 1, 0); useEffect(() => { subs.add(f); return () => subs.delete(f); }, []); return S; }
 
-let tn = 1;
-export function toast(text, kind = '') { const id = tn++; set({ toasts: [...S.toasts.slice(-2), { id, text, kind }] }); setTimeout(() => set({ toasts: S.toasts.filter((t) => t.id !== id) }), 3800); }
+let tn = 1, tq = [], tt = 0;
+// Награды встают в очередь и идут по одной, ответы на действия показываются сразу
+function nextToast() { const t = tq.shift(); set({ toasts: t ? [t] : [] }); clearTimeout(tt); if (t) tt = setTimeout(nextToast, tq.length ? 1700 : 2900); }
+export function toast(text, kind = '') { const t = { id: tn++, text, kind }; if (/award|quest|level/.test(kind)) { tq.push(t); if (!S.toasts.length) nextToast(); } else { tq.unshift(t); nextToast(); } }
+// Россыпь фишек: награда, покупка, выигранный банк
+export const party = () => { const id = tn++; set({ burst: id }); setTimeout(() => S.burst === id && set({ burst: 0 }), 1700); };
 export const fmt = (n) => Math.round(n || 0).toLocaleString('ru-RU');
 export const plural = (n, a, b, c) => { const x = Math.abs(n) % 100, y = x % 10; return x > 10 && x < 20 ? c : y === 1 ? a : y > 1 && y < 5 ? b : c; };
 
@@ -72,7 +76,7 @@ function on(m) {
   if (m.re) { const w = wait.get(m.re); if (!w) return; wait.delete(m.re); clearTimeout(w.timer); if (m.ok) w.ok(m.d); else { if (!w.quiet) toast(m.err, 'bad'); w.no(new Error(m.err)); } return; }
   switch (m.t) {
     case 'me': return set({ me: m.me });
-    case 'table': { const was = S.table; if (was && was.id !== m.v.id) set({ chat: [], bubbles: {}, unreadChat: 0 }); playFor(was, m.v); return set({ table: stamp(m.v) }); }
+    case 'table': { const was = S.table; if (was?.id !== m.v.id) set({ chat: [], bubbles: {}, unreadChat: 0 }); playFor(was, m.v); if (m.v.phase === 'show' && was?.phase !== 'show' && m.v.seats[m.v.you]?.win) party(); return set({ table: stamp(m.v) }); }
     case 'left': if (m.note) toast(m.note); return set({ table: null, chat: [], bubbles: {}, sheet: null });
     case 'seated': return set({ sheet: null, tourEnd: null, chat: [], bubbles: {} });
     case 'tourEnd': beep(m.prize ? 'win' : 'fold'); return set({ tourEnd: m, table: null, sheet: null });
@@ -81,6 +85,7 @@ function on(m) {
     case 'toast': return toast(m.text, m.kind);
     case 'invite': return set({ invite: m });
     case 'chat': {
+      const w = S.table?.seats[m.seat]; if (w) m.who = { ava: w.ava, bot: w.bot };
       set({ chat: [...S.chat.slice(-80), m], bubbles: { ...S.bubbles, [m.from]: m }, unreadChat: S.sheet?.k === 'chat' ? 0 : S.unreadChat + 1 }); beep('msg');
       return setTimeout(() => { if (S.bubbles[m.from] === m) { const b = { ...S.bubbles }; delete b[m.from]; set({ bubbles: b }); } }, 4500);
     }

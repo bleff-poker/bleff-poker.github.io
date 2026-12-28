@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import WebSocket from 'ws';
 import assert from 'node:assert';
 const PORT = process.env.TEST_PORT || '5077', DB = `/tmp/blef-test-${PORT}.db`; for (const x of ['', '-wal', '-shm']) fs.rmSync(DB + x, { force: true });
-const srv = spawn('node', ['server/server.js'], { env: { ...process.env, DEV: '1', SPEED: '60', PORT, DB }, stdio: ['ignore', 'pipe', 'pipe'] });
-let err = ''; srv.stderr.on('data', (d) => { err += d; }); await new Promise((r) => srv.stdout.once('data', r));
+const srv = spawn(process.execPath, ['server/server.js'], { env: { ...process.env, DEV: '1', SPEED: '60', PORT, DB }, stdio: ['ignore', 'pipe', 'pipe'] });
+let err = ''; srv.stderr.on('data', (d) => { err += d; }); await new Promise((r, no) => { srv.stdout.once('data', r); srv.once('exit', (c) => no(new Error(`сервер не запустился (код ${c}): ${err}`))); });
 const U = `http://127.0.0.1:${PORT}`, post = (p, b) => fetch(`${U}/api/${p}`, { method: 'POST', body: JSON.stringify(b) }).then((r) => r.json());
 const T0 = Date.now(), bonus = (l) => { let p = 0; for (let i = 2; i <= l; i++) p += i * 500; return p; };
 const sleep = (n) => new Promise((r) => setTimeout(r, n));
@@ -34,6 +34,7 @@ try {
     console.log(Math.round((Date.now() - T0) / 1000) + ' c', mode, bots ? '18 с ботами' : '2 без ботов', 'места', e.map((x) => `${x.place}/${x.total} приз ${x.prize}`).join(', '));
   }
   // подарок не другу и отрицательная сумма запрещены
+  await sleep(5200); // счётчик частоты запросов обнуляется раз в 5 с, при SPEED=60 он забит ходами
   await assert.rejects(a.call('gift', { id: b.me.id, amount: 500 })); await a.call('addFriend', { name: 'второй' }); await b.call('addFriend', { id: a.me.id });
   await assert.rejects(a.call('gift', { id: b.me.id, amount: -500 })); await a.call('gift', { id: b.me.id, amount: 500 });
   console.log('ошибки сервера:', err || 'нет', 'ответов «слишком часто»:', limited); assert.equal(err, ''); console.log('OK');
