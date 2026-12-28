@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
-import { ChevronLeft, MessageCircle, CircleHelp, UserPlus, Check, Smile, Minus, Plus, ArrowUp, LogOut, Play, Undo2, Repeat2, Hand, Timer as Clock } from 'lucide-preact';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { ChevronLeft, MessageCircle, CircleHelp, UserPlus, Check, Smile, Minus, Plus, ArrowUp, LogOut, Play, Undo2, Repeat2, Hand, Timer as Clock } from './icons.jsx';
 import { useS, S, set, run, fmt, toast } from './store.js';
 import { Ava, Card, Num, REACT, RuleTile, Say, Suit, Tile, open } from './ui.jsx';
 
@@ -14,7 +14,7 @@ function Seat({ s, v, big }) {
   const turn = v.turn === s.i, b = S.bubbles[s.id ?? ''] || Object.values(S.bubbles).find((x) => x.seat === s.i && s.bot), [key, st] = useTimer(v, turn);
   const show = v.phase === 'show', idle = s.offline ? 'нет связи' : s.away ? 'отошёл' : !s.inHand ? (s.stack ? 'ждёт' : 'без фишек') : '';
   const tag = s.combo && !s.folded ? [short(s.combo), 'combo'] : idle ? [idle, 'mutd'] : s.allin ? ['олл-ин', 'hot'] : s.last ? [LAST[s.last], TONE[s.last] || ''] : null;
-  return <button type="button" class={`seat ${turn ? 'turn' : ''} ${s.folded || !s.inHand ? 'out' : ''} ${s.win ? 'won' : ''} h${v.hole}`} onClick={() => open('player', { id: s.id, bot: s.bot })} aria-label={`${s.name}, ${fmt(s.stack)} фишек${tag ? ', ' + tag[0] : ''}`}>
+  return <button type="button" data-i={s.i} class={`seat ${turn ? 'turn' : ''} ${s.folded || !s.inHand ? 'out' : ''} ${s.win ? 'won' : ''} h${v.hole}`} onClick={() => open('player', { id: s.id, bot: s.bot })} aria-label={`${s.name}, ${fmt(s.stack)} фишек${tag ? ', ' + tag[0] : ''}`}>
     <span class="head"><Ava key={key} ava={s.ava} bot={s.bot} s={big} timer={st || undefined} />{v.button === s.i && <i class="d" title="Дилер">D</i>}{b && <span class={`bub ${REACT[b.text] ? 'emo' : ''}`} key={b.ts}><Say t={b.text} /></span>}</span>
     <span class="minis">{s.cards.map((c, i) => <Card key={`${v.hand}-${i}-${c}`} c={c} k="xs" back={s.back} i={i} wild={v.rule?.wild} dim={s.best && c >= 0 && !s.best.includes(c)} />)}</span>
     <span class="who"><b>{s.name}</b><span class="stk">{s.win ? <Num v={s.win} sign /> : fmt(s.stack)}</span></span>
@@ -92,15 +92,32 @@ export function ChatBox({ log }) {
 }
 export const copy = (code, what = 'Код') => { const ok = () => toast(`${what} «${code}»: скопировано`, 'good'); try { navigator.clipboard.writeText(code).then(ok, () => toast(`${what}: ${code}`)); } catch { toast(`${what}: ${code}`); } };
 
+// Ставки уходят в банк, банк уходит победителю. Считаем по раскладке, а не по экрану: стол бывает повёрнут и уменьшен
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+function useFly(root, v) {
+  const was = useRef({});
+  useLayoutEffect(() => {
+    const el = root.current, p = was.current, at = (q) => { let n = el.querySelector(q), x = 0, y = 0; if (!n) return null; x = n.offsetWidth / 2; y = n.offsetHeight / 2; while (n && n !== el) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } return [x, y]; };
+    const seat = (i) => at(i === v.you ? '.mine .stack' : `.seat[data-i="${i}"] .head`), bets = v.seats.map((s) => s?.bet || 0);
+    const fly = (a, b, d) => { if (!a || !b) return; for (let k = 0; k < 3; k++) { const c = document.createElement('i'); c.className = 'flychip'; el.append(c); const t = ([x, y], z) => `translate(${x - 8}px, ${y - 8}px) scale(${z})`; c.animate([{ transform: t(a, 0.7), opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.8 }, { transform: t(b, 0.8), opacity: 0 }], { duration: 480, delay: d + k * 70, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' }).onfinish = () => c.remove(); } };
+    if (!calm.matches && p.hand === v.hand) {
+      if (p.bets?.some(Boolean) && (!bets.some(Boolean) || (v.phase === 'show' && p.phase !== 'show'))) p.bets.forEach((b, i) => b && fly(seat(i), at('.pot'), 0));
+      if (v.phase === 'show' && p.phase !== 'show') v.result?.winners.forEach((w) => fly(at('.pot'), seat(w.i), 520));
+    }
+    was.current = { hand: v.hand, bets, phase: v.phase };
+  }, [v]);
+}
+
 export function TableScreen() {
   const s = useS(), v = s.table, me = v.you >= 0 ? v.seats[v.you] : null, picked = s.picked || [], [emo, setEmo] = useState(false);
   useEffect(() => { if (picked.length) set({ picked: [] }); }, [v.hand, v.swap]);
   useEffect(() => { if (!emo) return; const f = (e) => { if (!e.target.closest('.emo-w')) setEmo(false); }; addEventListener('pointerdown', f); return () => removeEventListener('pointerdown', f); }, [emo]);
+  const root = useRef(); useFly(root, v);
   const n = v.seats.length, others = Array.from({ length: n - 1 }, (_, k) => v.seats[(v.you + 1 + k) % n]).filter(Boolean), t = v.tour, few = others.length < 3, L = s.layout;
   const [, tick] = useState(0); useEffect(() => { if (!t) return; const i = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(i); }, [!!t]);
   const left = t && Math.max(0, Math.round((t.nextIn - (performance.now() - v.at)) / 1000)), mb = me && S.bubbles[me.id];
   const hint = s.me.prefs.hint === false && v.phase !== 'show' ? '' : me?.combo || v.hint;
-  return <main class={`tbl ${v.phase} ${few ? 'few' : ''}`}>
+  return <main data-m={v.mode} ref={root} class={`tbl ${v.phase} ${few ? 'few' : ''}`}>
     <header class="thead">
       <button type="button" class="ic" aria-label="Выйти из-за стола" onClick={() => (t || (me?.inHand && !me.folded && v.phase !== 'show' && v.phase !== 'idle') ? open('exit') : run('leave'))}><ChevronLeft size={20} strokeWidth={2.4} /></button>
       <div class="tinfo"><h1>{t ? t.name : v.modeName}</h1><small>{t && <><b>{t.rank}</b> из {t.left}<i /></>}{fmt(v.sb)}/{fmt(v.bb)}{t && <><i /><Clock size={11} strokeWidth={2.6} />{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</>}</small></div>

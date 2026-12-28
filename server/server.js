@@ -9,6 +9,7 @@ import { Table } from './engine.js';
 import { Tour, SPEEDS } from './tour.js';
 import { BOTS } from './bots.js';
 import { MODES, STAKES, SILLY } from './rules.js';
+import { authList, authStart, authBack, authTake, PACKS, payOn, payNew, payGet } from './services.js';
 import { shuffle, unpack, comboName } from './cards.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -24,6 +25,8 @@ CREATE TABLE IF NOT EXISTS friends (a INTEGER, b INTEGER, ok INTEGER DEFAULT 0, 
 CREATE TABLE IF NOT EXISTS dms (id INTEGER PRIMARY KEY AUTOINCREMENT, a INTEGER, b INTEGER, text TEXT, chips INTEGER DEFAULT 0, code TEXT DEFAULT '', ts INTEGER, seen INTEGER DEFAULT 0);
 CREATE INDEX IF NOT EXISTS dms_pair ON dms (a, b, id);
 CREATE TABLE IF NOT EXISTS hist (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, ts INTEGER, title TEXT, delta INTEGER, note TEXT, cards TEXT);
+CREATE TABLE IF NOT EXISTS links (provider TEXT, sub TEXT, uid INTEGER, PRIMARY KEY (provider, sub));
+CREATE TABLE IF NOT EXISTS orders (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, pack TEXT, chips INTEGER, rub INTEGER, pay TEXT UNIQUE, status TEXT DEFAULT 'new', ts INTEGER);
 CREATE INDEX IF NOT EXISTS hist_uid ON hist (uid, id);
 `);
 // После перезапуска возвращаем всё, что лежало на столах и во взносах
@@ -38,6 +41,7 @@ const Q = {
   dms: db.prepare('SELECT * FROM (SELECT * FROM dms WHERE (a = ? AND b = ?) OR (a = ? AND b = ?) ORDER BY id DESC LIMIT 80) ORDER BY id'),
   unread: db.prepare('SELECT a, COUNT(*) n FROM dms WHERE b = ? AND seen = 0 GROUP BY a'), read: db.prepare('UPDATE dms SET seen = 1 WHERE b = ? AND a = ?'),
   hist: db.prepare('INSERT INTO hist (uid, ts, title, delta, note, cards) VALUES (?, ?, ?, ?, ?, ?)'), hists: db.prepare('SELECT ts, title, delta, note, cards FROM hist WHERE uid = ? ORDER BY id DESC LIMIT 40'),
+  link: db.prepare('SELECT uid FROM links WHERE provider = ? AND sub = ?'), links: db.prepare('SELECT provider FROM links WHERE uid = ?'), setLink: db.prepare('INSERT INTO links (provider, sub, uid) VALUES (?, ?, ?)'),
   trim: db.prepare('DELETE FROM hist WHERE uid = ? AND id < (SELECT MAX(id) - 4000 FROM hist)'),
 };
 
@@ -108,7 +112,7 @@ function meView(u) {
   if (u.chips + u.escrow >= 100000) ach(u, 'rich', u.chips + u.escrow);
   const r = R(u.id);
   return {
-    id: u.id, name: u.name, chips: u.chips, onTable: u.escrow, hasPass: !!u.pass, fresh: D.fresh, ava: D.ava, back: D.back, face: D.face, items: D.items, prefs: D.prefs, stats: { ...D.stats, rules: D.stats.rules.length },
+    id: u.id, name: u.name, chips: u.chips, onTable: u.escrow, hasPass: !!u.pass, links: Q.links.all(u.id).map((x) => x.provider), fresh: D.fresh, ava: D.ava, back: D.back, face: D.face, items: D.items, prefs: D.prefs, stats: { ...D.stats, rules: D.stats.rules.length },
     level: l, xp: D.xp - xpAt(l), xpNeed: xpAt(l + 1) - xpAt(l),
     daily: { ready: D.daily < d, streak: D.daily >= d - 1 ? D.streak : 0, list: DAILY }, refill: { ok: u.chips + u.escrow + u.entry < 1000, inMs: Math.max(0, D.refill - Date.now()) },
     quests: quests(u).map((q) => ({ ...q, text: QUESTS[q.id].text, need: QUESTS[q.id].need, prize: QUESTS[q.id].prize })),
@@ -288,7 +292,7 @@ const seat = (u) => { const t = R(u.id).table; const i = t ? t.seatOf(u.id) : -1
 const wake = (t, s) => { s.timeouts = 0; if (s.away) { s.away = false; t.changed(); t.kick(); } };
 
 const API = {
-  sync: (u) => { const t = R(u.id).table; return { me: meView(u), table: t ? t.view(u.id) : null, tours: tourList(u.id), friends: friendList(u.id), info: { modes: MODES, stakes: STAKES.map((s) => ({ ...s, blitz: buyIn('blitz', s) })), rules: Object.entries(SILLY).map(([id, r]) => ({ id, name: r.name, text: ({ wild: 'Одно из достоинств заменяет любую карту.', trump: 'Одна масть — козырь. Для козырного флеша хватит четырёх карт.' })[id] || r.make().text })), shop: SHOP, bots: BOTS.map((b) => ({ id: b.id, name: b.name, about: b.about, style: styleOf(b) })), speeds: SPEEDS } }; },
+  sync: (u) => { const t = R(u.id).table; return { me: meView(u), table: t ? t.view(u.id) : null, tours: tourList(u.id), friends: friendList(u.id), info: { modes: MODES, stakes: STAKES.map((s) => ({ ...s, blitz: buyIn('blitz', s) })), rules: Object.entries(SILLY).map(([id, r]) => ({ id, name: r.name, text: ({ wild: 'Одно из достоинств заменяет любую карту.', trump: 'Одна масть — козырь. Для козырного флеша хватит четырёх карт.' })[id] || r.make().text })), shop: SHOP, auth: authList, packs: Object.entries(PACKS).map(([id, p]) => ({ id, ...p })), pay: payOn, bots: BOTS.map((b) => ({ id: b.id, name: b.name, about: b.about, style: styleOf(b) })), speeds: SPEEDS } }; },
   name: (u, { name }) => {
     name = cleanText(name, 14).replace(/\s+/g, ' ');
     if (!/^[\p{L}\p{N}][\p{L}\p{N} _-]{1,13}$/u.test(name)) fail('Имя: от 2 до 14 букв или цифр');
@@ -308,7 +312,23 @@ const API = {
     tries.delete(key); if (o.id === u.id) return {};
     leaveCash(u); unregister(u); if (c.visitor) Q.setVis.run(c.visitor, o.id); switchTo(c, o); return { switched: true };
   },
-  logout: (u, _, c) => { if (!u.pass) fail('Сначала задайте пароль, иначе в аккаунт будет не вернуться'); if (R(u.id).table?.tour) fail('Сначала доиграйте турнир'); leaveCash(u); unregister(u); const n = newUser(); if (c.visitor) Q.setVis.run(c.visitor, n.id); switchTo(c, n); return { switched: true }; },
+  social: (u, { p }, c) => { const url = authStart(String(p), c.token); if (!url) fail('Этот вход ещё не подключён'); return { url }; },
+  socialDone: (u, { code }, c) => {
+    const d = authTake(code, c.token); if (!d) fail('Вход не завершён. Попробуйте ещё раз');
+    const l = Q.link.get(d.p, d.sub), o = l && getUser(l.uid);
+    if (!o) { if (Q.links.all(u.id).some((x) => x.provider === d.p)) fail('К этому кабинету уже привязан другой такой аккаунт'); Q.setLink.run(d.p, d.sub, u.id); pushMe(u); return { linked: true }; }
+    if (o.id === u.id) return { linked: true };
+    if (R(u.id).table?.tour) fail('Сначала доиграйте турнир');
+    leaveCash(u); unregister(u); if (c.visitor) Q.setVis.run(c.visitor, o.id); switchTo(c, o); return { switched: true };
+  },
+  pay: async (u, { id }) => {
+    const pack = Object.hasOwn(PACKS, id) && PACKS[id]; if (!pack) fail('Нет такого набора'); if (!payOn) fail('Оплата ещё не подключена');
+    const n = db.prepare("SELECT COUNT(*) n FROM orders WHERE uid = ? AND status = 'pending' AND ts > ?").get(u.id, Date.now() - 600e3).n; if (n >= 5) fail('Слишком много неоплаченных заказов. Подождите 10 минут');
+    const order = Number(db.prepare('INSERT INTO orders (uid, pack, chips, rub, ts) VALUES (?, ?, ?, ?, ?)').run(u.id, id, pack.chips, pack.rub, Date.now()).lastInsertRowid);
+    let p; try { p = await payNew(order, pack); } catch (e) { console.error('оплата', e.message); fail('Касса не отвечает. Деньги не списаны'); }
+    db.prepare("UPDATE orders SET pay = ?, status = 'pending' WHERE id = ?").run(p.id, order); return { url: p.confirmation?.confirmation_url };
+  },
+  logout: (u, _, c) => { if (!u.pass && !Q.links.get(u.id)) fail('Сначала задайте пароль, иначе в аккаунт будет не вернуться'); if (R(u.id).table?.tour) fail('Сначала доиграйте турнир'); leaveCash(u); unregister(u); const n = newUser(); if (c.visitor) Q.setVis.run(c.visitor, n.id); switchTo(c, n); return { switched: true }; },
 
   daily: (u) => { const D = u.data, d = day(); if (D.daily >= d) fail('Сегодня бонус уже получен'); D.streak = D.daily === d - 1 ? (D.streak % 7) + 1 : 1; D.daily = d; const p = DAILY[D.streak - 1]; u.chips += p; save(u); pushMe(u); return { got: p }; },
   refill: (u) => { if (u.chips + u.escrow + u.entry >= 1000) fail('Подъёмные доступны, когда осталось меньше 1000 фишек'); if (u.data.refill > Date.now()) fail('Подъёмные ещё не готовы'); u.data.refill = Date.now() + 3600e3; u.chips += 2000; save(u); pushMe(u); return { got: 2000 }; },
@@ -379,13 +399,26 @@ const API = {
   tourStart: (u) => { const t = R(u.id).tour; if (!t || t.host !== u.id) fail('Начать может только организатор'); if (!t.bots && t.players.size < 2) fail('Нужно хотя бы два игрока'); t.start(); pushTours(); },
 };
 
+// Фишки начисляем только после ответа самой кассы и ровно один раз на заказ
+async function settle(pay) {
+  const o = db.prepare('SELECT * FROM orders WHERE pay = ?').get(String(pay)); if (!o || o.status !== 'pending') return;
+  const p = await payGet(o.pay);
+  if (p.status === 'canceled') return void db.prepare("UPDATE orders SET status = 'canceled' WHERE id = ? AND status = 'pending'").run(o.id);
+  if (p.status !== 'succeeded' || !p.paid || p.amount?.currency !== 'RUB' || Number(p.amount.value) !== o.rub || p.metadata?.order !== String(o.id)) return;
+  const u = getUser(o.uid);
+  const ok = db.transaction(() => { if (!db.prepare("UPDATE orders SET status = 'succeeded' WHERE id = ? AND status = 'pending'").run(o.id).changes) return false; u.chips += o.chips; save(u); return true; })();
+  if (ok) { push(u.id, { t: 'paid', chips: o.chips }); pushMe(u); }
+}
+if (payOn) setInterval(() => { for (const o of db.prepare("SELECT pay FROM orders WHERE status = 'pending' AND ts > ?").all(Date.now() - 86400e3)) settle(o.pay).catch((e) => console.error('проверка оплаты', e.message)); }, Number(process.env.PAY_POLL || 15000));
+
 function attach(c, u) { c.uid = u.id; const r = R(u.id), was = r.conns.size; r.conns.add(c); r.off = 0; if (r.table) { const s = r.table.seats[r.table.seatOf(u.id)]; if (s) { s.offline = false; r.table.changed(); } } if (!was) presence(u.id); }
 function detach(c) { const r = rt.get(c.uid); if (!r || !r.conns.delete(c) || r.conns.size) return; presence(c.uid); if (r.table) { const s = r.table.seats[r.table.seatOf(c.uid)]; if (s) { s.offline = true; r.table.changed(); } } }
 function switchTo(c, u) { detach(c); attach(c, u); }
 function handle(c, m) {
   if (!m || typeof m.t !== 'string' || !Object.hasOwn(API, m.t)) return;
   const now = Date.now(); if (now - (c.w || 0) > 5000) { c.w = now; c.n = 0; } if (++c.n > 80) { if (c.n < 400) c.send({ re: m.id, ok: false, err: 'Слишком часто. Подождите пару секунд' }); return; }
-  try { const u = getUser(c.uid); const r = API[m.t](u, m.d && typeof m.d === 'object' ? m.d : {}, c); c.send({ re: m.id, ok: true, d: r ?? {} }); } catch (e) { if (!(e instanceof Oops)) console.error(m.t, e); c.send({ re: m.id, ok: false, err: e instanceof Oops ? e.message : 'Что-то сломалось. Попробуйте ещё раз' }); }
+  const bad = (e) => { if (!(e instanceof Oops)) console.error(m.t, e); c.send({ re: m.id, ok: false, err: e instanceof Oops ? e.message : 'Что-то сломалось. Попробуйте ещё раз' }); };
+  try { const r = API[m.t](getUser(c.uid), m.d && typeof m.d === 'object' ? m.d : {}, c), ok = (d) => c.send({ re: m.id, ok: true, d: d ?? {} }); if (r?.then) r.then(ok, bad); else ok(r); } catch (e) { bad(e); }
 }
 
 // ---------- сеть: WebSocket, а если он недоступен — обычные запросы ----------
@@ -395,6 +428,11 @@ const PUB = path.join(ROOT, 'dist', 'public');
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   const json = (o, s = 200) => { res.writeHead(s, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(o)); };
+  const back = req.method === 'GET' && url.pathname.match(/\/auth\/(google|yandex|apple)\/callback$/);
+  if (back) {
+    const page = (code) => { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' }); res.end(`<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Блеф</title><body style="font:17px system-ui;display:grid;place-content:center;height:90vh;text-align:center"><p>${code ? 'Готово, вернитесь в игру' : 'Вход не удался. Вернитесь в игру и попробуйте ещё раз'}</p>${code ? `<script>new BroadcastChannel('blef-auth').postMessage('${code}');setTimeout(()=>close(),600)</script>` : ''}`); };
+    authBack(back[1], url.searchParams).then(page, (e) => { console.error('вход', e.message); page(null); }); return;
+  }
   if (req.method === 'POST' && url.pathname.startsWith('/api/')) {
     let b = ''; req.on('data', (d) => { b += d; if (b.length > 20000) req.destroy(); });
     req.on('end', () => {
@@ -407,6 +445,8 @@ const server = http.createServer((req, res) => {
         sessions.set(token, { token, visitor, uid: u.id, queue: [], seen: Date.now(), ws: null, send(m) { if (this.ws) { if (this.ws.readyState === 1) this.ws.send(JSON.stringify(m)); } else { this.queue.push(m); if (this.queue.length > 200) this.queue.shift(); } } });
         return json({ token });
       }
+      // Уведомлению кассы не верим на слово: по номеру платежа переспрашиваем её саму
+      if (url.pathname === '/api/pay/hook') { if (payOn && body.object?.id) settle(body.object.id).then(() => json({}), () => json({}, 500)); else json({}); return; }
       if (url.pathname === '/api/poll') {
         const c = sessions.get(body.token); if (!c) return json({ gone: true });
         c.seen = Date.now(); if (!c.ws && !R(c.uid).conns.has(c)) attach(c, getUser(c.uid));

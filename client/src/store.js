@@ -11,7 +11,7 @@ let tn = 1, tq = [], tt = 0;
 // Награды встают в очередь и идут по одной, ответы на действия показываются сразу
 function nextToast() { const t = tq.shift(); set({ toasts: t ? [t] : [] }); clearTimeout(tt); if (t) tt = setTimeout(nextToast, tq.length ? 1700 : 2900); }
 export function toast(text, kind = '') { const t = { id: tn++, text, kind }; if (/award|quest|level/.test(kind)) { tq.push(t); if (!S.toasts.length) nextToast(); } else { tq.unshift(t); nextToast(); } }
-// Россыпь фишек: награда, покупка, выигранный банк
+// Россыпь мастей: награда, покупка, выигранный банк
 export const party = () => { const id = tn++; set({ burst: id }); setTimeout(() => S.burst === id && set({ burst: 0 }), 1700); };
 export const fmt = (n) => Math.round(n || 0).toLocaleString('ru-RU');
 export const plural = (n, a, b, c) => { const x = Math.abs(n) % 100, y = x % 10; return x > 10 && x < 20 ? c : y === 1 ? a : y > 1 && y < 5 ? b : c; };
@@ -82,6 +82,7 @@ function on(m) {
     case 'tourEnd': beep(m.prize ? 'win' : 'fold'); return set({ tourEnd: m, table: null, sheet: null });
     case 'tours': return set({ tours: m.v });
     case 'friends': return set({ friends: m.v });
+    case 'paid': party(); toast(`+${fmt(m.chips)}`, 'coin'); return set({ sheet: S.sheet?.k === 'pack' ? null : S.sheet });
     case 'toast': return toast(m.text, m.kind);
     case 'invite': return set({ invite: m });
     case 'chat': {
@@ -95,4 +96,10 @@ function on(m) {
     }
   }
 }
-export function start() { hello(); }
+// Вход и оплата идут в отдельном окне: открываем его сразу по нажатию, иначе браузер его не пустит
+export async function away(t, d) {
+  const w = window.open('', '_blank'); if (!w) return toast('Разрешите всплывающие окна и попробуйте ещё раз', 'bad');
+  w.opener = null; try { w.location = (await call(t, d)).url; } catch { w.close(); }
+}
+if ('BroadcastChannel' in window) new BroadcastChannel('blef-auth').onmessage = (e) => call('socialDone', { code: e.data }, true).then((r) => { toast(r.switched ? 'С возвращением' : 'Аккаунт привязан', 'good'); set({ sheet: null }); sync(); }, () => {});
+export function start() { hello(); if (/[?&]paid=/.test(location.search)) setTimeout(() => toast('Проверяем оплату. Фишки придут сами'), 1500); }

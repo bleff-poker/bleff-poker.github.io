@@ -1,26 +1,27 @@
 import { render } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
-import { Spade, Trophy, Users, User, Monitor, Smartphone, RotateCwSquare, ChevronLeft, Plus, Signal, Wifi, BatteryFull, Check, TriangleAlert, Award, Star } from 'lucide-preact';
-import { useS, S, set, start, fmt } from './store.js';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { Spade, Trophy, Users, User, Monitor, Smartphone, RotateCwSquare, ChevronLeft, Plus, Signal, Wifi, BatteryFull, Check, TriangleAlert, Award, Star, Storefront } from './icons.jsx';
+import { useS, S, set, start } from './store.js';
 import { setSound, unlock } from './sound.js';
 import { TableScreen } from './table.jsx';
-import { Play, Tours, Friends, Cabinet, Sheets, SUBS } from './screens.jsx';
-import { Ava, Card, Coin, Tile, open } from './ui.jsx';
+import { Play, Tours, Friends, Cabinet, Shop, Sheets, SUBS } from './screens.jsx';
+import { Ava, Card, Coin, Tile, Burst, Count } from './ui.jsx';
 
-const TABS = [['play', 'Играть', Spade, Play], ['tours', 'Турниры', Trophy, Tours], ['friends', 'Друзья', Users, Friends], ['me', 'Кабинет', User, Cabinet]];
-const claims = (me) => (me.daily.ready ? 1 : 0) + me.quests.filter((q) => q.n >= q.need && !q.got).length + (me.refill.ok && !me.refill.inMs ? 1 : 0);
+const TABS = [['tours', 'Турниры', Trophy, Tours], ['friends', 'Друзья', Users, Friends], ['play', 'Играть', Spade, Play], ['shop', 'Магазин', Storefront, Shop], ['me', 'Кабинет', User, Cabinet]], at = (id) => TABS.findIndex((t) => t[0] === id);
+const claims = (me) => (me.daily.ready ? 1 : 0) + (me.refill.ok && !me.refill.inMs ? 1 : 0);
 const go = (id) => set({ tab: id, sub: null, dir: '' });
 
-const Bal = ({ me }) => <button type="button" class="bal" onClick={() => open('earn')} aria-label={`Фишек: ${me.chips}. Получить ещё`}><Coin s={17} /><b key={S.burst || 0}>{fmt(me.chips)}</b><i><Plus size={14} strokeWidth={2.4} /></i>{claims(me) > 0 && <em class="dot" />}</button>;
+const Bal = ({ me }) => <button type="button" class="bal" onClick={() => go('shop')} aria-label={`Фишек: ${me.chips}. Открыть магазин`}><Coin s={17} /><b><Count v={me.chips} /></b><i><Plus size={14} strokeWidth={2.4} /></i>{claims(me) > 0 && <em class="dot" />}</button>;
 function Head({ s }) {
   const me = s.me, desk = s.layout === 'desk';
   if (s.tab === 'me' && s.sub && !desk) return <header class="bar-top sub"><button type="button" class="ic" aria-label="Назад в кабинет" onClick={() => set({ sub: null, dir: 'out' })}><ChevronLeft size={20} strokeWidth={2.4} /></button><h1>{SUBS[s.sub]}</h1><Bal me={me} /></header>;
   return <header class="bar-top">{s.tab === 'play' && !desk ? <button type="button" class="hello" aria-label="Кабинет" onClick={() => go('me')}><Ava ava={me.ava} s={38} /><span><b>{me.name}</b><small>Уровень {me.level}</small></span></button> : <h1>{TABS.find((t) => t[0] === s.tab)[1]}</h1>}
     <Bal me={me} />{!s.big && <button type="button" class="ic" aria-label="Повернуть экран" aria-pressed={s.rot} onClick={() => set({ rot: !s.rot })}><RotateCwSquare size={17} strokeWidth={2.3} /></button>}</header>;
 }
+// На телефоне «Играть» стоит в центре, на компьютере идёт первой строкой
 function Nav({ s }) {
-  const at = TABS.findIndex((t) => t[0] === s.tab), me = s.me;
-  return <nav class="tabs" aria-label="Разделы" style={{ '--at': at }}><i class="glide" />{TABS.map(([id, t, I]) => { const n = id === 'friends' ? me.unread + me.requests : id === 'me' ? me.ach.filter((a) => a.n >= a.need && !a.got).length : 0; return <button type="button" aria-current={s.tab === id ? 'page' : undefined} onClick={() => go(id)}><I size={22} strokeWidth={2} /><span>{t}</span>{n > 0 && <i class="badge">{n}</i>}</button>; })}</nav>;
+  const me = s.me, list = s.layout === 'desk' ? [TABS[2], TABS[0], TABS[1], TABS[3], TABS[4]] : TABS;
+  return <nav class={`tabs t-${s.tab}`} data-m={s.mode || 'silly'} aria-label="Разделы" style={{ '--at': list.findIndex((t) => t[0] === s.tab) }}><i class="glide" />{list.map(([id, t, I]) => { const on = s.tab === id, n = id === 'friends' ? me.unread + me.requests : id === 'me' ? me.ach.filter((a) => a.n >= a.need && !a.got).length : id === 'shop' ? claims(me) : 0; return <button type="button" key={id} class={id === 'play' ? 'mid-btn' : ''} aria-current={on ? 'page' : undefined} onClick={() => go(id)}><em key={on ? 1 : 0}><I size={id === 'play' ? 26 : 22} /></em><span>{t}</span>{n > 0 && <i class="badge">{n}</i>}</button>; })}</nav>;
 }
 // Строка состояния, как на телефоне: видна только в рамке на компьютере
 function Status() {
@@ -49,7 +50,8 @@ function App() {
   const dark = p.theme === 'dark' || (p.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
   useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light'; }, [dark]);
   useEffect(() => setSound(p.sound !== false), [p.sound]);
-  const Tab = TABS.find((t) => t[0] === s.tab)[3];
+  const Tab = TABS[at(s.tab)][3], seen = useRef({ tab: s.tab, dir: '' });
+  if (seen.current.tab !== s.tab) seen.current = { tab: s.tab, dir: at(s.tab) > at(seen.current.tab) ? 'fwd' : 'rev' };
   return <div class={`host ${framed ? 'framed' : ''} ${big ? 'big' : ''}`}>
     {big && <div class="fmtbar"><div role="group" aria-label="Формат экрана">
       <button type="button" aria-pressed={s.view === 'auto'} onClick={() => set({ view: 'auto' })}><Monitor size={15} strokeWidth={2.2} />Компьютер</button>
@@ -62,8 +64,9 @@ function App() {
         {layout === 'desk' && <div class="logo"><Card c={48} k="xs" /><strong>Блеф</strong></div>}
         <Nav s={s} />
         <Head s={s} />
-        <main class="scroll" key={s.tab}><Tab /></main>
+        <main class={`scroll ${seen.current.dir}`} key={s.tab}><Tab /></main>
       </div>}
+      {s.burst > 0 && <Burst key={s.burst} />}
       {s.ready && <Sheets />}
       {s.ready && s.net === 'offline' && <p class="netbar" role="status">Нет связи. Восстанавливаем…</p>}
       <div class="toasts" role="status">{s.toasts.map((t) => <p key={t.id} class={t.kind}>{NOTE[t.kind]?.()}<span>{t.text}</span></p>)}</div>

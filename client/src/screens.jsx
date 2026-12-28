@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { Hash, SquarePlus, BookOpen, UserPlus, Check, Users, Timer, Spade, Shuffle, Scissors, Trophy, Drama, TrendingUp, Medal, Coins, Flame, ShieldCheck, House, Grid2x2, Gem, Dices, Crown, Gift, Star, Copy, ChartNoAxesColumn, Award, Palette, History, Settings as Cog, Pencil, Sun, Moon, SunMoon, Volume2, Lightbulb, KeyRound, LogIn, LogOut, Monitor, Smartphone, RotateCwSquare, Lock, User, ArrowUp, UserCheck, X, Bot, Plus, MessageCircle, UserMinus, Hand, Zap, Swords, Clover } from 'lucide-preact';
-import { useS, S, set, run, call, fmt, toast, plural, sync, party } from './store.js';
-import { Ava, AVAS, Bar, Card, Done, Fan, Li, Num, Ring, Row, RuleTile, Seg, Sheet, Stakes, Sum, Switch, Tile, open, close, short, useDrag } from './ui.jsx';
+import { Hash, SquarePlus, BookOpen, UserPlus, Check, Timer, Spade, Shuffle, Trophy, Drama, TrendingUp, Medal, Coins, Flame, ShieldCheck, House, Grid2x2, Gem, Dices, Crown, Gift, Star, Copy, Chart, Award, History, Cog, Pencil, Sun, Moon, SunMoon, Volume2, Lightbulb, KeyRound, LogIn, LogOut, Monitor, Smartphone, RotateCwSquare, Lock, User, ArrowUp, X, Bot, Plus, MessageCircle, UserMinus, Hand, Zap, Clover, Apple } from './icons.jsx';
+import { useS, S, set, run, call, fmt, toast, plural, sync, party, away } from './store.js';
+import { Ava, AVAS, Bar, Card, Chips, Count, Done, Fan, Li, Num, Ring, Row, RuleTile, Seg, Sheet, Stakes, Sum, Switch, Tile, open, close, short, useDrag } from './ui.jsx';
 import { ChatBox, copy } from './table.jsx';
 
 const clock = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -30,7 +30,7 @@ function Modes({ mode }) {
   const pick = (id) => { set({ mode: id }); to(id); };
   const scroll = () => { clearTimeout(t.current); t.current = setTimeout(() => { if (S.layout === 'desk' || !ref.current) return; const id = near(); if (id !== S.mode) set({ mode: id }); }, 90); };
   return <section class="modes" aria-label="Режимы">
-    <div class={flat ? 'mgrid' : 'rail'} ref={ref} onScroll={scroll} role="radiogroup" aria-label="Режим игры">{ids.map((id) => <button type="button" role="radio" aria-checked={mode === id} class="mode" onClick={() => pick(id)}>
+    <div class={flat ? 'mgrid' : 'rail'} ref={ref} onScroll={scroll} role="radiogroup" aria-label="Режим игры">{ids.map((id) => <button type="button" role="radio" aria-checked={mode === id} data-m={id} class="mode" onClick={() => pick(id)}>
       <Fan id={id} /><span class="mt"><b>{s.info.modes[id].name}</b><small>{MODE[id][0]}</small><small class="mm">{MODE[id][1]}</small></span>
     </button>)}</div>
     {!flat && <div class="dots" aria-hidden="true">{ids.map((id) => <i class={id === mode ? 'on' : ''} />)}</div>}
@@ -40,10 +40,10 @@ export function Play() {
   const s = useS(), me = s.me, { stakes } = s.info, stake = s.stake || 0, [busy, setBusy] = useState(false), mode = s.mode || 'silly';
   const buy = (x) => (mode === 'blitz' ? x.blitz : x.buy), sum = buy(stakes[stake]);
   const go = () => { setBusy(true); call('quick', { mode, stake }).catch(() => {}).finally(() => setBusy(false)); };
-  return <div class="page play">
+  return <div class="page play" data-m={mode}>
     <Modes mode={mode} />
     <section class="start"><Stakes value={stake} onChange={(v) => set({ stake: v })} list={stakes} chips={me.chips} buy={buy} />
-      <button type="button" class="btn pri big" disabled={busy || me.chips < sum} onClick={go}>Играть за {fmt(sum)}</button></section>
+      <button type="button" class="btn pri big" disabled={busy || me.chips < sum} onClick={go}><Spade size={18} />Играть за {fmt(sum)}</button></section>
     <div class="quick">{[[SquarePlus, 'Свой стол', () => open('create')], [Hash, 'По коду', () => open('join')], [Trophy, 'Турнир', () => open('tourCreate')], [BookOpen, 'Правила', () => open('rules')]].map(([I, t, f]) => <button type="button" onClick={f}><I size={21} strokeWidth={1.8} /><span>{t}</span></button>)}</div>
     <div class="aside">
       {me.refill.ok && <section class="card-l gift"><Tile i={Coins} s={24} /><span class="lt"><b>Фишки кончились</b><small>2 000 каждый час</small></span><button type="button" class="btn pri sm" disabled={me.refill.inMs > 0} onClick={refill}>{me.refill.inMs > 0 ? `${Math.ceil(me.refill.inMs / 60000)} мин` : 'Взять'}</button></section>}
@@ -55,15 +55,21 @@ export function Play() {
 const Days = () => { const d = S.me.daily, k = d.streak % 7; return <span class="days" aria-label={`День ${k + 1} из 7`}>{d.list.map((_, i) => <i class={i < k ? 'was' : i === k && d.ready ? 'now' : ''} />)}</span>; };
 const Quests = () => <section class="grp"><h2>Задания</h2><div class="list">{S.me.quests.map((q) => { const I = QI[q.id] || Star, ok = q.n >= q.need; return <div class="li quest"><Tile i={I} /><span class="lt"><b>{q.text}</b><span class="prog"><Bar v={q.n} n={q.need} /><small>{q.n}/{q.need}</small></span></span>{q.got ? <Done t="" /> : ok ? <button type="button" class="btn pri sm" onClick={() => run('quest', { id: q.id }, won)}>+{fmt(q.prize)}</button> : <Sum v={q.prize} />}</div>; })}</div></section>;
 
-function Earn() {
-  const s = useS(), me = s.me, d = me.daily, k = d.streak % 7, n = me.ach.filter((a) => a.n >= a.need && !a.got).length;
-  return <Sheet title="Фишки"><div class="purse"><strong><Num v={me.chips} /></strong>{me.onTable > 0 && <small>и ещё {fmt(me.onTable)} за столом</small>}</div>
-    <div class="week">{d.list.map((p, i) => <span class={i < k || (!d.ready && i === (d.streak - 1) % 7 && i < k) ? 'was' : i === k && d.ready ? 'now' : ''}><small>{i + 1}</small>{i < k ? <Check size={18} strokeWidth={2.2} /> : i === 6 ? <Gift size={18} strokeWidth={1.8} /> : <i class="pip" />}<b>{short(p)}</b></span>)}</div>
-    <button type="button" class="btn pri big" disabled={!d.ready} onClick={daily}>{d.ready ? `Забрать ${fmt(d.list[k])}` : `Завтра ещё ${fmt(d.list[k])}`}</button>
-    {me.refill.ok && <div class="list"><Li icon={Coins} title="Помощь новичку" sub="2 000 раз в час" end={<button type="button" class="btn pri sm" disabled={me.refill.inMs > 0} onClick={refill}>{me.refill.inMs > 0 ? `${Math.ceil(me.refill.inMs / 60000)} мин` : 'Взять'}</button>} /></div>}
-    <Quests />
-    <div class="list"><Li icon={Award} title="Награды" end={n > 0 ? <span class="badge">{n}</span> : `${me.ach.filter((a) => a.got).length}/${me.ach.length}`} onClick={() => { close(); set({ tab: 'me', sub: 'ach' }); }} /><Li icon={Trophy} title="Турниры" onClick={() => { close(); set({ tab: 'tours' }); }} /></div>
-  </Sheet>;
+// ---------- Магазин ----------
+const PC = ['b', 'g', 'r', 'p'];
+export function Shop() {
+  const s = useS(), me = s.me, d = me.daily, k = d.streak % 7;
+  return <div class="page shop">
+    <section class="grp"><h2>Пополнить</h2><div class="packs">{s.info.packs.map((p, i) => <button type="button" data-c={PC[i]} onClick={() => open('pack', { id: p.id })}><Chips n={i + 1} w={46} /><b>{fmt(p.chips)}</b><span>{fmt(p.rub)} ₽</span></button>)}</div>{!s.info.pay && <small class="mut note">Оплата пока не подключена, скоро заработает</small>}</section>
+    <section class="grp"><h2>Бесплатно</h2><div class="card-l free"><div class="week">{d.list.map((p, i) => <span class={i < k ? 'was' : i === k && d.ready ? 'now' : ''}><small>{i + 1}</small>{i < k ? <Check size={16} /> : i === 6 ? <Gift size={18} /> : <i class="pip" />}<b>{short(p)}</b></span>)}</div>
+      <button type="button" class="btn pri" disabled={!d.ready} onClick={daily}><Gift size={18} />{d.ready ? `Забрать ${fmt(d.list[k])}` : `Завтра ещё ${fmt(d.list[k])}`}</button></div>
+      {me.refill.ok && <div class="list"><Li icon={Coins} title="Помощь новичку" sub="2 000 раз в час" end={<button type="button" class="btn pri sm" disabled={me.refill.inMs > 0} onClick={refill}>{me.refill.inMs > 0 ? `${Math.ceil(me.refill.inMs / 60000)} мин` : 'Взять'}</button>} /></div>}</section>
+    {[['back', 'Рубашка карт'], ['face', 'Лицо карт']].map(([k, t]) => <section class="grp"><h2>{t}</h2><div class="goods">{Object.entries(s.info.shop).filter(([id]) => id.startsWith(k)).map(([id, it]) => { const own = me.items.includes(id), on = me[k] === id.split(':')[1]; return <button type="button" class={on ? 'on' : ''} aria-pressed={on} onClick={() => (own ? run('buy', { id }) : open('item', { id }))}>{good(id)}<b>{it.name}</b>{on ? <Done t="" /> : own ? <small>Ваша</small> : <Sum v={it.price} />}</button>; })}</div></section>)}
+  </div>;
+}
+function Pack({ id }) {
+  const s = useS(), i = s.info.packs.findIndex((p) => p.id === id), p = s.info.packs[i];
+  return <Sheet title="Пополнить"><div class="center packbig" data-c={PC[i]}><Chips n={i + 1} w={92} /><strong>{fmt(p.chips)}</strong><small class="mut">Фишки игровые, на деньги не меняются</small></div><button type="button" class="btn pri big" disabled={!s.info.pay} onClick={() => away('pay', { id })}>{s.info.pay ? `Оплатить ${fmt(p.rub)} ₽` : 'Оплата скоро заработает'}</button></Sheet>;
 }
 
 // ---------- Турниры ----------
@@ -73,7 +79,7 @@ export function Tours() {
   const ms = (c) => c.startIn - (performance.now() - S.toursAt);
   const act = (c, k = 'sm') => (c.in ? <button type="button" class={`btn ${k}`} onClick={() => run('tourLeave')}>Отменить</button> : <button type="button" class={`btn ${k === 'big' ? 'pri big' : 'sm'}`} disabled={!!my || s.me.chips < c.buy} onClick={() => run('tourJoin', { id: c.id })}>{c.buy ? `За ${fmt(c.buy)}` : 'Записаться'}</button>);
   return <div class="page tours">
-    <section class="hero"><Fan cards={[45, 44, 47]} /><small>Бесплатный турнир</small><h2>{fmt(f.fund)}</h2><small>{f.modeName}, записались {f.count} из {f.size}</small><Prizes list={f.prizes} /><div class="when"><span class="count"><small>Старт через</small>{clock(ms(f))}</span>{act(f, 'big')}</div></section>
+    <section class="hero" data-m={f.mode || 'silly'}><Fan cards={[49, 45, 41]} /><small>Бесплатный турнир</small><h2>{fmt(f.fund)}</h2><small>{f.modeName}, записались {f.count} из {f.size}</small><Prizes list={f.prizes} /><div class="when"><span class="count"><small>Старт через</small>{clock(ms(f))}</span>{act(f, 'big')}</div></section>
     <div class="cols"><section class="grp"><h2>Быстрые</h2><div class="list plain">{T.quick.map((c) => <div class="li"><span class="lt"><b>Призы {fmt(c.prizes[0])} и {fmt(c.prizes[1])}</b><small>{c.in ? <span class="go">{c.startIn ? `Старт через ${clock(ms(c))}` : 'Ждём начала'}</span> : '6 игроков, старт сразу'}</small></span>{act(c)}</div>)}</div></section>
       <section class="grp"><h2>С друзьями</h2>{T.own.length > 0 && <div class="list own">{T.own.map((c) => <div class="own1"><div class="li"><Fan id={c.mode} k="xs" /><span class="lt"><b>{c.name}</b><small>{c.modeName}, {c.count} из {c.size}</small></span>{act(c)}</div>{c.in && <div class="pair"><button type="button" class="btn sm" onClick={() => copy(c.code)}><Copy size={15} />{c.code}</button><button type="button" class="btn sm" onClick={() => open('invite')}><UserPlus size={15} />Позвать</button>{c.host && <button type="button" class="btn pri sm" onClick={() => run('tourStart')}>Начать</button>}</div>}</div>)}</div>}
         <div class="list">{!my && <Li icon={SquarePlus} title="Создать турнир" onClick={() => open('tourCreate')} />}<Li icon={Hash} title="Войти по коду" onClick={() => open('join')} /></div></section></div>
@@ -111,7 +117,7 @@ function Dm() {
 }
 
 // ---------- Кабинет ----------
-export const SUBS = { stats: 'Статистика', ach: 'Награды', shop: 'Карты', hist: 'История', set: 'Настройки' };
+export const SUBS = { stats: 'Статистика', ach: 'Награды', hist: 'История', set: 'Настройки' };
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 export function Cabinet() {
   const s = useS(), me = s.me, st = me.stats, desk = s.layout === 'desk', sub = s.sub || (desk ? 'stats' : null), n = me.ach.filter((a) => a.n >= a.need && !a.got).length;
@@ -119,17 +125,28 @@ export function Cabinet() {
   const root = <div class="cabroot">
     <section class="prof"><button type="button" class="pic" aria-label="Изменить имя и аватар" onClick={() => open('name')}><Ava ava={me.ava} s={84} ring={me.xp / me.xpNeed} /><i class="pen"><Pencil size={13} strokeWidth={2.6} /></i></button><h2>{me.name}</h2><span class="lvl"><Star size={12} fill="currentColor" />Уровень {me.level}<em>{me.xp}/{me.xpNeed}</em></span></section>
     <div class="trip"><button type="button" onClick={go('hist')}><Hand size={18} /><b>{fmt(st.hands)}</b><small>раздач</small></button><button type="button" onClick={go('stats')}><Trophy size={18} /><b>{pct(st.wins, st.hands)}%</b><small>побед</small></button><button type="button" onClick={go('stats')}><TrendingUp size={18} /><b>{st.net > 0 ? '+' : ''}{short(st.net)}</b><small>итог</small></button></div>
-    <nav class="list menu" aria-label="Кабинет">{[['stats', ChartNoAxesColumn], ['ach', Award, n > 0 ? <span class="badge">{n}</span> : `${me.ach.filter((a) => a.got).length}/${me.ach.length}`], ['shop', Palette], ['hist', History], ['set', Cog]].map(([k, I, e]) => <Li icon={I} title={SUBS[k]} end={e} onClick={go(k)} class={desk && sub === k ? 'on' : ''} />)}</nav>
+    <nav class="list menu" aria-label="Кабинет">{[['stats', Chart], ['ach', Award, n > 0 ? <span class="badge">{n}</span> : `${me.ach.filter((a) => a.got).length}/${me.ach.length}`], ['hist', History], ['set', Cog]].map(([k, I, e]) => <Li icon={I} title={SUBS[k]} end={e} onClick={go(k)} class={desk && sub === k ? 'on' : ''} />)}</nav>
   </div>;
-  const P = sub && { stats: Stats, ach: Achs, shop: Shop, hist: Hist, set: Settings }[sub];
+  const P = sub && { stats: Stats, ach: Achs, hist: Hist, set: Settings }[sub];
   if (desk) return <div class="page cabdesk">{root}<section class="cabsub" key={sub}><h2 class="big">{SUBS[sub]}</h2><P /></section></div>;
   return <div class={`page cab ${sub ? 'push' : s.dir === 'out' ? 'pop' : ''}`} key={sub || 'root'}>{sub ? <P /> : root}</div>;
 }
+function Line({ list }) {
+  const pts = [0]; list.slice().reverse().forEach((x) => pts.push(pts.at(-1) + x.delta));
+  const hi = Math.max(...pts), lo = Math.min(...pts), y = (v) => 92 - ((v - lo) / (hi - lo || 1)) * 84, x = (i) => (i / (pts.length - 1)) * 100, d = pts.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(2)} ${y(v).toFixed(2)}`).join(''), end = pts.at(-1);
+  return <div class={`line ${end < 0 ? 'neg' : ''}`} role="img" aria-label={`Последние ${list.length}: ${fmt(end)}`}><div><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="ar" d={`${d}L100 100L0 100Z`} /><path class="zr" d={`M0 ${y(0)}H100`} /><path class="ln" d={d} /></svg></div><i style={{ top: `${y(end)}%` }} /></div>;
+}
 function Stats() {
-  const st = S.me.stats;
-  return <div class="stack-v"><section class="card-l bestc">{st.best ? <><div class="hand">{st.best.cards.map((c) => <Card c={c} k="md" />)}</div><small>Лучшая комбинация</small><b>{st.best.name}</b></> : <><div class="hand ghost">{[48, 44, 40, 36, 32].map((c) => <Card c={c} k="md" />)}</div><small>Здесь будет ваша лучшая комбинация</small></>}</section>
-    <div class="duo stat"><div><Ring v={pct(st.wins, st.hands) / 100}>{pct(st.wins, st.hands)}%</Ring><span>Выиграно</span></div><div><Ring v={pct(st.showWins, st.shows) / 100}>{pct(st.showWins, st.shows)}%</Ring><span>На вскрытии</span></div></div>
-    <div class="list"><Li icon={Spade} title="Раздач" end={fmt(st.hands)} /><Li icon={Drama} title="Без вскрытия" end={fmt(st.bluff)} /><Li icon={Coins} title="Крупнейший банк" end={fmt(st.bigpot)} /><Li icon={TrendingUp} title="Итог" end={<Num v={st.net} sign />} /><Li icon={Trophy} title="Турниров" end={fmt(st.tours)} /><Li icon={Crown} title="Первых мест" end={fmt(st.tourWins)} /></div></div>;
+  const st = S.me.stats, [h, setH] = useState(null); useEffect(() => { call('history', {}, true).then(setH, () => {}); }, [S.me.chips]);
+  if (!st.hands) return <div class="none"><Fan id="classic" /><b>Здесь появится ваша игра</b><small>График, победы и лучшая комбинация</small><button type="button" class="btn pri sm" onClick={() => set({ tab: 'play', sub: null })}>Играть</button></div>;
+  const seg = [['g', 'Забрали без вскрытия', st.bluff], ['b', 'Выиграли на вскрытии', st.showWins], ['r', 'Проиграли на вскрытии', Math.max(0, st.shows - st.showWins)]]; seg.push(['n', 'Спасовали', Math.max(0, st.hands - seg.reduce((a, x) => a + x[2], 0))]);
+  const sum = h?.reduce((a, x) => a + x.delta, 0);
+  return <div class="stack-v stats">
+    <section class="card-l net"><small>Итог за всё время</small><strong class={st.net < 0 ? 'neg' : ''}>{st.net > 0 && '+'}<Count v={st.net} /></strong>{h?.length > 1 && <><Line list={h} /><small>Последние {h.length}: {sum > 0 && '+'}{fmt(sum)}</small></>}</section>
+    <section class="card-l outs"><header><b>{pct(st.wins, st.hands)}% побед</b><small>{fmt(st.hands)} {plural(st.hands, 'раздача', 'раздачи', 'раздач')}</small></header><div class="segs">{seg.map(([c, , n]) => n > 0 && <i data-c={c} style={{ flexGrow: n }} />)}</div><ul>{seg.map(([c, t, n]) => <li><i data-c={c} />{t}<b>{fmt(n)}</b></li>)}</ul></section>
+    <div class="facts">{[[Coins, 'Крупнейший банк', st.bigpot], [Trophy, 'Турниров', st.tours], [Crown, 'Первых мест', st.tourWins, 'p'], [Dices, 'Правил покорено', `${st.rules}/13`, 'b']].map(([I, t, v, c = I.c]) => <div data-c={c}><i class="tile" data-c={c}><I size={22} /></i><b>{typeof v === 'number' ? fmt(v) : v}</b><small>{t}</small></div>)}</div>
+    {st.best && <section class="card-l bestc"><small>Лучшая комбинация</small><b>{st.best.name}</b><div class="hand">{st.best.cards.map((c, i) => <Card c={c} k="md" i={i} />)}</div></section>}
+  </div>;
 }
 const Achs = () => <div class="badges">{S.me.ach.map((a) => { const I = AI[a.id] || Star, ok = a.n >= a.need; return <button type="button" class={a.got ? 'got' : ok ? 'ok' : 'no'} onClick={() => open('ach', { id: a.id })}><Ring v={a.n / a.need} s={62}><Tile i={I} s={24} /></Ring><b>{a.name}</b>{ok && !a.got && <i class="dot" />}</button>; })}</div>;
 function AchCard({ id }) {
@@ -137,10 +154,6 @@ function AchCard({ id }) {
   return <Sheet title={a.name}><div class="center"><Ring v={a.n / a.need} s={112}><Tile i={I} s={44} /></Ring><p>{a.text}</p>{a.need > 1 && <small class="mut">{fmt(a.n)} из {fmt(a.need)}</small>}</div>{a.got ? <p class="center"><Done /></p> : <button type="button" class="btn pri big" disabled={!ok} onClick={() => run('achieve', { id }, (r) => { won(r); close(); })}>{ok ? 'Забрать' : 'Приз'} {fmt(a.prize)}</button>}</Sheet>;
 }
 const good = (id, big) => { const [k, v] = id.split(':'); return k === 'back' ? <Card c={-1} back={v} k={big ? 'xl' : 'md'} /> : <span class={`f-${v}`}><Card c={41} k={big ? 'xl' : 'md'} /></span>; };
-function Shop() {
-  const s = useS(), me = s.me;
-  return <div class="stack-v shop">{[['back', 'Рубашка'], ['face', 'Лицо']].map(([k, t]) => <section class="grp"><h2>{t}</h2><div class="goods">{Object.entries(s.info.shop).filter(([id]) => id.startsWith(k)).map(([id, it]) => { const own = me.items.includes(id), on = me[k] === id.split(':')[1]; return <button type="button" class={on ? 'on' : ''} aria-pressed={on} onClick={() => (own ? run('buy', { id }) : open('item', { id }))}>{good(id)}<b>{it.name}</b>{on ? <Done t="" /> : own ? <small>Ваша</small> : <Sum v={it.price} />}</button>; })}</div></section>)}</div>;
-}
 function Item({ id }) { const s = useS(), it = s.info.shop[id], no = s.me.chips < it.price; return <Sheet title={it.name}><div class="center show">{good(id, true)}</div><button type="button" class="btn pri big" disabled={no} onClick={() => run('buy', { id }, () => { close(); party(); })}>{no ? `Нужно ${fmt(it.price)} фишек` : `Купить за ${fmt(it.price)}`}</button></Sheet>; }
 function Hist() {
   const s = useS(), [h, setH] = useState(null);
@@ -150,13 +163,18 @@ function Hist() {
   if (h && !h.length) return <div class="none"><Fan id="classic" /><b>Пока пусто</b><small>Сыграйте первую раздачу</small><button type="button" class="btn pri sm" onClick={() => set({ tab: 'play', sub: null })}>Играть</button></div>;
   return <div class="stack-v">{g.map(([d, l]) => <section class="grp"><h2>{d}</h2><div class="list hist">{l.map((x) => <div class="li"><span class="minis">{x.cards.slice(0, 4).map((c) => <Card c={c} k="xs" />)}</span><span class="lt"><b>{x.title}</b><small>{x.note}</small></span><Num v={x.delta} sign class={`end ${x.delta > 0 ? 'plus' : ''}`} /></div>)}</div></section>)}</div>;
 }
+const Goo = ({ size = 20 }) => <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" /><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" /><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" /><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" /></svg>;
+const Yan = ({ size = 20 }) => <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#FC3F1D" /><path fill="#fff" d="M13.6 18.7h2.2V5.3h-3.2c-3.2 0-4.9 1.65-4.9 4.07 0 1.94.92 3.08 2.57 4.26l-2.86 5.07h2.4l3.19-5.7-1.1-.74c-1.34-.9-2-1.61-2-3.13 0-1.34.95-2.25 2.74-2.25h.96z" /></svg>;
+const SVC = [['google', 'Google', Goo], ['apple', 'Apple', Apple], ['yandex', 'Яндекс', Yan]];
+const Social = () => { const a = useS().info.auth, any = SVC.some(([k]) => a[k]); return <div class="social"><div>{SVC.map(([k, t, I]) => <button type="button" class="btn" disabled={!a[k]} aria-label={`Войти через ${t}`} onClick={() => away('social', { p: k })}><I size={20} />{t}</button>)}</div>{!any && <small class="mut">Вход через сервисы скоро заработает</small>}</div>; };
 function Settings() {
   const s = useS(), p = s.me.prefs, up = (d) => run('prefs', d);
   return <div class="stack-v sets">
     <section class="grp"><h2>Вид</h2><Seg label="Тема" value={p.theme || 'auto'} onChange={(v) => up({ theme: v })} options={[['light', <><Sun size={16} />Светлая</>], ['dark', <><Moon size={16} />Тёмная</>], ['auto', <><SunMoon size={16} />Авто</>]]} />
       {s.big ? <Seg label="Экран" value={s.view} onChange={(v) => set({ view: v })} options={[['auto', <><Monitor size={16} />Компьютер</>], ['port', <><Smartphone size={16} />Телефон</>], ['land', <><Smartphone size={16} class="side90" />Боком</>]]} /> : <Seg label="Экран" value={s.rot} onChange={(v) => set({ rot: v })} options={[[false, <><Smartphone size={16} />Как держу</>], [true, <><RotateCwSquare size={16} />Повернуть</>]]} />}</section>
     <section class="grp"><h2>Игра</h2><div class="list"><Switch icon={Volume2} label="Звук" value={p.sound !== false} onChange={(v) => up({ sound: v })} /><Switch icon={Clover} label="Четыре цвета мастей" value={p.four} onChange={(v) => up({ four: v })} /><Switch icon={Lightbulb} label="Подсказывать комбинацию" value={p.hint !== false} onChange={(v) => up({ hint: v })} /></div></section>
-    <section class="grp"><h2>Аккаунт</h2><div class="list"><Li icon={User} title="Имя и аватар" onClick={() => open('name')} /><Li icon={KeyRound} title="Пароль" end={s.me.hasPass ? 'Задан' : 'Не задан'} onClick={() => open('pass')} /><Li icon={LogIn} title="Войти в другой" onClick={() => open('login')} />{s.me.hasPass && <Li icon={LogOut} title="Выйти" danger onClick={() => run('logout', {}, sync)} />}</div><small class="mut note">{s.me.hasPass ? 'Вход с любого устройства по имени и паролю. ' : 'С паролем можно войти с другого устройства. '}Фишки игровые, на деньги не меняются.</small></section>
+    <section class="grp"><h2>Быстрый вход</h2><div class="list">{SVC.map(([k, t, I]) => { const on = s.me.links.includes(k), can = s.info.auth[k]; return <Li pic={<span class="tile"><I size={21} /></span>} title={t} end={on ? <Done t="Привязан" /> : can ? <button type="button" class="btn sm" onClick={() => away('social', { p: k })}>Привязать</button> : 'Скоро'} />; })}</div></section>
+    <section class="grp"><h2>Аккаунт</h2><div class="list"><Li icon={User} title="Имя и аватар" onClick={() => open('name')} /><Li icon={KeyRound} title="Пароль" end={s.me.hasPass ? 'Задан' : 'Не задан'} onClick={() => open('pass')} /><Li icon={LogIn} title="Войти в другой" onClick={() => open('login')} />{(s.me.hasPass || s.me.links.length > 0) && <Li icon={LogOut} title="Выйти" danger onClick={() => run('logout', {}, sync)} />}</div><small class="mut note">{s.me.hasPass ? 'Вход с любого устройства по имени и паролю. ' : 'С паролем можно войти с другого устройства. '}Фишки игровые, на деньги не меняются.</small></section>
   </div>;
 }
 
@@ -192,10 +210,10 @@ function Name({ first }) {
     <div class="center"><Ava key={ava} ava={ava} s={96} class="pop face-big" /></div>
     <div class="avas" role="radiogroup" aria-label="Аватар">{Array.from({ length: AVAS }, (_, i) => <button type="button" role="radio" aria-checked={i === ava} aria-label={`Аватар ${i + 1}`} onClick={() => setAva(i)}><Ava ava={i} s={44} /></button>)}</div>
     <label class="field-ic"><User size={17} /><input aria-label="Имя в игре" maxLength={14} autocomplete="nickname" value={n} placeholder="Имя, от 2 до 14 знаков" onInput={(e) => setN(e.target.value)} /></label>
-    {first && <button type="button" class="btn quiet" onClick={() => open('login')}>У меня есть аккаунт</button>}</form></Sheet>;
+    {first && <button type="button" class="btn quiet" onClick={() => open('login')}>У меня есть аккаунт</button>}</form>{first && <Social />}</Sheet>;
 }
 function Pass() { const [p, setP] = useState(''), s = useS(); return <Sheet title="Пароль"><form class="stack-v" onSubmit={(e) => { e.preventDefault(); run('password', { pass: p }, () => { close(); toast('Пароль сохранён', 'good'); }); }}><div class="center"><small class="mut">Имя «{s.me.name}» и этот пароль откроют аккаунт на другом устройстве</small></div><label class="field-ic"><Lock size={17} /><input type="password" aria-label="Новый пароль" placeholder="Не короче 6 знаков" autocomplete="new-password" value={p} onInput={(e) => setP(e.target.value)} /></label><button class="btn pri big" disabled={p.length < 6} type="submit">Сохранить</button></form></Sheet>; }
-function Login() { const [n, setN] = useState(''), [p, setP] = useState(''); return <Sheet title="Вход"><form class="stack-v" onSubmit={(e) => { e.preventDefault(); run('login', { name: n, pass: p }, () => { close(); sync(); }); }}><label class="field-ic"><User size={17} /><input aria-label="Имя в игре" placeholder="Имя в игре" autocomplete="username" value={n} onInput={(e) => setN(e.target.value)} /></label><label class="field-ic"><Lock size={17} /><input type="password" aria-label="Пароль" placeholder="Пароль" autocomplete="current-password" value={p} onInput={(e) => setP(e.target.value)} /></label><button class="btn pri big" type="submit" disabled={!n || !p}>Войти</button></form></Sheet>; }
+function Login() { const [n, setN] = useState(''), [p, setP] = useState(''); return <Sheet title="Вход"><form class="stack-v" onSubmit={(e) => { e.preventDefault(); run('login', { name: n, pass: p }, () => { close(); sync(); }); }}><label class="field-ic"><User size={17} /><input aria-label="Имя в игре" placeholder="Имя в игре" autocomplete="username" value={n} onInput={(e) => setN(e.target.value)} /></label><label class="field-ic"><Lock size={17} /><input type="password" aria-label="Пароль" placeholder="Пароль" autocomplete="current-password" value={p} onInput={(e) => setP(e.target.value)} /></label><button class="btn pri big" type="submit" disabled={!n || !p}>Войти</button></form><Social /></Sheet>; }
 const Meter = ({ t, v }) => <div class="meter"><span>{t}</span>{Array.from({ length: 5 }, (_, i) => <i class={i < v ? 'on' : ''} />)}</div>;
 function Player({ id, bot }) {
   const s = useS(), [p, setP] = useState(null), b = bot && s.info.bots.find((x) => x.id === bot);
@@ -215,10 +233,10 @@ const Exit = () => { const t = S.table?.tour; return <Sheet title="Выйти?">
 
 export function Sheets() {
   const s = useS(), sh = s.sheet;
-  if (s.tourEnd) { const e = s.tourEnd, done = () => set({ tourEnd: null }); return <Sheet title={e.name} onClose={done}><div class="center place">{e.prize ? <Fan cards={[45, 44, 47]} /> : <Fan id="duel" />}<strong>{e.place} место</strong><small class="mut">из {e.total}</small>{e.prize ? <span class="won">+{fmt(e.prize)}</span> : <small>Призы были рядом</small>}</div><div class="pair"><button type="button" class="btn" onClick={done}>Закрыть</button>{e.again > 0 && s.me.chips >= e.again && <button type="button" class="btn pri" onClick={() => run('tourQuick', { buy: e.again }, () => { done(); set({ tab: 'tours' }); })}>Ещё раз</button>}</div></Sheet>; }
+  if (s.tourEnd) { const e = s.tourEnd, done = () => set({ tourEnd: null }); return <Sheet title={e.name} onClose={done}><div class="center place">{e.prize ? <Fan cards={[49, 45, 41]} /> : <Fan id="duel" />}<strong>{e.place} место</strong><small class="mut">из {e.total}</small>{e.prize ? <span class="won">+{fmt(e.prize)}</span> : <small>В этот раз без приза</small>}</div><div class="pair"><button type="button" class="btn" onClick={done}>Закрыть</button>{e.again > 0 && s.me.chips >= e.again && <button type="button" class="btn pri" onClick={() => run('tourQuick', { buy: e.again }, () => { done(); set({ tab: 'tours' }); })}>Ещё раз</button>}</div></Sheet>; }
   if (s.invite) { const i = s.invite, done = () => set({ invite: null }); return <Sheet title="Приглашение" onClose={done}><div class="center"><Fan id="classic" /><p><b>{i.from}</b> зовёт играть</p></div><div class="pair"><button type="button" class="btn" onClick={done}>Не сейчас</button><button type="button" class="btn pri" onClick={() => { run('join', { code: i.code }, (r) => { close(); if (r.tour) set({ tab: 'tours' }); }); done(); }}>Войти</button></div></Sheet>; }
   if (!sh) return s.me.fresh ? <Name first key="first" /> : null;
-  const W = { earn: Earn, ach: AchCard, item: Item, create: CreateTable, tourCreate: TourCreate, join: Join, name: Name, pass: Pass, login: Login, player: Player, invite: Invite, help: Help, rules: Rules, exit: Exit, dm: Dm, chat: ChatSheet }[sh.k];
+  const W = { pack: Pack, ach: AchCard, item: Item, create: CreateTable, tourCreate: TourCreate, join: Join, name: Name, pass: Pass, login: Login, player: Player, invite: Invite, help: Help, rules: Rules, exit: Exit, dm: Dm, chat: ChatSheet }[sh.k];
   return <W key={sh.k + (sh.id || '')} {...sh} />;
 }
 const ChatSheet = () => <Sheet title="Чат" tall><ChatBox /></Sheet>;
