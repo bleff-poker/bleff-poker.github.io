@@ -437,7 +437,7 @@ function handle(c, m) {
 
 // ---------- сеть: WebSocket, а если он недоступен — обычные запросы ----------
 const sessions = new Map();
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 const PUB = path.join(ROOT, 'dist', 'public');
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
