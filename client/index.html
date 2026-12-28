@@ -5,18 +5,38 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>BLEFF — онлайн-покер</title>
 <meta name="description" content="Минималистичный покер с друзьями и ботами: классика, турниры и дурацкий режим, где правила меняются каждую раздачу.">
-<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23121314'/%3E%3Cpath d='M16 6l8 10-8 10-8-10z' fill='%23ff5a4d'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0a6f4c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a6f4c'/%3E%3Cpath d='M21.4 24.5V7.5h-3.3v7.3h-6.9v2.8h6.9v4.1h-7.6v2.8z' fill='%23fff'/%3E%3C/svg%3E">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="BLEFF">
-<link rel="preload" href="./fonts/manrope-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="./fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./styles.css">
+<style>
+html, body { margin: 0; height: 100%; }
+#boot { position: fixed; inset: 0; z-index: 99; display: grid; place-content: center; justify-items: center; background: #0a6f4c; transition: opacity .22s linear; overflow: hidden; }
+#boot.bye { opacity: 0; pointer-events: none; }
+#boot svg { width: min(270px, 74vw); overflow: visible; display: block; }
+#boot .c { transform-box: fill-box; transform-origin: center; animation: bd .42s calc(var(--i) * 70ms) cubic-bezier(.2, .8, .2, 1) backwards; }
+#boot .c[style*="4"] { transform: rotate(180deg); animation: bd .42s .28s cubic-bezier(.2, .8, .2, 1) backwards, bt 2.4s 1s cubic-bezier(.6, 0, .2, 1) infinite; }
+#boot p { position: absolute; left: 0; right: 0; top: calc(50% + 74px); margin: 0; text-align: center; color: #fff; font: 500 16px/1.35 'Google Sans', system-ui, sans-serif; visibility: hidden; }
+#boot[data-net=offline] p { visibility: visible; }
+@keyframes bd { from { transform: translateY(46px) rotate(14deg); opacity: 0; } }
+@keyframes bt { 0%, 20% { transform: rotate(180deg); } 50%, 70% { transform: rotate(360deg); } 100% { transform: rotate(540deg); } }
+@media (prefers-color-scheme: dark) { #boot { background: #0b3527; } }
+@media (prefers-reduced-motion: reduce) { #boot .c { animation: none !important; } }
+</style>
+<script>window.__API_BASE__ = '__PORT_5000__';</script>
+<script>
+// Вход начинаем сразу, не дожидаясь стилей и программы
+(function () { var b = window.__API_BASE__ || '', d = location.pathname.replace(/\/[^/]*$/, ''), v = new URLSearchParams(location.search).get('v') || '';
+window.__hello = fetch((b.indexOf('__PORT_') === 0 || !b ? d : b.replace(/\/$/, '')) + '/api/hello', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ visitor: v }) }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); })();
+</script>
+<link rel="preload" href="./fonts/gsans-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./fonts/gsans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./styles.css" as="style">
+<script src="./app.js" defer></script>
 </head>
 <body>
+<div id="boot"><svg viewBox="0 0 340 84" role="img" aria-label="BLEFF"><defs><path id="bB" fill-rule="evenodd" d="M80 0V716H355Q415 716 464 691Q512 666 541 623Q570 581 570 527Q570 472 543 433Q515 394 474 374V367Q528 349 562 305Q596 262 596 200Q596 139 565 95Q533 50 481 25Q429 0 366 0ZM203 420H347Q380 420 403 433Q426 446 438 467Q450 489 450 513Q450 538 439 558Q427 579 404 592Q382 605 351 605H203ZM203 112H363Q398 112 422 126Q447 140 460 163Q472 185 472 212Q472 240 459 263Q447 286 421 299Q396 313 359 313H203Z"/><path id="bL" fill-rule="evenodd" d="M80 0V716H203V116H508V0Z"/><path id="bE" fill-rule="evenodd" d="M80 0V716H524V600H203V416H492V300H203V116H524V0Z"/><path id="bF" fill-rule="evenodd" d="M80 0V716H524V600H203V408H492V292H203V0Z"/></defs><g transform="translate(0 0)"><g class="c" style="--i:0"><rect width="60" height="84" rx="12" fill="#fff"/><use href="#bB" transform="translate(12.4 60.6) scale(0.052 -0.052)" fill="#15161a"/></g></g><g transform="translate(70 0)"><g class="c" style="--i:1"><rect width="60" height="84" rx="12" fill="#fff"/><use href="#bL" transform="translate(14.7 60.6) scale(0.052 -0.052)" fill="#15161a"/></g></g><g transform="translate(140 0)"><g class="c" style="--i:2"><rect width="60" height="84" rx="12" fill="#fff"/><use href="#bE" transform="translate(14.3 60.6) scale(0.052 -0.052)" fill="#15161a"/></g></g><g transform="translate(210 0)"><g class="c" style="--i:3"><rect width="60" height="84" rx="12" fill="#fff"/><use href="#bF" transform="translate(14.3 60.6) scale(0.052 -0.052)" fill="#15161a"/></g></g><g transform="translate(280 0)"><g class="c" style="--i:4"><rect width="60" height="84" rx="12" fill="#fff"/><use href="#bF" transform="translate(14.3 60.6) scale(0.052 -0.052)" fill="#d3212f"/></g></g></svg><p role="status">Нет связи. Пробуем ещё раз</p></div>
+<link rel="stylesheet" href="./styles.css">
 <div id="app"></div>
-<script>window.__API_BASE__ = '__PORT_5000__';</script>
-<script src="./app.js" defer></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 import { build } from 'esbuild';
 import { mkdirSync, rmSync, copyFileSync, cpSync } from 'node:fs';
 await import('./client/icons.mjs');
-rmSync('dist/public/img', { recursive: true, force: true });
+for (const d of ['img', 'fonts']) rmSync(`dist/public/${d}`, { recursive: true, force: true });
 mkdirSync('dist/public', { recursive: true });
 await build({ entryPoints: ['client/src/main.jsx'], bundle: true, minify: true, format: 'iife', target: 'es2020', jsx: 'automatic', jsxImportSource: 'preact', charset: 'utf8', outfile: 'dist/public/app.js' });
 await build({ entryPoints: ['client/src/styles.css'], minify: true, bundle: true, external: ['./fonts/*'], charset: 'utf8', outfile: 'dist/public/styles.css' });

@@ -1,0 +1,9 @@
+Fluent UI System Icons (Microsoft Corporation), лицензия MIT
+https://github.com/microsoft/fluentui-system-icons/blob/main/LICENSE
+
+Масти, бомба и логотип Apple: Phosphor Icons, лицензия MIT
+https://github.com/phosphor-icons/core/blob/main/LICENSE
+
+---
+tb-door-exit.svg: Tabler Icons, https://github.com/tabler/tabler-icons
+MIT License. Copyright (c) 2020-2026 Paweł Kuna

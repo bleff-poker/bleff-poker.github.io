@@ -1,11 +1,19 @@
-import { useEffect, useReducer } from 'preact/hooks';
+import { createContext } from 'preact';
+import { useContext, useEffect, useReducer } from 'preact/hooks';
 import { playFor, beep } from './sound.js';
 
 export const S = { ready: false, net: 'connecting', me: null, table: null, tours: null, friends: null, info: null, tab: 'play', sheet: null, toasts: [], chat: [], bubbles: {}, tourEnd: null, invite: null, dm: null, view: 'auto', rot: false, unreadChat: 0, sub: null, dir: '', stake: 1, pre: 0, burst: 0 };
 const subs = new Set();
 let queued = false;
 export function set(p) { if (p.tours) S.toursAt = performance.now(); Object.assign(S, p); if (!queued) { queued = true; queueMicrotask(() => { queued = false; subs.forEach((f) => f()); }); } }
-export function useS() { const [, f] = useReducer((x) => x + 1, 0); useEffect(() => { subs.add(f); return () => subs.delete(f); }, []); return S; }
+// Разделы остаются собранными и после ухода с них. Спрятанный раздел не перерисовывается, пока на него не вернутся
+export const Shown = createContext({ on: true, n: 0 });
+export const useShown = () => useContext(Shown);
+export function useS() { const box = useShown(), [, f] = useReducer((x) => x + 1, 0); useEffect(() => { const g = () => { if (box.on) f(); }; subs.add(g); return () => subs.delete(g); }, []); return S; }
+// Данные с сервера показываем сразу из памяти и тихо обновляем, когда раздел открыли
+const mem = {};
+export const warm = (key, t, d) => call(t, d, true).then((r) => { mem[key] = r; subs.forEach((f) => f()); return r; }, () => {});
+export function useData(key, t, d, dep) { const box = useShown(); useS(); useEffect(() => { if (t) warm(key, t, d); }, [key, dep, box.n]); return mem[key]; }
 
 let tn = 1, tq = [], tt = 0;
 // Награды встают в очередь и идут по одной, ответы на действия показываются сразу
@@ -37,7 +45,12 @@ export function call(t, d, quiet) {
 export const run = (t, d, then) => call(t, d).then((r) => then?.(r), () => {});
 
 async function hello() {
-  try { token = (await post('api/hello', { visitor: new URLSearchParams(location.search).get('v') || '' })).token; connect(); } catch { set({ net: 'offline' }); setTimeout(hello, 2500); }
+  try {
+    // Первый запрос страница отправила ещё до загрузки программы, см. index.html
+    const first = window.__hello; window.__hello = null;
+    const r = (await first) || (await post('api/hello', { visitor: new URLSearchParams(location.search).get('v') || '' }));
+    token = r.token; connect(); if (r.s && !S.ready) set({ ...r.s, ready: true, table: stamp(r.s.table) });
+  } catch { set({ net: 'offline' }); setTimeout(hello, 2500); }
 }
 function connect() {
   if (mode === 'poll') return poll();

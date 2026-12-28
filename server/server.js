@@ -176,8 +176,10 @@ const cashHooks = {
   },
 };
 let botN = 1;
+// Тех, кто закрыл игру или отошёл, за соперников не считаем: иначе стол ждёт их и не играет
+const here = (t) => t.seats.filter((s) => s && !s.bot && !s.away && !s.offline).length;
 function fillBots(t) {
-  const want = Math.min(t.max - t.humans(), t.pub ? Math.max(0, (t.max === 2 ? 2 : 5) - t.humans()) : t.wantBots || 0);
+  const want = Math.min(t.max - t.humans(), t.pub ? Math.max(0, (t.max === 2 ? 2 : 5) - here(t)) : t.wantBots || 0);
   let have = t.count() - t.humans();
   for (const s of t.seats) if (s?.bot && have > want && !(t.live() && s.inHand)) { t.seats[t.seatOf(s.id)] = null; have--; }
   while (have < want && t.free() >= 0) {
@@ -212,7 +214,7 @@ function leaveCash(u, note) {
     Q.hist.run(u.id, Date.now(), MODES[t.mode].name, -s.total, 'Вышел из раздачи', JSON.stringify(s.cards));
   }
   r.table = null; u.chips += t.leave(u.id); u.escrow = 0; save(u);
-  if (!t.humans()) closeTable(t);
+  if (!t.humans()) closeTable(t); else { fillBots(t); t.changed(); t.kick(); }
   push(u.id, { t: 'left', note }); pushMe(u);
 }
 function chat(t, who, text, delay = 0) { setTimeout(() => { for (const s of t.seats) if (s && !s.bot) push(s.id, { t: 'chat', from: who.id, seat: t.seatOf(who.id), name: who.name, text, ts: Date.now() }); }, delay); }
@@ -225,6 +227,7 @@ setInterval(() => {
     s.idle = s.away || s.offline || s.stack <= 0 ? s.idle || now : 0;
     if (s.idle && now - s.idle > (s.stack <= 0 ? 60000 : 90000)) leaveCash(getUser(s.id), 'Вы долго не играли, поэтому фишки вернулись на счёт.');
   }
+  for (const t of tables.values()) if (t.phase === 'idle' && here(t)) { fillBots(t); t.changed(); t.kick(); }
 }, 5000);
 
 // ---------- турниры ----------
@@ -352,7 +355,7 @@ const API = {
   quick: (u, { mode, stake }) => {
     okMode(mode); stake = okStake(stake);
     const cur = R(u.id).table;
-    let t = [...tables.values()].find((x) => x !== cur && x.pub && x.mode === mode && x.stake === stake && x.humans() && x.humans() < x.max);
+    let t = [...tables.values()].find((x) => x !== cur && x.pub && x.mode === mode && x.stake === stake && here(x) && x.humans() < x.max);
     const fresh = !t; t ||= makeCash({ mode, stake, pub: true, level: stake <= 1 ? 'easy' : stake <= 4 ? 'normal' : 'hard' });
     try { sitDown(u, t); } catch (e) { if (fresh) closeTable(t); throw e; }
   },
@@ -457,7 +460,7 @@ const server = http.createServer((req, res) => {
         if (!u) { u = newUser(); if (visitor) Q.setVis.run(visitor, u.id); }
         const token = randomBytes(18).toString('hex');
         sessions.set(token, { token, visitor, uid: u.id, queue: [], seen: Date.now(), ws: null, send(m) { if (this.ws) { if (this.ws.readyState === 1) this.ws.send(JSON.stringify(m)); } else { this.queue.push(m); if (this.queue.length > 200) this.queue.shift(); } } });
-        return json({ token });
+        return json({ token, s: API.sync(u) }); // состояние сразу, чтобы экран не ждал сокета
       }
       // Уведомлению кассы не верим на слово: по номеру платежа переспрашиваем её саму
       if (url.pathname === '/api/pay/hook') { if (payOn && body.object?.id) settle(body.object.id).then(() => json({}), () => json({}, 500)); else json({}); return; }

@@ -1,7 +1,7 @@
 // Все звуки синтезируются на лету: щелчок карты, стук, фишка, сигнал хода
 let ctx = null, on = true;
 export const setSound = (v) => { on = v; };
-export function unlock() { try { ctx ||= new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); } catch { /* звук необязателен */ } }
+export function unlock() { try { ctx ||= new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume().catch(() => {}); } catch { /* звук необязателен */ } }
 function tone(f, d, v = 0.12, type = 'sine', at = 0, to = f) {
   const t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, to), t + d);
