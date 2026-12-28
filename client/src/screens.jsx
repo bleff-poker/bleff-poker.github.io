@@ -199,7 +199,7 @@ export function Welcome() {
   const s = useS(), [n, setN] = useState(''), [ava, setAva] = useState(s.me.ava), [suit, setSuit] = useState(0), ok = n.trim().length > 1;
   return <main class="hi"><form id="who" onSubmit={(e) => { e.preventDefault(); run('prefs', { ava, suit: `s${suit}` }); run('name', { name: n }); }}>
     <Logo />
-    <PCard ava={ava} name={n} suit={suit} s={132} onFace={() => setAva((ava + 1) % AVAS)}><input aria-label="Имя в игре" maxLength={14} autocomplete="nickname" value={n} placeholder="Ваше имя" onInput={(e) => setN(e.target.value)} /><small>Нажмите на лицо, чтобы сменить</small></PCard>
+    <PCard ava={ava} name={n} suit={suit} s={132} onFace={() => setAva((ava + 1) % AVAS)}><input aria-label="Имя в игре" maxLength={14} autocomplete="nickname" value={n} placeholder="Ваше имя" onInput={(e) => setN(e.target.value)} /><small>Нажмите на портрет</small></PCard>
     <SuitPick value={suit} onChange={setSuit} />
     <button class="btn pri big" type="submit" disabled={!ok}>Начать игру</button>
     <Social />
