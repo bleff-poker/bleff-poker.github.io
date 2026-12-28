@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Spade, Heart, Diamond, Club, X, ChevronRight, Check, Sparkles, ArrowDownUp, Layers, Eye, ScanEye, Dices, Rows2, Scissors, Crown, Plus, Minus, Lock, Repeat2, Bomb, CloudFog } from './icons.jsx';
 import { S, set, fmt } from './store.js';
 
@@ -21,12 +21,10 @@ export function Pic({ id }) {
   const C = (c, k = 'pc') => <Card c={c} k={k} />;
   if (id === 'classic') return <span class="pic-m p-classic" aria-hidden="true"><span class="row5">{[33, 26, 9, null, null].map((c, i) => (c === null ? <i key={i} /> : <Card key={i} c={c} k="xs" />))}</span><span class="two">{C(48)}{C(45)}</span></span>;
   if (id === 'silly') return <span class="pic-m p-silly" aria-hidden="true"><i class="rl"><Bomb size={24} /></i><Card c="?" k="pc" /><i class="rl"><Dices size={24} /></i></span>;
-  if (id === 'omaha') return <span class="pic-m p-omaha" aria-hidden="true">{[48, 45, 38, 31].map((c) => <Card key={c} c={c} k="pc" />)}</span>;
   if (id === 'short') return <span class="pic-m p-short" aria-hidden="true"><span class="cutr">{['2', '3', '4', '5'].map((x) => <i key={x}>{x}</i>)}</span><span class="two">{C(18)}<em>…</em>{C(48)}</span></span>;
-  if (id === 'blitz') return <span class="pic-m p-blitz" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="43" /><circle cx="50" cy="50" r="43" /></svg><b>8<small>сек</small></b></span>;
   return <span class="pic-m p-duel" aria-hidden="true"><span>{C(44)}{C(41)}</span><b>1 на 1</b><span>{C(-1)}{C(-1)}</span></span>;
 }
-const FAN = { classic: [48, 45], silly: ['?', 26, 45], omaha: [49, 46, 40, 39], short: [18, 23, 27, 48], blitz: [38, 41], duel: [44, 41] };
+const FAN = { classic: [48, 45], silly: ['?', 26, 45], short: [18, 23, 48], duel: [44, 41] };
 export const Fan = ({ id, cards, k = 'fan' }) => { const l = cards || FAN[id]; return <span class={`fanw q${l.length} fan-${id || 'x'}`} aria-hidden="true">{l.map((c, i) => <i style={{ '--t': i - (l.length - 1) / 2 }}><Card c={c} k={k} /></i>)}</span>; };
 // Фишка сверху: обод с насечками и масть в центре
 export const Coin = ({ s = 16, c = 'r' }) => <svg class="coin" data-c={c} width={s} height={s} viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="var(--c)" /><circle cx="20" cy="20" r="17.2" fill="none" stroke="#fff" stroke-width="3.8" stroke-dasharray="6.5 11.51" stroke-dashoffset="3.2" /><circle cx="20" cy="20" r="11.2" fill="#fff" /><path d="M20 11.8l6 8.2-6 8.2-6-8.2z" fill="var(--c)" /></svg>;
@@ -76,13 +74,27 @@ export function Li({ icon, pic, title, sub, end, go, onClick, class: k = '', dan
 export const Chips = ({ n, w = 34, c }) => <span class="pile" style={{ '--pw': `${w}px` }} aria-hidden="true">{Array.from({ length: n }, (_, i) => <Coin key={i} s={w} c={c || ['b', 'g', 'r', 'p', 'k'][i % 5]} />)}</span>;
 // Блайнды: текущий уровень крупно, рядом шаг вниз и вверх, под ними вся лестница
 export const affordable = (list, v, chips, buy) => { let i = Math.max(0, list.findIndex((x) => x.id === v)); while (i > 0 && chips < buy(list[i])) i--; return i; };
+// Ползунок из Liquid Glass. За пальцем идёт плавно, к ближайшему значению доезжает, когда отпустили.
+// На экране, повёрнутом кнопкой, стекло рисуется неверно, там обычный ползунок с той же логикой
+const FINE = 1000;
+export function Slide({ label, text, pos, onPos, onStep, disabled }) {
+  const ref = useRef(), held = useRef(false), last = useRef(pos), flat = S.rot && !S.big; last.current = pos;
+  const paint = () => { const e = ref.current; if (e && flat) e.style.setProperty('--p', `calc(17px + (100% - 34px) * ${e.value / FINE})`); };
+  const settle = () => { const e = ref.current; if (e && +e.value !== Math.round(last.current * FINE)) e.value = Math.round(last.current * FINE); paint(); };
+  useLayoutEffect(() => { if (!held.current) settle(); }, [pos, flat]);
+  useEffect(() => { const up = () => { if (held.current) { held.current = false; requestAnimationFrame(settle); } }; addEventListener('pointerup', up); addEventListener('pointercancel', up); return () => { removeEventListener('pointerup', up); removeEventListener('pointercancel', up); }; }, [flat]);
+  const input = <input ref={ref} type="range" class={flat ? 'fat' : ''} min={0} max={FINE} step={1} defaultValue={Math.round(pos * FINE)} disabled={disabled} aria-label={label} aria-valuetext={text}
+    onPointerDown={() => { held.current = true; }} onInput={(e) => { paint(); onPos(e.currentTarget.value / FINE); }}
+    onKeyDown={(e) => { const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (d) { e.preventDefault(); onStep(d); } }} />;
+  return flat ? <div class="slide" key="flat">{input}</div> : <div class="slide" key="glass" data-glass="slider">{input}</div>;
+}
 export function Stakes({ value, onChange, list, chips, buy }) {
   // Ползунок ходит только по уровням, которые сейчас по карману
   const i = affordable(list, value, chips, buy), x = list[i], ok = list.filter((y) => chips >= buy(y)), top = Math.max(0, ok.length - 1), next = list[top + 1], part = top ? i / top : 1;
   return <div class="take" role="group" aria-label="Сколько беру за стол">
     <small>Сколько беру за стол</small>
     <strong key={i}>{fmt(buy(x))}</strong>
-    <input type="range" class="fat" aria-label="Сколько беру за стол" aria-valuetext={`${fmt(buy(x))}, блайнды ${x.sb} и ${x.bb}`} min={0} max={top || 1} step={1} value={top ? i : 1} disabled={!top} style={{ '--p': `calc(17px + (100% - 34px) * ${part})` }} onInput={(e) => { const k = +e.target.value; if (k !== i && list[k]) onChange(list[k].id); }} />
+    <Slide label="Сколько беру за стол" text={`${fmt(buy(x))}, блайнды ${x.sb} и ${x.bb}`} pos={part} disabled={!top} onPos={(f) => { const k = Math.round(f * top); if (k !== i) onChange(list[k].id); }} onStep={(d) => { const y = list[i + d]; if (y && i + d <= top) onChange(y.id); }} />
     <span class="ends"><i>{fmt(buy(list[0]))}</i>{top > 0 && <i>{fmt(buy(list[top]))}</i>}</span>
     <p><span>Блайнды</span><b>{fmt(x.sb)} / {fmt(x.bb)}</b></p>
     {next && <small class="nxt"><Lock size={13} />{fmt(next.sb)} / {fmt(next.bb)} откроется с {fmt(buy(next))} на счёте</small>}

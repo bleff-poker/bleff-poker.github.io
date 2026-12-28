@@ -23,7 +23,7 @@ try {
   await a.call('name', { name: 'Первый', ava: 1 }); await b.call('name', { name: 'Второй', ava: 2 });
   const patient = async (f) => { for (let i = 0; ; i++) try { return await f(); } catch (e) { if (i > 5 || !/Слишком часто/.test(e.message)) throw e; limited++; await sleep(1500); } };
   let limited = 0;
-  for (const mode of ['silly', 'omaha', 'classic', 'blitz']) for (const bots of [true, false]) {
+  for (const mode of ['silly', 'classic', 'short']) for (const bots of [true, false]) {
     const before = [a.me.chips, b.me.chips], lv = [a.me.level, b.me.level], size = bots ? 18 : 2, n = a.ends.length;
     if (!a.plusOn) { // без подписки не больше шести игроков, пробный период выдаётся один раз
       const no = (p, r) => p.then(() => { throw new Error('должно было отказать'); }, (e) => { if (!r.test(e.message)) throw e; });

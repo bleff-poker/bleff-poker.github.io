@@ -12,9 +12,7 @@ const daily = () => run('daily', {}, won), refill = () => run('refill', {}, won)
 export const MODE = {
   classic: ['Две карты и пять общих', 'до 6 игроков, 20 секунд на ход'],
   silly: ['Правила меняются каждую раздачу', 'до 6 игроков, 13 правил'],
-  omaha: ['Четыре карты, играют две', 'до 6 игроков, 20 секунд на ход'],
   short: ['Без двоек, троек, четвёрок и пятёрок', 'до 6 игроков, 36 карт'],
-  blitz: ['Восемь секунд на ход', 'до 6 игроков, 8 секунд на ход'],
   duel: ['Один на один', '2 игрока, 20 секунд на ход'],
 };
 const QI = { hands: Spade, wins: Trophy, bluff: Drama, silly: Shuffle, combo: TrendingUp, tour: Medal, big: Coins };
@@ -22,14 +20,14 @@ const AI = { first: Star, h100: Flame, h1000: ShieldCheck, bluff25: Drama, full:
 
 // ---------- Играть ----------
 // Каждый режим лежит как карта: нажали и сели за стол
-const DECK = ['classic', 'silly', 'omaha', 'short', 'blitz', 'duel'];
+const DECK = ['classic', 'silly', 'short', 'duel'];
 export function Play() {
-  const s = useS(), me = s.me, { stakes } = s.info, [busy, setBusy] = useState(''), buy = (m) => (x) => (m === 'blitz' ? x.blitz : x.buy);
+  const s = useS(), me = s.me, { stakes } = s.info, [busy, setBusy] = useState(''), buy = () => (x) => x.buy;
   const stake = affordable(stakes, s.stake, me.chips, buy());
   const go = (mode) => { setBusy(mode); set({ mode }); call('quick', { mode, stake }).catch(() => {}).finally(() => setBusy('')); };
   return <div class="page play">
     <section class="start"><Stakes value={s.stake} onChange={(v) => set({ stake: v })} list={stakes} chips={me.chips} buy={buy()} /></section>
-    <section class="deck" aria-label="Режимы">{DECK.map((id) => { const sum = buy(id)(stakes[stake]); return <button type="button" key={id} data-m={id} class={`mode ${busy === id ? 'going' : ''}`} disabled={!!busy || me.chips < sum} onClick={() => go(id)} aria-label={`Играть: ${s.info.modes[id].name}, вход ${fmt(sum)}`}><Pic id={id} /><b class="nm">{s.info.modes[id].name.replace('Короткая колода', 'Короткая').replace(' покер', '')}</b><small>{MODE[id][0]}</small></button>; })}</section>
+    <section class="deck" aria-label="Режимы">{DECK.map((id) => { const sum = buy(id)(stakes[stake]), soon = s.info.modes[id].soon; return <button type="button" key={id} data-m={id} class={`mode ${busy === id ? 'going' : ''}`} disabled={soon || !!busy || me.chips < sum} onClick={() => go(id)} aria-label={soon ? `${s.info.modes[id].name}, скоро` : `Играть: ${s.info.modes[id].name}, вход ${fmt(sum)}`}>{soon && <em class="soon">Скоро</em>}<Pic id={id} /><b class="nm">{s.info.modes[id].name.replace('Короткая колода', 'Короткая').replace(' покер', '')}</b><small>{MODE[id][0]}</small></button>; })}</section>
     <div class="aside">
       {me.refill.ok && <section class="card-l gift"><Tile i={Coins} s={24} /><span class="lt"><b>Фишки кончились</b><small>2 000 каждый час</small></span><button type="button" class="btn pri sm" disabled={me.refill.inMs > 0} onClick={refill}>{me.refill.inMs > 0 ? `${Math.ceil(me.refill.inMs / 60000)} мин` : 'Взять'}</button></section>}
       {me.daily.ready && <section class="card-l gift"><Tile i={Gift} s={24} /><span class="lt"><b>Бонус дня</b><Days /></span><button type="button" class="btn pri sm" onClick={daily}>+{fmt(me.daily.list[me.daily.streak % 7])}</button></section>}
@@ -185,10 +183,10 @@ function Settings() {
 
 // ---------- Окна ----------
 const COMBOS = [['Роял-флеш', [48, 44, 40, 36, 32]], ['Стрит-флеш', [29, 25, 21, 17, 13]], ['Каре', [40, 41, 42, 43, 9]], ['Фулл-хаус', [44, 45, 46, 20, 21]], ['Флеш', [49, 37, 29, 17, 5]], ['Стрит', [36, 33, 30, 27, 20]], ['Тройка', [28, 29, 30, 47, 8]], ['Две пары', [48, 49, 24, 26, 15]], ['Пара', [40, 42, 33, 19, 4]], ['Старшая карта', [48, 37, 30, 15, 4]]];
-const ModePick = ({ value, onChange, skip }) => { const ref = useRef(); useDrag(ref); return <div class="mpick" role="radiogroup" aria-label="Режим" ref={ref}>{Object.entries(S.info.modes).filter(([k]) => k !== skip).map(([k, m]) => <button type="button" role="radio" aria-checked={value === k} onClick={() => onChange(k)}><span><Fan id={k} k="xs" /></span>{m.name.replace('Короткая колода', 'Короткая')}</button>)}</div>; };
+const ModePick = ({ value, onChange }) => { const ref = useRef(); useDrag(ref); return <div class="mpick" role="radiogroup" aria-label="Режим" ref={ref}>{Object.entries(S.info.modes).filter(([, m]) => !m.soon).map(([k, m]) => <button type="button" role="radio" aria-checked={value === k} onClick={() => onChange(k)}><span><Fan id={k} k="xs" /></span>{m.name.replace('Короткая колода', 'Короткая')}</button>)}</div>; };
 function CreateTable() {
-  const s = useS(), [d, setD] = useState({ mode: s.mode || 'silly', stake: affordable(s.info.stakes, s.stake, s.me.chips, (x) => x.buy), bots: 3, level: 'normal' }), up = (k) => (v) => setD({ ...d, [k]: v }), st = s.info.stakes[d.stake], max = d.mode === 'duel' ? 1 : 5;
-  const buy = (x) => (d.mode === 'blitz' ? x.blitz : x.buy), bots = Math.min(d.bots, max);
+  const s = useS(), [d, setD] = useState({ mode: s.mode || 'silly', stake: affordable(s.info.stakes, s.stake, s.me.chips, (x) => x.buy), bots: 3, level: 'normal' }), up = (k) => (v) => setD({ ...d, [k]: v }), st = s.info.stakes[d.stake], max = 5;
+  const buy = (x) => x.buy, bots = Math.min(d.bots, max);
   return <Sheet title="Свой стол" cta={<button type="button" class="btn pri big" disabled={s.me.chips < buy(st)} onClick={() => run('create', { ...d, bots }, (r) => { close(); toast(`Код стола: ${r.code}`); })}>Открыть за {fmt(buy(st))}</button>}>
     <ModePick value={d.mode} onChange={up('mode')} /><Stakes value={d.stake} onChange={up('stake')} list={s.info.stakes} chips={s.me.chips} buy={buy} />
     <Row label={bots ? `Боты: ${bots}` : 'Без ботов, только друзья'}><div class="slots" role="group" aria-label="Число ботов">{Array.from({ length: max }, (_, i) => <button type="button" class={i < bots ? 'on' : ''} aria-label={`Ботов: ${i + 1}`} aria-pressed={i < bots} onClick={() => up('bots')(bots === i + 1 ? i : i + 1)}>{i < bots ? <Bot size={21} /> : <Plus size={19} />}</button>)}</div></Row>
@@ -197,7 +195,7 @@ function CreateTable() {
 function TourCreate() {
   const s = useS(), free = !s.me.plus, left = s.me.toursLeft, F = s.info.tourFree, [d, setD] = useState({ name: '', mode: 'silly', buy: 500, size: 6, speed: 'fast', bots: true }), up = (k) => (v) => setD({ ...d, [k]: v });
   return <Sheet title="Новый турнир" cta={free && !left && !s.me.tour ? <button type="button" class="btn pri big" onClick={() => open('plus')}>Снять ограничение с Plus</button> : <button type="button" class="btn pri big" disabled={!!s.me.tour} onClick={() => run('tourCreate', d, (r) => { close(); set({ tab: 'tours' }); toast(`Код турнира: ${r.code}`); })}>{s.me.tour ? 'Вы уже в турнире' : 'Создать'}{!s.me.tour && d.buy > 0 && ` за ${fmt(d.buy)}`}</button>}>
-    {free && <button type="button" class="limit" onClick={() => open('plus')}><Trophy size={19} /><span><b>{left ? `Сегодня можно создать ещё ${left}` : 'На сегодня турниры закончились'}</b>Без подписки {F.perDay} в день, до {F.size} игроков</span><Plus2 /></button>}<ModePick value={d.mode} onChange={up('mode')} skip="duel" />
+    {free && <button type="button" class="limit" onClick={() => open('plus')}><Trophy size={19} /><span><b>{left ? `Сегодня можно создать ещё ${left}` : 'На сегодня турниры закончились'}</b>Без подписки {F.perDay} в день, до {F.size} игроков</span><Plus2 /></button>}<ModePick value={d.mode} onChange={up('mode')} />
     <label class="field-ic"><Pencil size={16} /><input aria-label="Название" maxLength={24} placeholder={`Турнир ${s.me.name}`} value={d.name} onInput={(e) => up('name')(e.target.value)} /></label>
     <Row label="Игроков"><Seg label="Игроков" value={d.size} onChange={up('size')} options={[2, 4, 6, 12, 18].map((n) => [n, free && n > F.size ? <><Lock size={13} />{n}</> : n, free && n > F.size])} /></Row>
     <Row label="Взнос"><Seg label="Взнос" value={d.buy} onChange={up('buy')} options={[0, 500, 1000, 5000, 10000].map((n) => [n, n ? short(n) : 'Нет', n > s.me.chips])} /></Row>

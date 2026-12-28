@@ -8,7 +8,7 @@ import Database from 'better-sqlite3';
 import { Table } from './engine.js';
 import { Tour, SPEEDS } from './tour.js';
 import { BOTS } from './bots.js';
-import { MODES, STAKES, SILLY } from './rules.js';
+import { OPEN, MODES, STAKES, SILLY } from './rules.js';
 import { authList, authStart, authBack, authTake, PACKS, payOn, payNew, payGet } from './services.js';
 import { shuffle, unpack, comboName } from './cards.js';
 
@@ -249,7 +249,7 @@ const quickTour = (buy) => [...tours.values()].find((t) => t.kind === 'quick' &&
 const HALF = 1800e3;
 function freeTour() {
   let t = [...tours.values()].find((x) => x.kind === 'free' && x.status === 'open');
-  if (!t) { const at = (Math.floor(Date.now() / HALF) + 1) * HALF, m = ['classic', 'silly', 'short', 'silly', 'omaha', 'silly'][(at / HALF) % 6]; t = makeTour({ kind: 'free', name: 'Бесплатный турнир', buy: 0, fund: 12000, size: 18, mode: m, startAt: at }); }
+  if (!t) { const at = (Math.floor(Date.now() / HALF) + 1) * HALF, m = ['classic', 'silly', 'short', 'silly', 'classic', 'silly'][(at / HALF) % 6]; t = makeTour({ kind: 'free', name: 'Бесплатный турнир', buy: 0, fund: 12000, size: 18, mode: m, startAt: at }); }
   return t;
 }
 function register(u, t) {
@@ -296,14 +296,14 @@ const fail = (m) => { throw new Oops(m); };
 const hash = (p, salt = randomBytes(12).toString('hex')) => `${salt}:${scryptSync(p, salt, 32).toString('hex')}`;
 const verify = (p, h) => { const [s, x] = h.split(':'); return timingSafeEqual(Buffer.from(x, 'hex'), scryptSync(p, s, 32)); };
 const cleanText = (s, n) => String(s || '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, ' ').trim().slice(0, n);
-const okMode = (m) => (Object.hasOwn(MODES, m) ? m : fail('Нет такого режима'));
+const okMode = (m) => (OPEN.includes(m) ? m : fail(MODES[m]?.soon ? 'Дуэли скоро появятся' : 'Нет такого режима'));
 const okStake = (s) => (STAKES[Number(s)] ? Number(s) : fail('Нет таких ставок'));
 const tries = new Map();
 const seat = (u) => { const t = R(u.id).table; const i = t ? t.seatOf(u.id) : -1; if (i < 0) fail('Вы не за столом'); return [t, i, t.seats[i]]; };
 const wake = (t, s) => { s.timeouts = 0; if (s.away) { s.away = false; t.changed(); t.kick(); } };
 
 const API = {
-  sync: (u) => { demoFriends(u); const t = R(u.id).table; return { me: meView(u), table: t ? t.view(u.id) : null, tours: tourList(u.id), friends: friendList(u.id), info: { modes: MODES, stakes: STAKES.map((s) => ({ ...s, blitz: buyIn('blitz', s) })), rules: Object.entries(SILLY).map(([id, r]) => ({ id, name: r.name, text: ({ wild: 'Одно из достоинств заменяет любую карту.', trump: 'Одна масть — козырь. Для козырного флеша хватит четырёх карт.' })[id] || r.make().text })), shop: SHOP, plus: PLUS, tourFree: TOUR_FREE, auth: authList, packs: Object.entries(PACKS).map(([id, p]) => ({ id, ...p })), pay: payOn, bots: BOTS.map((b) => ({ id: b.id, name: b.name, about: b.about, style: styleOf(b) })), speeds: SPEEDS } }; },
+  sync: (u) => { demoFriends(u); const t = R(u.id).table; return { me: meView(u), table: t ? t.view(u.id) : null, tours: tourList(u.id), friends: friendList(u.id), info: { modes: Object.fromEntries([...OPEN, 'duel'].map((m) => [m, MODES[m]])), stakes: STAKES.map((s) => ({ ...s, blitz: buyIn('blitz', s) })), rules: Object.entries(SILLY).map(([id, r]) => ({ id, name: r.name, text: ({ wild: 'Одно из достоинств заменяет любую карту.', trump: 'Одна масть — козырь. Для козырного флеша хватит четырёх карт.' })[id] || r.make().text })), shop: SHOP, plus: PLUS, tourFree: TOUR_FREE, auth: authList, packs: Object.entries(PACKS).map(([id, p]) => ({ id, ...p })), pay: payOn, bots: BOTS.map((b) => ({ id: b.id, name: b.name, about: b.about, style: styleOf(b) })), speeds: SPEEDS } }; },
   name: (u, { name }) => {
     name = cleanText(name, 14).replace(/\s+/g, ' ');
     if (!/^[\p{L}\p{N}][\p{L}\p{N} _-]{1,13}$/u.test(name)) fail('Имя: от 2 до 14 букв или цифр');

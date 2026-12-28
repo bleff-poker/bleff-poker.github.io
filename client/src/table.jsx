@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Door, ChatDots, MessageCircle, CircleHelp, UserPlus, Check, Smile, Minus, Plus, ArrowUp, LogOut, Play, Undo2, Repeat2, Hand, Timer as Clock } from './icons.jsx';
 import { useS, S, set, run, fmt, toast } from './store.js';
-import { Ava, Card, Coin, Num, REACT, RuleTile, Say, Suit, Tile, open } from './ui.jsx';
+import { Ava, Card, Coin, Num, REACT, RuleTile, Say, Slide, Suit, Tile, open } from './ui.jsx';
 
 const LAST = { sb: 'SB', bb: 'BB', fold: 'Fold', check: 'Check', call: 'Call', bet: 'Bet', raise: 'Raise', allin: 'All-in', swap1: 'сменил 1', swap2: 'сменил 2', keep: 'оставил' };
 const TONE = { fold: 'mutd', raise: 'hot', bet: 'hot', allin: 'hot' };
@@ -81,7 +81,7 @@ function Actions({ v, me }) {
   const opts = L.canRaise && [['Мин.', L.minTo], ['½ банка', potTo(0.5)], ['Банк', potTo(1)], ['All-in', L.maxTo]];
   const picker = L.canRaise && !only && <div class="raise">
     <div class="rsum"><button type="button" class="ic" aria-label="Меньше" disabled={to <= L.minTo} onClick={() => bump(-1)}><Minus size={21} /></button><div><strong aria-live="polite">{fmt(to)}</strong><small>{all ? 'Все ваши фишки' : `Останется ${fmt(L.maxTo - to)}`}</small></div><button type="button" class="ic" aria-label="Больше" disabled={all} onClick={() => bump(1)}><Plus size={21} /></button></div>
-    <input type="range" class="fat" aria-label="Размер ставки" style={{ '--p': `${((to - L.minTo) / (L.maxTo - L.minTo || 1)) * 100}%` }} min={L.minTo} max={L.maxTo} step={v.sb} value={to} onInput={(e) => { const x = +e.target.value; put(x + v.sb > L.maxTo ? L.maxTo : Math.max(L.minTo, x)); }} />
+    <Slide label="Размер ставки" text={fmt(to)} pos={(to - L.minTo) / (L.maxTo - L.minTo || 1)} onPos={(f) => { const x = L.minTo + Math.round((f * (L.maxTo - L.minTo)) / v.sb) * v.sb; put(f > 0.995 || x > L.maxTo ? L.maxTo : x); }} onStep={bump} />
     <div class="presets">{opts.map(([t, n], i) => <button type="button" key={t} class={to === n && opts.findIndex((o) => o[1] === n) === i ? 'on' : ''} onClick={() => put(n)}><b>{t}</b><small>{fmt(n)}</small></button>)}</div>
   </div>;
   const doRaise = <button type="button" class="abtn hot" disabled={busy} onClick={() => tap('raise', only ? L.maxTo : to, all || only)}><b>{sure === 'raise' ? 'Точно All-in?' : all || only ? 'All-in' : word === 'Bet' ? 'Bet' : 'Raise до'}</b><small>{fmt(only ? L.maxTo : to)}</small></button>;
