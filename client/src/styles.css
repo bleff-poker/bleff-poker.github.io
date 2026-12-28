@@ -464,5 +464,5 @@ input.fat { width: 100%; height: 36px; } input.fat::-webkit-slider-runnable-trac
 /* пробел в Manrope узкий: разводим разряды чисел */
 body { word-spacing: .05em; }
 .idc h2 { font-size: 19px; }
-.hero > .fanw { top: 9px; --fw: 50px; }
+.hero > .fanw { top: 10px; --fw: 43px; }
 [data-l=desk] .deck .mode[data-m=short] .pic-m > * { zoom: 1.12; }
