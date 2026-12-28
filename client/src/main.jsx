@@ -1,27 +1,30 @@
 import { render } from 'preact';
+import { auto } from '../vendor/liquid-glass/liquid-glass.mjs';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Spade, Trophy, Users, User, Monitor, Smartphone, RotateCwSquare, ChevronLeft, Plus, Signal, Wifi, BatteryFull, Check, TriangleAlert, Award, Star, Storefront } from './icons.jsx';
+import { Spade, Trophy, Users, User, Monitor, Smartphone, RotateCwSquare, ChevronLeft, Plus, Signal, Wifi, BatteryFull, Check, TriangleAlert, Award, Star, Storefront, Dots, SquarePlus, Hash, BookOpen } from './icons.jsx';
 import { useS, S, set, start } from './store.js';
 import { setSound, unlock } from './sound.js';
 import { TableScreen } from './table.jsx';
-import { Play, Tours, Friends, Cabinet, Shop, Sheets, SUBS } from './screens.jsx';
-import { Ava, Card, Coin, Tile, Burst, Count } from './ui.jsx';
+import { Play, Tours, Friends, Cabinet, Shop, Sheets, Welcome, SUBS } from './screens.jsx';
+import { Ava, Card, Coin, Tile, Burst, Count, open, tabGlass } from './ui.jsx';
 
 const TABS = [['tours', 'Турниры', Trophy, Tours], ['friends', 'Друзья', Users, Friends], ['play', 'Играть', Spade, Play], ['shop', 'Магазин', Storefront, Shop], ['me', 'Кабинет', User, Cabinet]], at = (id) => TABS.findIndex((t) => t[0] === id);
 const claims = (me) => (me.daily.ready ? 1 : 0) + (me.refill.ok && !me.refill.inMs ? 1 : 0);
 const go = (id) => set({ tab: id, sub: null, dir: '' });
 
-const Bal = ({ me }) => <button type="button" class="bal" onClick={() => go('shop')} aria-label={`Фишек: ${me.chips}. Открыть магазин`}><Coin s={17} /><b><Count v={me.chips} /></b><i><Plus size={14} strokeWidth={2.4} /></i>{claims(me) > 0 && <em class="dot" />}</button>;
+const Bal = ({ me }) => <button type="button" class="bal" data-glass="button" onClick={() => go('shop')} aria-label={`Фишек: ${me.chips}. Открыть магазин`}><Coin s={17} /><b><Count v={me.chips} /></b><i><Plus size={14} strokeWidth={2.4} /></i>{claims(me) > 0 && <em class="dot" />}</button>;
+// Кнопка перетекает в меню
+const More = ({ s }) => <div class="more" data-glass="menu"><button type="button" aria-label="Ещё"><Dots size={22} /></button><div>{[[SquarePlus, 'Свой стол', () => open('create')], [Hash, 'Войти по коду', () => open('join')], [Trophy, 'Новый турнир', () => open('tourCreate')], [BookOpen, 'Правила', () => open('rules')], ...(s.big ? [] : [[RotateCwSquare, 'Повернуть экран', () => set({ rot: !s.rot })]])].map(([I, t, f]) => <button type="button" key={t} onClick={f}><I size={20} />{t}</button>)}</div></div>;
 function Head({ s }) {
   const me = s.me, desk = s.layout === 'desk';
-  if (s.tab === 'me' && s.sub && !desk) return <header class="bar-top sub"><button type="button" class="ic" aria-label="Назад в кабинет" onClick={() => set({ sub: null, dir: 'out' })}><ChevronLeft size={20} strokeWidth={2.4} /></button><h1>{SUBS[s.sub]}</h1><Bal me={me} /></header>;
+  if (s.tab === 'me' && s.sub && !desk) return <header class="bar-top sub"><button type="button" class="ic" data-glass="button" aria-label="Назад в кабинет" onClick={() => set({ sub: null, dir: 'out' })}><ChevronLeft size={20} strokeWidth={2.4} /></button><h1>{SUBS[s.sub]}</h1><Bal me={me} /></header>;
   return <header class="bar-top">{s.tab === 'play' && !desk ? <button type="button" class="hello" aria-label="Кабинет" onClick={() => go('me')}><Ava ava={me.ava} s={38} /><span><b>{me.name}</b><small>Уровень {me.level}</small></span></button> : <h1>{TABS.find((t) => t[0] === s.tab)[1]}</h1>}
-    <Bal me={me} />{!s.big && <button type="button" class="ic" aria-label="Повернуть экран" aria-pressed={s.rot} onClick={() => set({ rot: !s.rot })}><RotateCwSquare size={17} strokeWidth={2.3} /></button>}</header>;
+    <Bal me={me} /><More s={s} /></header>;
 }
-// На телефоне «Играть» стоит в центре, на компьютере идёт первой строкой
+// На телефоне «Играть» в середине, на компьютере первой строкой. Каплю можно взять и перетащить
 function Nav({ s }) {
   const me = s.me, list = s.layout === 'desk' ? [TABS[2], TABS[0], TABS[1], TABS[3], TABS[4]] : TABS;
-  return <nav class={`tabs t-${s.tab}`} data-m={s.mode || 'silly'} aria-label="Разделы" style={{ '--at': list.findIndex((t) => t[0] === s.tab) }}><i class="glide" />{list.map(([id, t, I]) => { const on = s.tab === id, n = id === 'friends' ? me.unread + me.requests : id === 'me' ? me.ach.filter((a) => a.n >= a.need && !a.got).length : id === 'shop' ? claims(me) : 0; return <button type="button" key={id} class={id === 'play' ? 'mid-btn' : ''} aria-current={on ? 'page' : undefined} onClick={() => go(id)}><em key={on ? 1 : 0}><I size={id === 'play' ? 26 : 22} /></em><span>{t}</span>{n > 0 && <i class="badge">{n}</i>}</button>; })}</nav>;
+  return <nav class="tabs" {...tabGlass()} key={s.layout + s.rot} aria-label="Разделы">{list.map(([id, t, I]) => { const on = s.tab === id, n = id === 'friends' ? me.unread + me.requests : id === 'me' ? me.ach.filter((a) => a.n >= a.need && !a.got).length : id === 'shop' ? claims(me) : 0; return <button type="button" key={id} data-t={id} aria-current={on ? 'page' : undefined} onClick={() => go(id)}><I size={23} /><span>{t}</span>{n > 0 && <i class="badge">{n}</i>}</button>; })}</nav>;
 }
 // Строка состояния, как на телефоне: видна только в рамке на компьютере
 function Status() {
@@ -30,6 +33,7 @@ function Status() {
 }
 const NOTE = { coin: () => <Coin s={18} />, good: () => <Check size={16} strokeWidth={3} />, bad: () => <TriangleAlert size={16} strokeWidth={2.4} />, award: () => <Tile i={Award} />, quest: () => <Tile i={Check} />, level: () => <Tile i={Star} /> };
 
+const MBG = { classic: 'green', silly: 'red', omaha: 'blue', short: 'ochre', blitz: 'teal', duel: 'ink' };
 function App() {
   const s = useS(), [win, setWin] = useState([innerWidth, innerHeight]);
   useEffect(() => { const f = () => setWin([innerWidth, innerHeight]); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
@@ -52,15 +56,17 @@ function App() {
   useEffect(() => setSound(p.sound !== false), [p.sound]);
   const Tab = TABS[at(s.tab)][3], seen = useRef({ tab: s.tab, dir: '' });
   if (seen.current.tab !== s.tab) seen.current = { tab: s.tab, dir: at(s.tab) > at(seen.current.tab) ? 'fwd' : 'rev' };
+  const wall = `${s.table ? MBG[s.table.mode] : s.me?.fresh ? s.wall || 'blue' : p.bg || 'blue'}${dark ? '-d' : ''}`;
   return <div class={`host ${framed ? 'framed' : ''} ${big ? 'big' : ''}`}>
     {big && <div class="fmtbar"><div role="group" aria-label="Формат экрана">
       <button type="button" aria-pressed={s.view === 'auto'} onClick={() => set({ view: 'auto' })}><Monitor size={15} strokeWidth={2.2} />Компьютер</button>
       <button type="button" aria-pressed={s.view !== 'auto'} onClick={() => s.view === 'auto' && set({ view: 'port' })}><Smartphone size={15} strokeWidth={2.2} />Телефон</button></div>
       {s.view !== 'auto' && <button type="button" class="ic" aria-label="Повернуть телефон" onClick={() => set({ view: s.view === 'port' ? 'land' : 'port' })}><RotateCwSquare size={15} strokeWidth={2.4} /></button>}
     </div>}
-    <div class={`stage f-${s.me?.face || 'classic'} ${p.four ? 'four' : ''}`} data-l={layout} style={box}>
+    <div class={`stage f-${s.me?.face || 'classic'} ${p.four ? 'four' : ''}`} data-l={layout} data-glass-source="#wall" style={box}>
+      <img id="wall" src={`./img/w-${wall}.webp`} alt="" />
       {framed && layout === 'port' && <Status />}
-      {!s.ready ? <div class="boot"><Card c={48} k="xl" /><strong>Блеф</strong><small>{s.net === 'offline' ? 'Нет связи, пробуем ещё раз' : 'Раздаём…'}</small></div> : s.table ? <TableScreen key={s.table.id} /> : <div class="shell">
+      {!s.ready ? <div class="boot"><Card c={48} k="xl" /><strong>Блеф</strong><small>{s.net === 'offline' ? 'Нет связи, пробуем ещё раз' : 'Раздаём…'}</small></div> : s.me.fresh ? <Welcome /> : s.table ? <TableScreen key={s.table.id} /> : <div class="shell">
         {layout === 'desk' && <div class="logo"><Card c={48} k="xs" /><strong>Блеф</strong></div>}
         <Nav s={s} />
         <Head s={s} />
@@ -79,4 +85,5 @@ addEventListener('pointerdown', unlock); addEventListener('keydown', unlock);
 addEventListener('keydown', (e) => { if (e.key === 'Tab' || e.key.startsWith('Arrow')) document.documentElement.dataset.kb = ''; }); addEventListener('pointerdown', () => { delete document.documentElement.dataset.kb; }, true);
 window.render_game_to_text = () => JSON.stringify({ tab: S.tab, sub: S.sub, layout: S.layout, chips: S.me?.chips, table: S.table && { ...S.table, log: undefined }, sheet: S.sheet?.k || null });
 render(<App />, document.getElementById('app'));
+auto();
 start();

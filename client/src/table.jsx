@@ -52,31 +52,31 @@ function Actions({ v, me }) {
     addEventListener('keydown', k); return () => removeEventListener('keydown', k);
   });
   if (!me) return null;
-  if (!me.stack && !me.inHand || (!me.stack && v.phase === 'show' && !v.tour)) return <div class="acts two"><button type="button" class="btn" onClick={() => run('leave')}><LogOut size={18} />Встать</button><button type="button" class="btn pri" onClick={() => run('rebuy')}>Ещё {fmt(v.buy)}</button></div>;
-  if (me.away) return <div class="acts one"><button type="button" class="btn pri" onClick={() => run('back')}><Play size={17} fill="currentColor" />Вернуться</button></div>;
+  if (!me.stack && !me.inHand || (!me.stack && v.phase === 'show' && !v.tour)) return <div class="acts two"><button type="button" class="btn" data-glass="button" onClick={() => run('leave')}><LogOut size={18} />Встать</button><button type="button" class="btn pri" data-glass="button" onClick={() => run('rebuy')}>Ещё {fmt(v.buy)}</button></div>;
+  if (me.away) return <div class="acts one"><button type="button" class="btn pri" data-glass="button" onClick={() => run('back')}><Play size={17} fill="currentColor" />Вернуться</button></div>;
   if (v.phase === 'swap') return v.swap ? <SwapActs v={v} /> : <div class="acts idle"><p>Остальные меняют карты</p></div>;
   if (!L) {
     const wait = me.inHand && !me.folded && !me.allin && v.phase !== 'show' && v.turn >= 0;
-    return <div class="acts idle">{wait ? <button type="button" class={`btn pre ${pre ? 'on' : ''}`} aria-pressed={pre} onClick={() => setPre(!pre)}><i>{pre && <Check size={13} strokeWidth={3.4} />}</i>Чек или пас</button> : <p>{v.phase === 'idle' ? '' : me.allin && !me.folded && v.phase !== 'show' ? 'Вы в олл-ине' : !me.inHand ? 'Вы в следующей раздаче' : me.folded && v.phase !== 'show' ? 'Вы спасовали' : ''}</p>}</div>;
+    return <div class="acts idle">{wait ? <button type="button" class="btn pre" data-glass="button" aria-pressed={pre} onClick={() => setPre(!pre)}><i>{pre && <Check size={13} strokeWidth={3.4} />}</i>Чек или пас</button> : <p>{v.phase === 'idle' ? '' : me.allin && !me.folded && v.phase !== 'show' ? 'Вы в олл-ине' : !me.inHand ? 'Вы в следующей раздаче' : me.folded && v.phase !== 'show' ? 'Вы спасовали' : ''}</p>}</div>;
   }
   const isBet = !v.seats.some((s) => s?.bet > 0), all = to >= L.maxTo, desk = S.layout === 'desk';
   const picker = L.canRaise && <div class="raise">
     <div class="presets">{[['½', 0.5], ['¾', 0.75], ['Банк', 1]].map(([t, k]) => <button type="button" aria-label={k < 1 ? `${t} банка` : t} class={to === potTo(k) ? 'on' : ''} onClick={() => setTo(potTo(k))}>{t}</button>)}<button type="button" class={all ? 'on' : ''} onClick={() => setTo(L.maxTo)}>Олл-ин</button></div>
-    <div class="slide"><button type="button" class="ic" aria-label="Меньше" onClick={() => bump(-1)}><Minus size={17} strokeWidth={2.6} /></button><input type="range" aria-label="Размер ставки" min={L.minTo} max={L.maxTo} step={v.sb} value={to} style={{ '--p': `${L.maxTo > L.minTo ? ((to - L.minTo) / (L.maxTo - L.minTo)) * 100 : 100}%` }} onInput={(e) => { const x = +e.target.value; setTo(x + v.sb > L.maxTo ? L.maxTo : Math.max(L.minTo, x)); }} /><button type="button" class="ic" aria-label="Больше" onClick={() => bump(1)}><Plus size={17} strokeWidth={2.6} /></button></div>
+    <div class="slide"><button type="button" class="ic" data-glass="button" aria-label="Меньше" onClick={() => bump(-1)}><Minus size={17} strokeWidth={2.6} /></button><span class="rng" data-glass="slider"><input type="range" aria-label="Размер ставки" min={L.minTo} max={L.maxTo} step={v.sb} value={to} onInput={(e) => { const x = +e.target.value; setTo(x + v.sb > L.maxTo ? L.maxTo : Math.max(L.minTo, x)); }} /></span><button type="button" class="ic" data-glass="button" aria-label="Больше" onClick={() => bump(1)}><Plus size={17} strokeWidth={2.6} /></button></div>
   </div>;
   return <div class={`acts turn ${raise ? 'raising' : ''}`}>
     <MyTimer v={v} />
     {(raise || desk) && picker}
     <div class="btns">
-      {raise && !desk ? <button type="button" class="btn" aria-label="Назад" onClick={() => setRaise(false)}><Undo2 size={18} />Назад</button> : <button type="button" class="btn" disabled={busy || !L.toCall} onClick={() => act('fold')}>Пас</button>}
-      {!(raise && !desk) && <button type="button" class="btn" disabled={busy} onClick={() => act(L.toCall ? 'call' : 'check')}>{L.toCall ? <>{L.toCall >= me.stack ? 'Олл-ин' : 'Колл'} <b>{fmt(L.toCall)}</b></> : 'Чек'}</button>}
-      {L.canRaise && (raise || desk ? <button type="button" class="btn pri" disabled={busy} onClick={() => act('raise', to)}>{all ? 'Олл-ин' : isBet ? 'Ставка' : 'Рейз'} <b>{fmt(to)}</b></button> : <button type="button" class="btn pri" disabled={busy} onClick={() => (L.minTo >= L.maxTo ? act('raise', L.maxTo) : setRaise(true))}>{L.minTo >= L.maxTo ? 'Олл-ин' : isBet ? 'Ставка' : 'Рейз'}</button>)}
+      {raise && !desk ? <button type="button" class="btn" data-glass="button" aria-label="Назад" onClick={() => setRaise(false)}><Undo2 size={18} />Назад</button> : <button type="button" class="btn" data-glass="button" disabled={busy || !L.toCall} onClick={() => act('fold')}>Пас</button>}
+      {!(raise && !desk) && <button type="button" class="btn" data-glass="button" disabled={busy} onClick={() => act(L.toCall ? 'call' : 'check')}>{L.toCall ? <>{L.toCall >= me.stack ? 'Олл-ин' : 'Колл'} <b>{fmt(L.toCall)}</b></> : 'Чек'}</button>}
+      {L.canRaise && (raise || desk ? <button type="button" class="btn pri" data-glass="button" disabled={busy} onClick={() => act('raise', to)}>{all ? 'Олл-ин' : isBet ? 'Ставка' : 'Рейз'} <b>{fmt(to)}</b></button> : <button type="button" class="btn pri" data-glass="button" disabled={busy} onClick={() => (L.minTo >= L.maxTo ? act('raise', L.maxTo) : setRaise(true))}>{L.minTo >= L.maxTo ? 'Олл-ин' : isBet ? 'Ставка' : 'Рейз'}</button>)}
     </div>
   </div>;
 }
 function SwapActs({ v }) {
   const n = S.picked?.length || 0;
-  return <div class="acts turn"><MyTimer v={{ ...v, turn: 99 }} /><div class="btns"><button type="button" class="btn" onClick={() => { set({ picked: [] }); run('swap', { idx: [] }); }}><Hand size={18} />Оставить</button><button type="button" class="btn pri" disabled={!n} onClick={() => { run('swap', { idx: S.picked }); set({ picked: [] }); }}><Repeat2 size={18} />{n ? `Поменять ${n > 1 ? 'обе' : 'одну'}` : 'Выберите карты'}</button></div></div>;
+  return <div class="acts turn"><MyTimer v={{ ...v, turn: 99 }} /><div class="btns"><button type="button" class="btn" data-glass="button" onClick={() => { set({ picked: [] }); run('swap', { idx: [] }); }}><Hand size={18} />Оставить</button><button type="button" class="btn pri" data-glass="button" disabled={!n} onClick={() => { run('swap', { idx: S.picked }); set({ picked: [] }); }}><Repeat2 size={18} />{n ? `Поменять ${n > 1 ? 'обе' : 'одну'}` : 'Выберите карты'}</button></div></div>;
 }
 
 export function Reacts({ onPick }) { return <div class="reacts">{Object.entries(REACT).map(([k, [I, t]]) => <button type="button" aria-label={t} onClick={() => { run('chat', { text: k }); onPick?.(); }}><Tile i={I} s={22} /></button>)}</div>; }
@@ -119,18 +119,18 @@ export function TableScreen() {
   const hint = s.me.prefs.hint === false && v.phase !== 'show' ? '' : me?.combo || v.hint;
   return <main data-m={v.mode} ref={root} class={`tbl ${v.phase} ${few ? 'few' : ''}`}>
     <header class="thead">
-      <button type="button" class="ic" aria-label="Выйти из-за стола" onClick={() => (t || (me?.inHand && !me.folded && v.phase !== 'show' && v.phase !== 'idle') ? open('exit') : run('leave'))}><ChevronLeft size={20} strokeWidth={2.4} /></button>
+      <button type="button" class="ic" data-glass="button" aria-label="Выйти из-за стола" onClick={() => (t || (me?.inHand && !me.folded && v.phase !== 'show' && v.phase !== 'idle') ? open('exit') : run('leave'))}><ChevronLeft size={20} strokeWidth={2.4} /></button>
       <div class="tinfo"><h1>{t ? t.name : v.modeName}</h1><small>{t && <><b>{t.rank}</b> из {t.left}<i /></>}{fmt(v.sb)}/{fmt(v.bb)}{t && <><i /><Clock size={11} strokeWidth={2.6} />{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</>}</small></div>
-      {v.code && <button type="button" class="ic" onClick={() => open('invite')} aria-label={`Код стола ${v.code}, пригласить`}><UserPlus size={17} strokeWidth={2.2} /></button>}
-      <button type="button" class="ic" aria-label="Правила и комбинации" onClick={() => open('help')}><CircleHelp size={18} strokeWidth={2.2} /></button>
-      <button type="button" class="ic chatbtn" aria-label="Чат" onClick={() => { set({ unreadChat: 0 }); open('chat'); }}><MessageCircle size={17} strokeWidth={2.2} />{s.unreadChat > 0 && <i class="dot" />}</button>
+      {v.code && <button type="button" class="ic" data-glass="button" onClick={() => open('invite')} aria-label={`Код стола ${v.code}, пригласить`}><UserPlus size={17} strokeWidth={2.2} /></button>}
+      <button type="button" class="ic" data-glass="button" aria-label="Правила и комбинации" onClick={() => open('help')}><CircleHelp size={18} strokeWidth={2.2} /></button>
+      <button type="button" class="ic chatbtn" data-glass="button" aria-label="Чат" onClick={() => { set({ unreadChat: 0 }); open('chat'); }}><MessageCircle size={17} strokeWidth={2.2} />{s.unreadChat > 0 && <i class="dot" />}</button>
     </header>
-    <section class={`ledger c${others.length}`} aria-label="Соперники">{others.map((x) => <Seat key={x.id || x.bot + x.i} s={x} v={v} big={L === 'desk' ? 58 : L === 'land' ? 36 : few ? 58 : 46} />)}</section>
+    <section class={`ledger c${others.length}`} aria-label="Соперники"><div class="lgl" data-glass="panel">{others.map((x) => <Seat key={x.id || x.bot + x.i} s={x} v={v} big={L === 'desk' ? 58 : L === 'land' ? 36 : few ? 58 : 46} />)}</div></section>
     <section class="mid"><Pot v={v} /><Board v={v} /></section>
     {me && <section class={`mine ${v.turn === v.you ? 'turn' : ''} ${me.folded && me.inHand ? 'out' : ''} h${v.hole}`} aria-label="Ваши карты">
       <div class="hand">{me.cards.map((c, i) => { const card = <Card key={`${v.hand}-${i}-${c}`} c={c} k="lg" back={me.back} i={i} wild={v.rule?.wild} dim={me.best && !me.best.includes(c)} hit={me.win > 0 && me.best?.includes(c)} note={c < 0 ? 'видят все, кроме вас' : ''} />; return v.swap ? <button type="button" class={`pick ${picked.includes(i) ? 'on' : ''}`} aria-pressed={picked.includes(i)} aria-label={`Карта ${i + 1}: поменять`} onClick={() => set({ picked: picked.includes(i) ? picked.filter((x) => x !== i) : [...picked, i] })}>{card}</button> : card; })}</div>
       <div class="self">{hint && <p class="hint"><span>{hint}</span></p>}<strong class="stack">{fmt(me.stack)}{v.button === v.you && <i class="d" title="Дилер">D</i>}</strong><small>{me.bet > 0 ? `ставка ${fmt(me.bet)}` : me.last && me.last !== 'fold' ? LAST[me.last] : ''}</small></div>
-      <div class="emo-w">{emo && <Reacts onPick={() => setEmo(false)} />}<button type="button" class="ic" aria-label="Реакция" aria-expanded={emo} onClick={() => setEmo(!emo)}>{mb && REACT[mb.text] ? <Say t={mb.text} /> : <Smile size={19} strokeWidth={2.2} />}</button></div>
+      <div class="emo-w">{emo && <Reacts onPick={() => setEmo(false)} />}<button type="button" class="ic" data-glass="button" aria-label="Реакция" aria-expanded={emo} onClick={() => setEmo(!emo)}>{mb && REACT[mb.text] ? <Say t={mb.text} /> : <Smile size={19} strokeWidth={2.2} />}</button></div>
     </section>}
     <section class="foot"><Actions v={v} me={me} /></section>
     <aside class="side"><ChatBox log /></aside>

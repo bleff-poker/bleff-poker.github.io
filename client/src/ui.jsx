@@ -44,11 +44,13 @@ export const Ring = ({ v, s = 64, children }) => { const R = 42, L = 2 * Math.PI
 export const Num = ({ v, sign, class: c = '' }) => <span class={`num ${c}`}>{sign && v > 0 ? '+' : ''}{fmt(v)}</span>;
 
 // ---------- элементы форм ----------
-export function Seg({ label, value, options, onChange, wrap }) {
-  return <div class={`seg ${wrap ? 'wrap' : ''}`} role="radiogroup" aria-label={label}>{options.map(([v, t, dis]) => <button type="button" role="radio" aria-checked={v === value} disabled={dis} onClick={() => onChange(v)}>{t}</button>)}</div>;
+// Капля меряет себя по осям экрана и в повёрнутом кнопкой интерфейсе съезжает: там обычная подсветка
+export const tabGlass = () => (S.rot && !S.big ? { 'data-flat': '', key: 'flat' } : { 'data-glass': 'tabs', key: 'glass' });
+export function Seg({ label, value, options, onChange }) {
+  return <div class="seg" {...tabGlass()} role="radiogroup" aria-label={label}>{options.map(([v, t, dis]) => <button type="button" role="radio" aria-checked={v === value} disabled={dis} onClick={() => onChange(v)}>{t}</button>)}</div>;
 }
 export const Row = ({ label, children }) => <div class="field"><span class="lab">{label}</span>{children}</div>;
-export const Switch = ({ label, value, onChange, icon }) => <button type="button" class="li switch" role="switch" aria-checked={!!value} onClick={() => onChange(!value)}>{icon && <Tile i={icon} />}<span class="lt"><b>{label}</b></span><i /></button>;
+export const Switch = ({ label, value, onChange, icon }) => <label class="li switch">{icon && <Tile i={icon} />}<span class="lt"><b>{label}</b></span><span class="sw" data-glass="switch"><input type="checkbox" role="switch" checked={!!value} onChange={(e) => onChange(e.target.checked)} /></span></label>;
 export const Bar = ({ v, n }) => <span class="bar" role="progressbar" aria-valuenow={v} aria-valuemax={n}><i style={{ transform: `scaleX(${Math.min(1, v / n)})` }} /></span>;
 // Строка списка: иконка, текст, значение, стрелка
 export function Li({ icon, pic, title, sub, end, go, onClick, class: k = '', danger }) {
@@ -57,7 +59,7 @@ export function Li({ icon, pic, title, sub, end, go, onClick, class: k = '', dan
 }
 // Стопка фишек сбоку: чем дороже стол, тем она выше
 export const Chips = ({ n, w = 34 }) => <svg class="chips" width={w} height={w * 0.94} viewBox="0 0 34 32" aria-hidden="true">{Array.from({ length: n }, (_, i) => <g style={{ '--k': i }}><rect x={1 + (i % 2)} y={24.5 - i * 7.6} width="31" height="6.6" rx="2.6" fill="currentColor" /><path d={`M${8.4 + (i % 2)} ${24.5 - i * 7.6}h2.6v6.6h-2.6zM${22 + (i % 2)} ${24.5 - i * 7.6}h2.6v6.6h-2.6z`} fill="#fff" opacity=".6" /></g>)}</svg>;
-export const Stakes = ({ value, onChange, list, chips, buy }) => <div class="blinds" role="radiogroup" aria-label="Блайнды">{list.map((x, i) => { const no = chips < buy(x), on = x.id === value; return <button type="button" role="radio" aria-checked={on} aria-label={`Блайнды ${x.sb} и ${x.bb}${no ? ', не хватает фишек' : ''}`} disabled={no} data-c={['b', 'g', 'r', 'p'][i % 4]} onClick={() => onChange(x.id)}><Chips key={on ? 'on' : 'off'} n={Math.min(4, i + 1)} /><b>{short(x.sb)}/{short(x.bb)}</b>{no && <i class="lk"><Lock size={11} /></i>}</button>; })}</div>;
+export const Stakes = ({ value, onChange, list, chips, buy }) => <div class="blinds" {...tabGlass()} role="radiogroup" aria-label="Блайнды">{list.map((x, i) => { const no = chips < buy(x); return <button type="button" role="radio" aria-checked={x.id === value} aria-label={`Блайнды ${x.sb} и ${x.bb}${no ? ', не хватает фишек' : ''}`} disabled={no} onClick={() => onChange(x.id)}>{no ? <Lock size={15} /> : <Chips n={Math.min(4, i + 1)} w={21} />}<b>{short(x.sb)}/{short(x.bb)}</b></button>; })}</div>;
 export const short = (n) => (n >= 1e6 ? +(n / 1e6).toFixed(1) + 'M' : n >= 1000 && n % 100 === 0 ? n / 1000 + 'K' : fmt(n)).toString().replace('.', ',');
 
 // ---------- окно снизу: тянется вниз, чтобы закрыть ----------
@@ -73,7 +75,7 @@ export function Sheet({ title, children, onClose = close, cta, tall, left }) {
   const down = (e) => { if (e.target.closest('button')) return; drag.current = { y: e.clientY, t: e.timeStamp }; e.currentTarget.setPointerCapture(e.pointerId); };
   const move = (e) => { if (drag.current) setDy(Math.max(0, e.clientY - drag.current.y)); };
   const up = (e) => { if (!drag.current) return; const d = e.clientY - drag.current.y, v = d / Math.max(1, e.timeStamp - drag.current.t); drag.current = null; if (d > 110 || (d > 30 && v > 0.6)) bye(); else setDy(0); };
-  return <div class={`veil ${out ? 'bye' : ''}`} onClick={(e) => e.target === e.currentTarget && bye()}>
+  return <div data-glass-source="" class={`veil ${out ? 'bye' : ''}`} onClick={(e) => e.target === e.currentTarget && bye()}>
     <section class={`sheet ${tall ? 'tall' : ''} ${drag.current ? 'drag' : ''}`} style={dy && !out ? { transform: `translateY(${dy}px)` } : undefined} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref}>
       <header onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}><i class="grab" /><span class="hl">{left}</span><h2>{title}</h2><button type="button" class="ic x" aria-label="Закрыть" onClick={bye}><X size={16} strokeWidth={2.8} /></button></header>
       <div class="body">{children}</div>
@@ -108,3 +110,9 @@ export function Count({ v }) {
   return <>{fmt(n)}</>;
 }
 export const Burst = () => <div class="burst" aria-hidden="true">{Array.from({ length: 18 }, (_, i) => { const a = (i / 18) * Math.PI * 2, r = 110 + ((i * 53) % 90); return <i style={{ '--x': `${Math.cos(a) * r}px`, '--y': `${Math.sin(a) * r - 40}px`, '--r': `${(i % 2 ? 1 : -1) * (40 + i * 9)}deg`, '--d': `${(i % 4) * 40}ms` }}><Suit s={i % 4} size={14 + (i % 3) * 6} /></i>; })}</div>;
+
+// Карта игрока: лицо, имя и масть
+export const SUIT_BG = ['blue', 'red', 'ochre', 'green'];
+export const suitOf = (me) => +(me.prefs.suit || 's0').slice(1) || 0;
+export const PCard = ({ ava, name, suit, children, onFace, s = 112 }) => { const c = <span class={`corner s${suit}`}><b>{(name.trim()[0] || 'A').toUpperCase()}</b><Suit s={suit} size={22} /></span>; return <div class="pcard">{c}<button type="button" class="pic" aria-label="Сменить лицо" onClick={onFace}><Ava key={ava} ava={ava} s={s} class="pop" /></button>{children}{c}</div>; };
+export const SuitPick = ({ value, onChange }) => <div class="suits" {...tabGlass()} role="radiogroup" aria-label="Масть">{SUITS.map((I, i) => <button type="button" role="radio" aria-checked={i === value} aria-label={['Пики', 'Черви', 'Бубны', 'Трефы'][i]} onClick={() => onChange(i)}><I size={22} /></button>)}</div>;
