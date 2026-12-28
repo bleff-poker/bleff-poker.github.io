@@ -226,3 +226,6 @@ input[type=range] { appearance: none; -webkit-appearance: none; flex: 1; min-wid
 @container (min-width: 1021px) and (min-height: 621px) and (max-height: 760px) { [data-l=desk] .boards .card, [data-l=desk] .slot { --w: 70px; } [data-l=desk] .m6 .card, [data-l=desk] .m6 .slot { --w: 66px; } [data-l=desk] .n2 .card, [data-l=desk] .n2 .slot { --w: 56px; } [data-l=desk] .acts { min-height: 108px; } [data-l=desk] .mid { gap: 10px; } [data-l=desk] .mine .card { --w: 70px; } }
 [data-l=port] .tbl ~ .toasts { top: calc(var(--sat) + 188px); }
 .plain .li::before { left: 14px !important; }
+
+/* Поверх открытой шторки уведомление встаёт на её шапку, а не на содержимое */
+.app:has(.veil) .toasts, [data-l]:has(.veil) .toasts { top: calc(var(--sat) + 8px); }
