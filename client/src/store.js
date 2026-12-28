@@ -17,12 +17,12 @@ const raw = window.__API_BASE__ || '';
 const BASE = raw.startsWith('__PORT_') ? '' : raw.replace(/\/$/, '');
 const dir = location.pathname.replace(/\/[^/]*$/, '');
 const http = (p) => (BASE ? `${BASE}/${p}` : `${dir}/${p}`);
-const wsUrl = () => (/^https?:/.test(BASE) ? BASE : `${location.origin}${dir}/${BASE.replace(/^\/|^\.\//, '')}`).replace(/^http/, 'ws').replace(/\/$/, '') + `/ws?token=${token}`;
+const wsUrl = () => (/^https?:/.test(BASE) ? BASE : `${location.origin}${dir}/${BASE.replace(/^\/|^\.\//, '')}`).replace(/^http/, 'ws').replace(/\/$/, '') + '/ws';
 const post = async (p, b) => { const r = await fetch(http(p), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); if (!r.ok) throw new Error(r.status); return r.json(); };
 
 let token = '', ws = null, mode = 'ws', fails = 0, seq = 1, out = [], pollT = 0;
 const wait = new Map();
-function send(m) { if (mode === 'ws' && ws?.readyState === 1) ws.send(JSON.stringify(m)); else { out.push(m); if (mode === 'poll') { clearTimeout(pollT); poll(); } } }
+function send(m) { if (mode === 'ws' && ws?.readyState === 1 && ws.ready) ws.send(JSON.stringify(m)); else { out.push(m); if (mode === 'poll') { clearTimeout(pollT); poll(); } } }
 export function call(t, d, quiet) {
   return new Promise((ok, no) => {
     const id = seq++, timer = setTimeout(() => { wait.delete(id); if (!quiet) toast('Нет ответа от сервера'); no(new Error('timeout')); }, 15000);
@@ -39,13 +39,17 @@ function connect() {
   if (mode === 'poll') return poll();
   let opened = false, w;
   try { w = ws = new WebSocket(wsUrl()); } catch { mode = 'poll'; return poll(); }
-  const guard = setTimeout(() => { if (!opened) w.close(); }, 5000);
-  w.onopen = () => { opened = true; fails = 0; clearTimeout(guard); out.splice(0).forEach(send); sync(); };
-  w.onmessage = (e) => on(JSON.parse(e.data));
+  const guard = setTimeout(() => { if (!opened && ws === w) { ws = null; try { w.close(); } catch {} mode = 'poll'; poll(); } }, 4000);
+  w.onopen = () => w.send(JSON.stringify({ t: 'auth', token }));
+  w.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.t === 'hi') { if (ws !== w) return; opened = true; w.ready = true; fails = 0; clearTimeout(guard); out.splice(0).forEach(send); return sync(); }
+    if (ws === w) on(m);
+  };
   w.onclose = () => {
     clearTimeout(guard); if (ws !== w) return; ws = null; set({ net: 'offline' });
     if (!opened && ++fails >= 2) { mode = 'poll'; return poll(); }
-    setTimeout(opened ? connect : hello, opened ? 600 : 1500);
+    setTimeout(hello, opened ? 600 : 1500);
     if (opened) fails = 0;
   };
 }
@@ -60,7 +64,7 @@ async function poll() {
   } catch { set({ net: 'offline' }); synced = false; }
   polling = false; clearTimeout(pollT); pollT = setTimeout(poll, out.length ? 0 : 800);
 }
-setInterval(() => { if (mode === 'ws' && ws?.readyState === 1) ws.send('{"t":"ping"}'); }, 20000);
+setInterval(() => { if (mode === 'ws' && ws?.readyState === 1 && ws.ready) ws.send('{"t":"ping"}'); }, 20000);
 export const sync = () => call('sync', {}, true).then((d) => set({ ...d, ready: true, net: 'ok', table: stamp(d.table) }), () => {});
 const stamp = (v) => { if (v) v.at = performance.now(); return v; };
 

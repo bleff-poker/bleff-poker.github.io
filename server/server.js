@@ -421,14 +421,22 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-cache' }); fs.createReadStream(f).pipe(res);
 });
 const wss = new WebSocketServer({ noServer: true, maxPayload: 16384 });
+// Ключ сессии приходит первым сообщением: прокси хостинга отбрасывает параметры адреса
 server.on('upgrade', (req, sock, head) => {
-  const url = new URL(req.url, 'http://x'), c = sessions.get(url.searchParams.get('token'));
-  if (!url.pathname.endsWith('/ws') || !c) { sock.write('HTTP/1.1 401 Unauthorized\r\n\r\n'); return sock.destroy(); }
+  if (!new URL(req.url, 'http://x').pathname.endsWith('/ws')) return sock.destroy();
   wss.handleUpgrade(req, sock, head, (ws) => {
-    c.ws?.close(); c.ws = ws; ws.alive = true; attach(c, getUser(c.uid));
-    ws.on('message', (d) => { c.seen = Date.now(); let m; try { m = JSON.parse(d); } catch { return; } if (m.t === 'ping') return c.send({ t: 'pong' }); handle(c, m); });
+    let c = null; ws.alive = true;
+    const late = setTimeout(() => { if (!c) ws.close(4001); }, 8000);
+    ws.on('message', (d) => {
+      let m; try { m = JSON.parse(d); } catch { return; }
+      if (!c) {
+        c = m?.t === 'auth' && sessions.get(String(m.token)); if (!c) { c = null; return ws.close(4001); }
+        clearTimeout(late); const old = c.ws; c.ws = ws; old?.close(); c.seen = Date.now(); attach(c, getUser(c.uid)); return c.send({ t: 'hi' });
+      }
+      c.seen = Date.now(); if (m?.t === 'ping') return c.send({ t: 'pong' }); handle(c, m);
+    });
     ws.on('pong', () => { ws.alive = true; }); ws.on('error', () => {});
-    ws.on('close', () => { if (c.ws === ws) { c.ws = null; c.seen = Date.now(); detach(c); c.queue.length = 0; } });
+    ws.on('close', () => { clearTimeout(late); if (c && c.ws === ws) { c.ws = null; c.seen = Date.now(); detach(c); c.queue.length = 0; } });
   });
 });
 setInterval(() => {

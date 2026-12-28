@@ -10,10 +10,12 @@ const U = `http://127.0.0.1:${PORT}`, post = (p, b) => fetch(`${U}/api/${p}`, { 
 const T0 = Date.now(), bonus = (l) => { let p = 0; for (let i = 2; i <= l; i++) p += i * 500; return p; };
 const sleep = (n) => new Promise((r) => setTimeout(r, n));
 async function client(v) {
-  const { token } = await post('hello', { visitor: v }), ws = new WebSocket(`ws://127.0.0.1:${PORT}/ws?token=${token}`), w = new Map(); let id = 1;
+  const { token } = await post('hello', { visitor: v }), ws = new WebSocket(`ws://127.0.0.1:${PORT}/ws`), w = new Map(); let id = 1;
   const c = { me: null, ends: [], call: (t, d = {}) => new Promise((ok, no) => { w.set(id, [ok, no]); ws.send(JSON.stringify({ t, d, id: id++ })); }), ws };
-  ws.on('message', (d) => { const m = JSON.parse(d); if (m.re) { const p = w.get(m.re); m.ok ? p[0](m.d) : p[1](new Error(m.err)); } else if (m.t === 'me') c.me = m.me; else if (m.t === 'table') { c.table = m.v; act(c); } else if (m.t === 'tourEnd') c.ends.push(m.v || m); });
-  await new Promise((r) => ws.on('open', r)); c.sync = await c.call('sync'); c.me = c.sync.me; return c;
+  ws.on('open', () => ws.send(JSON.stringify({ t: 'auth', token })));
+  let ready; const hi = new Promise((r) => { ready = r; });
+  ws.on('message', (d) => { const m = JSON.parse(d); if (m.t === 'hi') ready(); else if (m.re) { const p = w.get(m.re); m.ok ? p[0](m.d) : p[1](new Error(m.err)); } else if (m.t === 'me') c.me = m.me; else if (m.t === 'table') { c.table = m.v; act(c); } else if (m.t === 'tourEnd') c.ends.push(m.v || m); });
+  await hi; c.sync = await c.call('sync'); c.me = c.sync.me; return c;
 }
 function act(c) { const L = c.table?.legal; if (L && !c.busy) { c.busy = true; setTimeout(() => { c.busy = false; const t = c.table; if (t?.legal) c.call('act', { hand: t.hand, a: t.legal.toCall ? (Math.random() < .6 ? 'call' : 'fold') : 'check' }).catch(() => {}); }, 3); } }
 try {
