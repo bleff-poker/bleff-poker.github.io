@@ -33,7 +33,6 @@ function Status() {
 }
 const NOTE = { coin: () => <Coin s={18} />, good: () => <Check size={16} strokeWidth={3} />, bad: () => <TriangleAlert size={16} strokeWidth={2.4} />, award: () => <Tile i={Award} />, quest: () => <Tile i={Check} />, level: () => <Tile i={Star} /> };
 
-const MBG = { classic: 'green', silly: 'red', omaha: 'blue', short: 'ochre', blitz: 'teal', duel: 'ink' };
 function App() {
   const s = useS(), [win, setWin] = useState([innerWidth, innerHeight]);
   useEffect(() => { const f = () => setWin([innerWidth, innerHeight]); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
@@ -56,15 +55,13 @@ function App() {
   useEffect(() => setSound(p.sound !== false), [p.sound]);
   const Tab = TABS[at(s.tab)][3], seen = useRef({ tab: s.tab, dir: '' });
   if (seen.current.tab !== s.tab) seen.current = { tab: s.tab, dir: at(s.tab) > at(seen.current.tab) ? 'fwd' : 'rev' };
-  const wall = `${s.table ? MBG[s.table.mode] : s.me?.fresh ? s.wall || 'blue' : p.bg || 'blue'}${dark ? '-d' : ''}`;
   return <div class={`host ${framed ? 'framed' : ''} ${big ? 'big' : ''}`}>
     {big && <div class="fmtbar"><div role="group" aria-label="Формат экрана">
       <button type="button" aria-pressed={s.view === 'auto'} onClick={() => set({ view: 'auto' })}><Monitor size={15} strokeWidth={2.2} />Компьютер</button>
       <button type="button" aria-pressed={s.view !== 'auto'} onClick={() => s.view === 'auto' && set({ view: 'port' })}><Smartphone size={15} strokeWidth={2.2} />Телефон</button></div>
       {s.view !== 'auto' && <button type="button" class="ic" aria-label="Повернуть телефон" onClick={() => set({ view: s.view === 'port' ? 'land' : 'port' })}><RotateCwSquare size={15} strokeWidth={2.4} /></button>}
     </div>}
-    <div class={`stage f-${s.me?.face || 'classic'} ${p.four ? 'four' : ''}`} data-l={layout} data-glass-source="#wall" style={box}>
-      <img id="wall" src={`./img/w-${wall}.webp`} alt="" />
+    <div class={`stage f-${s.me?.face || 'classic'} ${p.four ? 'four' : ''} ${s.table && !s.me?.fresh ? 'atbl' : ''}`} data-l={layout} style={box}>
       {framed && layout === 'port' && <Status />}
       {!s.ready ? <div class="boot"><Card c={48} k="xl" /><strong>Блеф</strong><small>{s.net === 'offline' ? 'Нет связи, пробуем ещё раз' : 'Раздаём…'}</small></div> : s.me.fresh ? <Welcome /> : s.table ? <TableScreen key={s.table.id} /> : <div class="shell">
         {layout === 'desk' && <div class="logo"><Card c={48} k="xs" /><strong>Блеф</strong></div>}
