@@ -1,7 +1,7 @@
 import { useEffect, useReducer } from 'preact/hooks';
 import { playFor, beep } from './sound.js';
 
-export const S = { ready: false, net: 'connecting', me: null, table: null, tours: null, friends: null, info: null, tab: 'play', sheet: null, toasts: [], chat: [], bubbles: {}, tourEnd: null, invite: null, dm: null, view: 'auto', rot: false, unreadChat: 0, sub: null, dir: '', stake: 0, burst: 0 };
+export const S = { ready: false, net: 'connecting', me: null, table: null, tours: null, friends: null, info: null, tab: 'play', sheet: null, toasts: [], chat: [], bubbles: {}, tourEnd: null, invite: null, dm: null, view: 'auto', rot: false, unreadChat: 0, sub: null, dir: '', stake: 1, pre: 0, burst: 0 };
 const subs = new Set();
 let queued = false;
 export function set(p) { if (p.tours) S.toursAt = performance.now(); Object.assign(S, p); if (!queued) { queued = true; queueMicrotask(() => { queued = false; subs.forEach((f) => f()); }); } }
@@ -82,7 +82,7 @@ function on(m) {
     case 'tourEnd': beep(m.prize ? 'win' : 'fold'); return set({ tourEnd: m, table: null, sheet: null });
     case 'tours': return set({ tours: m.v });
     case 'friends': return set({ friends: m.v });
-    case 'paid': party(); toast(`+${fmt(m.chips)}`, 'coin'); return set({ sheet: S.sheet?.k === 'pack' ? null : S.sheet });
+    case 'paid': party(); if (m.plus) toast('BLEFF Plus включён', 'good'); else toast(`+${fmt(m.chips)}`, 'coin'); return set({ sheet: /pack|plus/.test(S.sheet?.k) ? null : S.sheet });
     case 'toast': return toast(m.text, m.kind);
     case 'invite': return set({ invite: m });
     case 'chat': {

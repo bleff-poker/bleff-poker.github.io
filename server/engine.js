@@ -73,7 +73,7 @@ export class Table {
     this.clear(); this.dead = null;
     for (const s of this.seats) if (s) Object.assign(s, { bet: 0, total: 0, cards: [], inHand: false, folded: true, allin: false, acted: false, last: '', win: 0, combo: '', best: null });
     if (r.length < 2) { this.changed(); return; }
-    this.handNo++;
+    this.handNo++; this.startedAt = Date.now();
     const R = (this.rule = ruleFor(this));
     this.boards = Array.from({ length: R.boards }, () => []);
     this.deck = shuffle(makeDeck(R.short));
@@ -147,16 +147,16 @@ export class Table {
     }
     if (!['fold', 'check', 'call', 'raise'].includes(a)) return false;
     this.stop(); this.turn = -1;
-    if (a === 'fold') { s.folded = true; s.last = 'fold'; this.say(`${s.name}: пас`); }
-    if (a === 'check') { s.acted = true; s.last = 'check'; this.say(`${s.name}: чек`); }
-    if (a === 'call') { const n = this.put(i, L.toCall); s.acted = true; s.last = s.allin ? 'allin' : 'call'; this.say(`${s.name}: колл ${n}`); }
+    if (a === 'fold') { s.folded = true; s.last = 'fold'; this.say(`${s.name}: fold`); }
+    if (a === 'check') { s.acted = true; s.last = 'check'; this.say(`${s.name}: check`); }
+    if (a === 'call') { const n = this.put(i, L.toCall); s.acted = true; s.last = s.allin ? 'allin' : 'call'; this.say(`${s.name}: call ${n}`); }
     if (a === 'raise') {
       const bet = this.currentBet === 0, by = to - this.currentBet;
       this.put(i, to - s.bet);
       if (by >= this.minRaise) { this.minRaise = by; for (const k of this.canAct()) this.seats[k].acted = false; this.raises++; }
       this.currentBet = to; s.acted = true;
       s.last = s.allin ? 'allin' : bet ? 'bet' : 'raise';
-      this.say(`${s.name}: ${s.allin ? 'олл-ин' : bet ? 'ставка' : 'рейз до'} ${to}`);
+      this.say(`${s.name}: ${s.allin ? 'all-in' : bet ? 'bet' : 'raise'} ${to}`);
     }
     if (a !== 'fold') s.vpip ||= a !== 'check';
     this.hooks.acted?.(this, s, a);

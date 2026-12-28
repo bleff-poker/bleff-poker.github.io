@@ -11,11 +11,9 @@ export const MODES = {
 };
 
 export const STAKES = [
-  { id: 0, sb: 10, bb: 20, buy: 1000 },
-  { id: 1, sb: 50, bb: 100, buy: 5000 },
-  { id: 2, sb: 250, bb: 500, buy: 25000 },
-  { id: 3, sb: 1000, bb: 2000, buy: 100000 },
+  ...[[5, 10], [10, 20], [25, 50], [50, 100], [100, 200], [250, 500], [500, 1000], [1000, 2000], [2500, 5000], [5000, 10000]].map(([sb, bb], id) => ({ id, sb, bb, buy: bb * 50 })),
 ];
+export const DEFAULT_STAKE = 1;
 
 const SUIT = ['пики', 'червы', 'бубны', 'трефы'];
 

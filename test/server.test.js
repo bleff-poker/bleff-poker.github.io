@@ -25,6 +25,11 @@ try {
   let limited = 0;
   for (const mode of ['silly', 'omaha', 'classic', 'blitz']) for (const bots of [true, false]) {
     const before = [a.me.chips, b.me.chips], lv = [a.me.level, b.me.level], size = bots ? 18 : 2, n = a.ends.length;
+    if (!a.plusOn) { // без подписки не больше шести игроков, пробный период выдаётся один раз
+      const no = (p, r) => p.then(() => { throw new Error('должно было отказать'); }, (e) => { if (!r.test(e.message)) throw e; });
+      await no(a.call('tourCreate', { name: 'Большой', mode, buy: 500, size: 12, speed: Object.keys(a.sync.info.speeds)[0], bots }), /Plus/);
+      await a.call('trial'); await no(a.call('trial'), /./); a.plusOn = true;
+    }
     const { code } = await patient(() => a.call('tourCreate', { name: 'Кубок', mode, buy: 500, size, speed: Object.keys(a.sync.info.speeds)[0], bots }));
     await patient(() => b.call('join', { code })); await patient(() => a.call('tourStart')).catch((e) => { if (!/только организатор|уже/.test(e.message)) throw e; });
     for (let i = 0; i < 900 && (a.ends.length <= n || b.ends.length <= n); i++) await sleep(50);

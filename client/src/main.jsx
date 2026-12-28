@@ -1,12 +1,12 @@
 import { render } from 'preact';
 import { auto } from '../vendor/liquid-glass/liquid-glass.mjs';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Spade, Trophy, Users, User, Monitor, Smartphone, RotateCwSquare, ChevronLeft, Plus, Signal, Wifi, BatteryFull, Check, TriangleAlert, Award, Star, Storefront, Dots, SquarePlus, Hash, BookOpen } from './icons.jsx';
 import { useS, S, set, start } from './store.js';
 import { setSound, unlock } from './sound.js';
 import { TableScreen } from './table.jsx';
 import { Play, Tours, Friends, Cabinet, Shop, Sheets, Welcome, SUBS } from './screens.jsx';
-import { Ava, Card, Coin, Tile, Burst, Count, open, tabGlass } from './ui.jsx';
+import { Ava, Card, Coin, Logo, Plus2 as PlusTag, Tile, Burst, Count, open, tabGlass } from './ui.jsx';
 
 const TABS = [['tours', 'Турниры', Trophy, Tours], ['friends', 'Друзья', Users, Friends], ['play', 'Играть', Spade, Play], ['shop', 'Магазин', Storefront, Shop], ['me', 'Кабинет', User, Cabinet]], at = (id) => TABS.findIndex((t) => t[0] === id);
 const claims = (me) => (me.daily.ready ? 1 : 0) + (me.refill.ok && !me.refill.inMs ? 1 : 0);
@@ -18,7 +18,7 @@ const More = ({ s }) => <div class="more" data-glass="menu"><button type="button
 function Head({ s }) {
   const me = s.me, desk = s.layout === 'desk';
   if (s.tab === 'me' && s.sub && !desk) return <header class="bar-top sub"><button type="button" class="ic" data-glass="button" aria-label="Назад в кабинет" onClick={() => set({ sub: null, dir: 'out' })}><ChevronLeft size={20} strokeWidth={2.4} /></button><h1>{SUBS[s.sub]}</h1><Bal me={me} /></header>;
-  return <header class="bar-top">{s.tab === 'play' && !desk ? <button type="button" class="hello" aria-label="Кабинет" onClick={() => go('me')}><Ava ava={me.ava} s={38} /><span><b>{me.name}</b><small>Уровень {me.level}</small></span></button> : <h1>{TABS.find((t) => t[0] === s.tab)[1]}</h1>}
+  return <header class="bar-top">{s.tab === 'play' && !desk ? <button type="button" class="hello" aria-label="Кабинет" onClick={() => go('me')}><Ava ava={me.ava} s={38} /><span><b>{me.name}{me.plus > 0 && <PlusTag />}</b><small>Уровень {me.level}</small></span></button> : <h1>{TABS.find((t) => t[0] === s.tab)[1]}</h1>}
     <Bal me={me} /><More s={s} /></header>;
 }
 // На телефоне «Играть» в середине, на компьютере первой строкой. Каплю можно взять и перетащить
@@ -51,7 +51,10 @@ function App() {
   for (const k in box) if (typeof box[k] === 'number') box[k] += 'px';
   S.layout = layout; S.big = big;
   const dark = p.theme === 'dark' || (p.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
-  useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light'; }, [dark]);
+  useLayoutEffect(() => { const el = document.documentElement; el.dataset.swap = ''; el.dataset.theme = dark ? 'dark' : 'light';
+    // Стекло пересчитывает цвет подписей с задержкой, поэтому отдаём ему новый сразу
+    document.querySelectorAll('[data-glass=tabs]').forEach((e) => { const c = getComputedStyle(e).getPropertyValue('--ink').trim(); for (const k of ['--lg-idle', '--lg-accent']) if (e.style.getPropertyValue(k)) e.style.setProperty(k, c); });
+    const t = setTimeout(() => delete el.dataset.swap, 260); return () => clearTimeout(t); }, [dark]);
   useEffect(() => setSound(p.sound !== false), [p.sound]);
   const Tab = TABS[at(s.tab)][3], seen = useRef({ tab: s.tab, dir: '' });
   if (seen.current.tab !== s.tab) seen.current = { tab: s.tab, dir: at(s.tab) > at(seen.current.tab) ? 'fwd' : 'rev' };
@@ -63,8 +66,8 @@ function App() {
     </div>}
     <div class={`stage f-${s.me?.face || 'classic'} ${p.four ? 'four' : ''} ${s.table && !s.me?.fresh ? 'atbl' : ''}`} data-l={layout} style={box}>
       {framed && layout === 'port' && <Status />}
-      {!s.ready ? <div class="boot"><Card c={48} k="xl" /><strong>Блеф</strong><small>{s.net === 'offline' ? 'Нет связи, пробуем ещё раз' : 'Раздаём…'}</small></div> : s.me.fresh ? <Welcome /> : s.table ? <TableScreen key={s.table.id} /> : <div class="shell">
-        {layout === 'desk' && <div class="logo"><Card c={48} k="xs" /><strong>Блеф</strong></div>}
+      {!s.ready ? <div class="boot"><Card c={48} k="xl" /><Logo /><small>{s.net === 'offline' ? 'Нет связи, пробуем ещё раз' : 'Раздаём…'}</small></div> : s.me.fresh ? <Welcome /> : s.table ? <TableScreen key={s.table.id} /> : <div class="shell">
+        {layout === 'desk' && <div class="logo"><Logo /></div>}
         <Nav s={s} />
         <Head s={s} />
         <main class={`scroll ${seen.current.dir}`} key={s.tab}><Tab /></main>

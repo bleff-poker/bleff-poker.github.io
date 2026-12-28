@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Spade, Heart, Diamond, Club, X, ChevronRight, Check, ThumbsUp, Laugh, Flame, Frown, Angry, PartyPopper, Sparkles, ArrowDownUp, Layers, Eye, ScanEye, Dices, Rows2, Scissors, Crown, Plus, Repeat2, Bomb, CloudFog, Lock } from './icons.jsx';
+import { Spade, Heart, Diamond, Club, X, ChevronRight, Check, Sparkles, ArrowDownUp, Layers, Eye, ScanEye, Dices, Rows2, Scissors, Crown, Plus, Minus, Lock, Repeat2, Bomb, CloudFog } from './icons.jsx';
 import { S, set, fmt } from './store.js';
 
 const SUITS = [Spade, Heart, Diamond, Club], SN = ['пик', 'червей', 'бубен', 'треф'];
@@ -16,31 +16,46 @@ export function Card({ c, k = '', back = 'plain', dim, hit, wild, i = 0, note })
 
 // ---------- картинки и иконки ----------
 // Каждый режим показан своими картами
+// Картинка режима показывает его главное правило
+export function Pic({ id }) {
+  const C = (c, k = 'pc') => <Card c={c} k={k} />;
+  if (id === 'classic') return <span class="pic-m p-classic" aria-hidden="true"><span class="row5">{[33, 26, 9, null, null].map((c, i) => (c === null ? <i key={i} /> : <Card key={i} c={c} k="xs" />))}</span><span class="two">{C(48)}{C(45)}</span></span>;
+  if (id === 'silly') return <span class="pic-m p-silly" aria-hidden="true"><i class="rl"><Bomb size={24} /></i><Card c="?" k="pc" /><i class="rl"><Dices size={24} /></i></span>;
+  if (id === 'omaha') return <span class="pic-m p-omaha" aria-hidden="true">{[48, 45, 38, 31].map((c) => <Card key={c} c={c} k="pc" />)}</span>;
+  if (id === 'short') return <span class="pic-m p-short" aria-hidden="true"><span class="cutr">{['2', '3', '4', '5'].map((x) => <i key={x}>{x}</i>)}</span><span class="two">{C(18)}<em>…</em>{C(48)}</span></span>;
+  if (id === 'blitz') return <span class="pic-m p-blitz" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="43" /><circle cx="50" cy="50" r="43" /></svg><b>8<small>сек</small></b></span>;
+  return <span class="pic-m p-duel" aria-hidden="true"><span>{C(44)}{C(41)}</span><b>1 на 1</b><span>{C(-1)}{C(-1)}</span></span>;
+}
 const FAN = { classic: [48, 45], silly: ['?', 26, 45], omaha: [49, 46, 40, 39], short: [18, 23, 27, 48], blitz: [38, 41], duel: [44, 41] };
 export const Fan = ({ id, cards, k = 'fan' }) => { const l = cards || FAN[id]; return <span class={`fanw q${l.length} fan-${id || 'x'}`} aria-hidden="true">{l.map((c, i) => <i style={{ '--t': i - (l.length - 1) / 2 }}><Card c={c} k={k} /></i>)}</span>; };
-export const Coin = ({ s = 16 }) => <svg class="coin" width={s} height={s} viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6" fill="none" stroke="currentColor" stroke-width="1.7" /><path d="M10 5.6l3.2 4.4-3.2 4.4L6.8 10z" fill="currentColor" /></svg>;
+// Фишка сверху: обод с насечками и масть в центре
+export const Coin = ({ s = 16, c = 'r' }) => <svg class="coin" data-c={c} width={s} height={s} viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="var(--c)" /><circle cx="20" cy="20" r="17.2" fill="none" stroke="#fff" stroke-width="3.8" stroke-dasharray="6.5 11.51" stroke-dashoffset="3.2" /><circle cx="20" cy="20" r="11.2" fill="#fff" /><path d="M20 11.8l6 8.2-6 8.2-6-8.2z" fill="var(--c)" /></svg>;
 export const Sum = ({ v, sign }) => <span class="sum"><Num v={v} sign={sign} /></span>;
 export const Tile = ({ i: I, s = 20 }) => <span class="tile" data-c={I.c || undefined} aria-hidden="true"><I size={s} strokeWidth={1.8} /></span>;
 
 const RULE = { wild: Sparkles, low: ArrowDownUp, three: Layers, forehead: Eye, open: ScanEye, seven: Dices, boards: Rows2, short: Scissors, trump: Crown, six: Plus, swap: Repeat2, bomb: Bomb, fog: CloudFog };
 export const RuleTile = ({ id, s }) => <Tile i={RULE[id] || Sparkles} s={s} />;
 
-export const REACT = { ':ok:': [ThumbsUp, 'Класс'], ':ha:': [Laugh, 'Смешно'], ':fire:': [Flame, 'Огонь'], ':party:': [PartyPopper, 'Ура'], ':sad:': [Frown, 'Жаль'], ':grr:': [Angry, 'Злюсь'] };
-export const Say = ({ t }) => { const r = REACT[t]; return r ? <span class="react" role="img" aria-label={r[1]}><Tile i={r[0]} s={19} /></span> : t; };
+// Обычные эмодзи: каждая система рисует их по-своему, на iPhone и Mac это эмодзи Apple
+export const REACT = { ':ok:': ['👍', 'Класс'], ':ha:': ['😂', 'Смешно'], ':fire:': ['🔥', 'Огонь'], ':party:': ['🎉', 'Ура'], ':cool:': ['😎', 'Легко'], ':hmm:': ['🤔', 'Думаю'], ':sad:': ['😢', 'Жаль'], ':grr:': ['😡', 'Злюсь'] };
+export const Say = ({ t }) => { const r = REACT[t]; return r ? <span class="react" role="img" aria-label={r[1]}><span class="em">{r[0]}</span></span> : t; };
 
 // ---------- аватар с кольцом: прогресс уровня или время хода ----------
-// Люди выбирают фигуру из колоды, у ботов буква имени
+// Люди выбирают зверя, у ботов предмет по имени
 export const AVAS = 12;
-const BOTC = ['#17694a', '#2557b8', '#96590a', '#6b3fa8', '#0b6e7d', '#b0303c', '#3f5a2a', '#8a3a6b'];
+
 export function Ava({ ava = 0, bot, on, s = 40, ring, timer, class: c = '' }) {
   const R = 48, L = 2 * Math.PI * R;
   return <span class={`ava ${bot ? 'bot' : ''} ${c}`} style={{ '--s': `${s}px` }} aria-hidden="true">
-    <span class="face" style={bot ? { background: BOTC[(S.info?.bots.findIndex((b) => b.id === bot) + 1 || 1) % BOTC.length] } : undefined}>{bot ? (S.info?.bots.find((b) => b.id === bot)?.name || '•')[0] : <img src={`./img/a-${ava % AVAS}.webp`} alt="" draggable={false} />}</span>
+    <span class="face"><img src={bot ? `./img/b-${Math.max(0, S.info?.bots.findIndex((b) => b.id === bot))}.webp` : `./img/a-${ava % AVAS}.webp`} alt="" draggable={false} /></span>
     {(ring !== undefined || timer) && <svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r={R} /><circle class={timer ? 'run' : ''} cx="50" cy="50" r={R} style={timer ? { '--L': L, strokeDasharray: L, ...timer } : { strokeDasharray: L, strokeDashoffset: L * (1 - Math.min(1, ring)) }} /></svg>}
     {on !== undefined && <i class={on ? 'on' : ''} />}
   </span>;
 }
 export const Ring = ({ v, s = 64, children }) => { const R = 42, L = 2 * Math.PI * R; return <span class="donut" style={{ width: s + 'px', height: s + 'px' }}><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r={R} /><circle cx="50" cy="50" r={R} style={{ strokeDasharray: L, strokeDashoffset: L * (1 - v) }} /></svg><b>{children}</b></span>; };
+// Последняя F перевёрнута: это и есть блеф
+export const Logo = () => <strong class="wm" aria-label="BLEFF">BLEF<i>F</i></strong>;
+export const Plus2 = () => <span class="plus-t">Plus</span>;
 export const Num = ({ v, sign, class: c = '' }) => <span class={`num ${c}`}>{sign && v > 0 ? '+' : ''}{fmt(v)}</span>;
 
 // ---------- элементы форм ----------
@@ -50,16 +65,26 @@ export function Seg({ label, value, options, onChange }) {
   return <div class="seg" {...tabGlass()} role="radiogroup" aria-label={label}>{options.map(([v, t, dis]) => <button type="button" role="radio" aria-checked={v === value} disabled={dis} onClick={() => onChange(v)}>{t}</button>)}</div>;
 }
 export const Row = ({ label, children }) => <div class="field"><span class="lab">{label}</span>{children}</div>;
-export const Switch = ({ label, value, onChange, icon }) => <label class="li switch">{icon && <Tile i={icon} />}<span class="lt"><b>{label}</b></span><span class="sw" data-glass="switch"><input type="checkbox" role="switch" checked={!!value} onChange={(e) => onChange(e.target.checked)} /></span></label>;
+export const Switch = ({ label, value, onChange, icon }) => <label class="li switch">{icon && <Tile i={icon} />}<span class="lt"><b>{label}</b></span><input type="checkbox" class="tgl" role="switch" checked={!!value} onChange={(e) => onChange(e.target.checked)} /></label>;
 export const Bar = ({ v, n }) => <span class="bar" role="progressbar" aria-valuenow={v} aria-valuemax={n}><i style={{ transform: `scaleX(${Math.min(1, v / n)})` }} /></span>;
 // Строка списка: иконка, текст, значение, стрелка
 export function Li({ icon, pic, title, sub, end, go, onClick, class: k = '', danger }) {
   const T = onClick ? 'button' : 'div';
   return <T class={`li ${k} ${danger ? 'danger' : ''}`} {...(onClick ? { type: 'button', onClick } : {})}>{pic || (icon && <Tile i={icon} />)}<span class="lt"><b>{title}</b>{sub && <small>{sub}</small>}</span>{end !== undefined && end !== null && <span class="end">{end}</span>}{(go ?? !!onClick) && <ChevronRight size={16} class="chev" />}</T>;
 }
-// Стопка фишек сбоку: чем дороже стол, тем она выше
-export const Chips = ({ n, w = 34 }) => <svg class="chips" width={w} height={w * 0.94} viewBox="0 0 34 32" aria-hidden="true">{Array.from({ length: n }, (_, i) => <g style={{ '--k': i }}><rect x={1 + (i % 2)} y={24.5 - i * 7.6} width="31" height="6.6" rx="2.6" fill="currentColor" /><path d={`M${8.4 + (i % 2)} ${24.5 - i * 7.6}h2.6v6.6h-2.6zM${22 + (i % 2)} ${24.5 - i * 7.6}h2.6v6.6h-2.6z`} fill="#fff" opacity=".6" /></g>)}</svg>;
-export const Stakes = ({ value, onChange, list, chips, buy }) => <div class="blinds" {...tabGlass()} role="radiogroup" aria-label="Блайнды">{list.map((x, i) => { const no = chips < buy(x); return <button type="button" role="radio" aria-checked={x.id === value} aria-label={`Блайнды ${x.sb} и ${x.bb}${no ? ', не хватает фишек' : ''}`} disabled={no} onClick={() => onChange(x.id)}>{no ? <Lock size={15} /> : <Chips n={Math.min(4, i + 1)} w={21} />}<b>{short(x.sb)}/{short(x.bb)}</b></button>; })}</div>;
+// Набор фишек веером: чем больше набор, тем их больше
+export const Chips = ({ n, w = 34, c }) => <span class="pile" style={{ '--pw': `${w}px` }} aria-hidden="true">{Array.from({ length: n }, (_, i) => <Coin key={i} s={w} c={c || ['b', 'g', 'r', 'p', 'k'][i % 5]} />)}</span>;
+// Блайнды: текущий уровень крупно, рядом шаг вниз и вверх, под ними вся лестница
+export const affordable = (list, v, chips, buy) => { let i = Math.max(0, list.findIndex((x) => x.id === v)); while (i > 0 && chips < buy(list[i])) i--; return i; };
+export function Stakes({ value, onChange, list, chips, buy }) {
+  const i = affordable(list, value, chips, buy), x = list[i], can = (k) => list[k] && chips >= buy(list[k]);
+  return <div class="stake" role="group" aria-label="Блайнды">
+    <button type="button" class="ic" aria-label="Блайнды ниже" disabled={!i} onClick={() => onChange(list[i - 1].id)}><Minus size={19} /></button>
+    <div aria-live="polite"><small>Блайнды</small><strong key={i}>{fmt(x.sb)} / {fmt(x.bb)}</strong><small>Вход за стол <b>{fmt(buy(x))}</b></small></div>
+    <button type="button" class="ic" aria-label="Блайнды выше" disabled={!can(i + 1)} onClick={() => onChange(list[i + 1].id)}>{list[i + 1] && !can(i + 1) ? <Lock size={17} /> : <Plus size={19} />}</button>
+    <span class="steps">{list.map((y, k) => <button type="button" key={y.id} class={k === i ? 'on' : k < i ? 'was' : ''} disabled={!can(k)} aria-pressed={k === i} aria-label={`Блайнды ${y.sb} и ${y.bb}`} title={`${fmt(y.sb)}/${fmt(y.bb)}`} onClick={() => onChange(y.id)} />)}</span>
+  </div>;
+}
 export const short = (n) => (n >= 1e6 ? +(n / 1e6).toFixed(1) + 'M' : n >= 1000 && n % 100 === 0 ? n / 1000 + 'K' : fmt(n)).toString().replace('.', ',');
 
 // ---------- окно снизу: тянется вниз, чтобы закрыть ----------

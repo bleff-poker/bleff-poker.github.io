@@ -47,6 +47,12 @@ const Q = {
 
 // ---------- экономика ----------
 const START = 10000, GIFT_DAY = 20000;
+// Подписка не даёт преимущества в самой игре: карты и шансы у всех одинаковые
+const PLUS = { rub: 199, days: 30, trial: 7, gift: 100000 };
+const isPlus = (u) => (u.data.plus?.till || 0) > Date.now();
+const giftDay = (u) => (isPlus(u) ? PLUS.gift : GIFT_DAY);
+const TOUR_FREE = { perDay: 1, size: 6 };
+const toursLeft = (u) => (isPlus(u) ? null : Math.max(0, TOUR_FREE.perDay - (u.data.made?.d === day() ? u.data.made.n : 0)));
 const DAILY = [1000, 1500, 2000, 2500, 3000, 4000, 7000];
 const QUESTS = {
   hands: { text: 'Сыграть 15 раздач', need: 15, prize: 600 }, wins: { text: 'Выиграть 5 банков', need: 5, prize: 800 },
@@ -64,7 +70,7 @@ const ACH = {
   gift: { name: 'Щедрость', text: 'Передать фишки другу', need: 1, prize: 500 }, rich: { name: 'Сто тысяч', text: 'Накопить 100 000 фишек', need: 100000, prize: 5000 },
 };
 const SHOP = {
-  'back:plain': { name: 'Гладкая', price: 0 }, 'back:lines': { name: 'Линейка', price: 3000 }, 'back:dots': { name: 'Точки', price: 6000 }, 'back:grid': { name: 'Клетка', price: 12000 }, 'back:diag': { name: 'Диагональ', price: 25000 }, 'back:rings': { name: 'Круги', price: 60000 },
+  'back:plain': { name: 'Гладкая', price: 0 }, 'back:lines': { name: 'Линейка', price: 3000 }, 'back:dots': { name: 'Точки', price: 6000 }, 'back:grid': { name: 'Клетка', price: 12000 }, 'back:diag': { name: 'Диагональ', price: 25000 }, 'back:rings': { name: 'Круги', price: 60000 }, 'back:gold': { name: 'Золотая', price: 0, plus: true }, 'back:bleff': { name: 'BLEFF', price: 0, plus: true },
   'face:classic': { name: 'Обычные', price: 0 }, 'face:bold': { name: 'Крупные', price: 8000 }, 'face:ink': { name: 'Чернильные', price: 20000 },
 };
 const day = (t = Date.now()) => Math.floor((t + 5 * 3600e3) / 86400e3);
@@ -112,12 +118,12 @@ function meView(u) {
   if (u.chips + u.escrow >= 100000) ach(u, 'rich', u.chips + u.escrow);
   const r = R(u.id);
   return {
-    id: u.id, name: u.name, chips: u.chips, onTable: u.escrow, hasPass: !!u.pass, links: Q.links.all(u.id).map((x) => x.provider), fresh: D.fresh, ava: D.ava, back: D.back, face: D.face, items: D.items, prefs: D.prefs, stats: { ...D.stats, rules: D.stats.rules.length },
+    id: u.id, name: u.name, chips: u.chips, onTable: u.escrow, hasPass: !!u.pass, links: Q.links.all(u.id).map((x) => x.provider), fresh: D.fresh, ava: D.ava, back: D.back, face: D.face, items: D.items, prefs: D.prefs, stats: { ...D.stats, rules: D.stats.rules.length, sec: Math.round((D.stats.ms || 0) / 1000), avgPot: D.stats.potN ? Math.round(D.stats.potSum / D.stats.potN) : 0, run: D.stats.run || 0, runMax: D.stats.runMax || 0 },
     level: l, xp: D.xp - xpAt(l), xpNeed: xpAt(l + 1) - xpAt(l),
-    daily: { ready: D.daily < d, streak: D.daily >= d - 1 ? D.streak : 0, list: DAILY }, refill: { ok: u.chips + u.escrow + u.entry < 1000, inMs: Math.max(0, D.refill - Date.now()) },
+    daily: { ready: D.daily < d, streak: D.daily >= d - 1 ? D.streak : 0, list: DAILY.map((x) => x * (isPlus(u) ? 2 : 1)) }, refill: { ok: u.chips + u.escrow + u.entry < 1000, inMs: Math.max(0, D.refill - Date.now()) },
     quests: quests(u).map((q) => ({ ...q, text: QUESTS[q.id].text, need: QUESTS[q.id].need, prize: QUESTS[q.id].prize })),
     ach: Object.entries(ACH).map(([id, a]) => ({ id, ...a, n: Math.min(a.need, D.ach[id]?.n || 0), got: !!D.ach[id]?.got })),
-    week: D.week.k === week() ? D.week.n : 0, giftLeft: GIFT_DAY - (D.gift.d === d ? D.gift.s : 0),
+    week: D.week.k === week() ? D.week.n : 0, giftLeft: Math.max(0, giftDay(u) - (D.gift.d === d ? D.gift.s : 0)), plus: isPlus(u) ? D.plus.till : 0, trialUsed: !!D.plus, toursLeft: toursLeft(u),
     unread: Q.unread.all(u.id).reduce((a, x) => a + x.n, 0), requests: Q.friends.all(u.id, u.id).filter((f) => f.b === u.id && !f.ok).length,
     tour: r.tour?.card(u.id) || null, inTable: !!r.table,
   };
@@ -135,12 +141,12 @@ const tableHooks = {
     for (const s of t.seats) {
       if (!s || s.bot || !s.cards.length) continue;
       const u = getUser(s.id), S = u.data.stats, delta = s.win - s.total, won = res.winners.some((w) => w.id === s.id && w.amount > s.total);
-      S.hands++; xp(u, won ? 15 : 5); bump(u, 'hands'); ach(u, 'h100', S.hands); ach(u, 'h1000', S.hands);
+      S.hands++; S.ms = (S.ms || 0) + Math.min(600e3, Math.max(0, Date.now() - (t.startedAt || Date.now()))); S.run = won ? (S.run || 0) + 1 : 0; S.runMax = Math.max(S.runMax || 0, S.run); xp(u, won ? 15 : 5); bump(u, 'hands'); ach(u, 'h100', S.hands); ach(u, 'h1000', S.hands);
       if (t.mode === 'silly') bump(u, 'silly');
       if (res.kind === 'show' && !s.folded) S.shows++;
       if (won) {
         S.wins++; bump(u, 'wins'); ach(u, 'first');
-        if (s.win > S.bigpot && !t.tour) S.bigpot = s.win;
+        if (!t.tour) { S.bigpot = Math.max(S.bigpot, s.win); S.potSum = (S.potSum || 0) + s.win; S.potN = (S.potN || 0) + 1; }
         if (s.win >= t.bb * 30) bump(u, 'big');
         if (t.rule.name && !S.rules.includes(t.rule.id)) { S.rules.push(t.rule.id); ach(u, 'rules', S.rules.length); }
         if (res.kind === 'fold') { S.bluff++; bump(u, 'bluff'); ach(u, 'bluff25', S.bluff); } else {
@@ -154,7 +160,7 @@ const tableHooks = {
         u.escrow = s.stack; S.net += delta;
         if (u.data.week.k !== week()) u.data.week = { k: week(), n: 0 };
         u.data.week.n += delta;
-        if (delta) { Q.hist.run(u.id, Date.now(), `${MODES[t.mode].name}${t.rule.name ? ': ' + t.rule.name : ''}`, delta, s.combo || (won ? 'Все спасовали' : 'Пас'), JSON.stringify(s.cards)); if (S.hands % 50 === 0) Q.trim.run(u.id); }
+        if (delta) { Q.hist.run(u.id, Date.now(), `${MODES[t.mode].name}${t.rule.name ? ': ' + t.rule.name : ''}`, delta, s.combo || (won ? 'Все сбросили' : 'Fold'), JSON.stringify(s.cards)); if (S.hands % 50 === 0) Q.trim.run(u.id); }
       }
       save(u); pushMe(u);
     }
@@ -202,7 +208,7 @@ function leaveCash(u, note) {
   const r = R(u.id), t = r.table; if (!t || t.tour) return;
   const s = t.seats[t.seatOf(u.id)];
   if (s && t.live() && s.inHand && s.total > 0) {
-    u.data.stats.net -= s.total; if (u.data.week.k !== week()) u.data.week = { k: week(), n: 0 }; u.data.week.n -= s.total;
+    u.data.stats.net -= s.total; u.data.stats.hands++; u.data.stats.run = 0; if (u.data.week.k !== week()) u.data.week = { k: week(), n: 0 }; u.data.week.n -= s.total;
     Q.hist.run(u.id, Date.now(), MODES[t.mode].name, -s.total, 'Вышел из раздачи', JSON.stringify(s.cards));
   }
   r.table = null; u.chips += t.leave(u.id); u.escrow = 0; save(u);
@@ -268,13 +274,18 @@ const areFriends = (a, b) => !!Q.rel.get(a, b, b, a)?.ok;
 const friendIds = (id) => Q.friends.all(id, id).filter((f) => f.ok).map((f) => (f.a === id ? f.b : f.a));
 function friendList(id) {
   const un = Object.fromEntries(Q.unread.all(id).map((x) => [x.a, x.n]));
-  const card = (x) => { const u = getUser(x), r = rt.get(x); return { id: x, name: u.name, ava: u.data.ava, level: levelOf(u.data.xp), online: online(x), where: online(x) ? (r.table ? (r.table.tour ? 'В турнире' : `Играет: ${MODES[r.table.mode].name}`) : 'В сети') : 'Не в сети', canJoin: !!(online(x) && r.table && !r.table.tour), unread: un[x] || 0 }; };
+  const card = (x) => { const u = getUser(x), r = rt.get(x); return { id: x, name: u.name, ava: u.data.ava, level: levelOf(u.data.xp), plus: isPlus(u), demo: !!u.data.demo, online: online(x) || !!u.data.demo, where: u.data.demo ? 'Тестовый друг' : online(x) ? (r.table ? (r.table.tour ? 'В турнире' : `Играет: ${MODES[r.table.mode].name}`) : 'В сети') : 'Не в сети', canJoin: !!(online(x) && r.table && !r.table.tour), unread: un[x] || 0 }; };
   const all = Q.friends.all(id, id);
   return {
     list: all.filter((f) => f.ok).map((f) => card(f.a === id ? f.b : f.a)).sort((a, b) => b.unread - a.unread || b.online - a.online || a.name.localeCompare(b.name)),
     incoming: all.filter((f) => !f.ok && f.b === id).map((f) => card(f.a)), outgoing: all.filter((f) => !f.ok && f.a === id).map((f) => card(f.b)),
   };
 }
+// Тестовые друзья: на них можно проверить сообщения, подарки и приглашения. Включаются переменной DEMO_FRIENDS
+const DEMO = [['Марк Тест', 2, 1400], ['Соня Тест', 6, 700], ['Тимур Тест', 9, 3200]];
+const demoIds = process.env.DEMO_FRIENDS ? DEMO.map(([name, ava, x]) => { const key = name.toLowerCase(), row = Q.byKey.get(key); if (row) return row.id; const id = Number(Q.ins.run(name, key, START, JSON.stringify({ ...blank(), ava, xp: x, fresh: false, demo: true }), Date.now(), Date.now()).lastInsertRowid); return id; }) : [];
+function demoFriends(u) { if (!demoIds.length || u.data.fresh || u.data.demo || u.data.demoGiven) return; u.data.demoGiven = true; for (const id of demoIds) if (!Q.rel.get(u.id, id, id, u.id)) db.prepare('INSERT INTO friends (a, b, ok) VALUES (?, ?, 1)').run(u.id, id); save(u); }
+function demoReply(u, o, text) { if (o?.data.demo) setTimeout(() => sendDm(o.id, u.id, text), 900); }
 const pushFriends = (id) => push(id, { t: 'friends', v: friendList(id) });
 const presence = (id) => { for (const f of friendIds(id)) if (online(f)) pushFriends(f); };
 function sendDm(a, b, text, chips = 0, code = '') { const ts = Date.now(); const id = Number(Q.dm.run(a, b, text, chips, code, ts).lastInsertRowid); const m = { id, a, b, text, chips, code, ts }; push(b, { t: 'dm', m, name: getUser(a).name }); push(a, { t: 'dm', m }); pushFriends(b); pushMe(getUser(b)); return m; }
@@ -292,13 +303,13 @@ const seat = (u) => { const t = R(u.id).table; const i = t ? t.seatOf(u.id) : -1
 const wake = (t, s) => { s.timeouts = 0; if (s.away) { s.away = false; t.changed(); t.kick(); } };
 
 const API = {
-  sync: (u) => { const t = R(u.id).table; return { me: meView(u), table: t ? t.view(u.id) : null, tours: tourList(u.id), friends: friendList(u.id), info: { modes: MODES, stakes: STAKES.map((s) => ({ ...s, blitz: buyIn('blitz', s) })), rules: Object.entries(SILLY).map(([id, r]) => ({ id, name: r.name, text: ({ wild: 'Одно из достоинств заменяет любую карту.', trump: 'Одна масть — козырь. Для козырного флеша хватит четырёх карт.' })[id] || r.make().text })), shop: SHOP, auth: authList, packs: Object.entries(PACKS).map(([id, p]) => ({ id, ...p })), pay: payOn, bots: BOTS.map((b) => ({ id: b.id, name: b.name, about: b.about, style: styleOf(b) })), speeds: SPEEDS } }; },
+  sync: (u) => { demoFriends(u); const t = R(u.id).table; return { me: meView(u), table: t ? t.view(u.id) : null, tours: tourList(u.id), friends: friendList(u.id), info: { modes: MODES, stakes: STAKES.map((s) => ({ ...s, blitz: buyIn('blitz', s) })), rules: Object.entries(SILLY).map(([id, r]) => ({ id, name: r.name, text: ({ wild: 'Одно из достоинств заменяет любую карту.', trump: 'Одна масть — козырь. Для козырного флеша хватит четырёх карт.' })[id] || r.make().text })), shop: SHOP, plus: PLUS, tourFree: TOUR_FREE, auth: authList, packs: Object.entries(PACKS).map(([id, p]) => ({ id, ...p })), pay: payOn, bots: BOTS.map((b) => ({ id: b.id, name: b.name, about: b.about, style: styleOf(b) })), speeds: SPEEDS } }; },
   name: (u, { name }) => {
     name = cleanText(name, 14).replace(/\s+/g, ' ');
     if (!/^[\p{L}\p{N}][\p{L}\p{N} _-]{1,13}$/u.test(name)) fail('Имя: от 2 до 14 букв или цифр');
     const key = name.toLowerCase(), o = Q.byKey.get(key);
     if ((o && o.id !== u.id) || BOTS.some((b) => b.name.toLowerCase() === key)) fail('Это имя уже занято');
-    u.name = name; u.key = key; u.data.fresh = false; save(u);
+    u.name = name; u.key = key; u.data.fresh = false; save(u); demoFriends(u); pushFriends(u.id);
     const t = R(u.id).table; if (t) { t.seats[t.seatOf(u.id)].name = name; t.changed(); }
     pushMe(u);
   },
@@ -322,7 +333,7 @@ const API = {
     leaveCash(u); unregister(u); if (c.visitor) Q.setVis.run(c.visitor, o.id); switchTo(c, o); return { switched: true };
   },
   pay: async (u, { id }) => {
-    const pack = Object.hasOwn(PACKS, id) && PACKS[id]; if (!pack) fail('Нет такого набора'); if (!payOn) fail('Оплата ещё не подключена');
+    const pack = id === 'plus' ? { chips: 0, rub: PLUS.rub, title: `BLEFF Plus на ${PLUS.days} дней` } : Object.hasOwn(PACKS, id) && PACKS[id]; if (!pack) fail('Нет такого набора'); if (!payOn) fail('Оплата ещё не подключена');
     const n = db.prepare("SELECT COUNT(*) n FROM orders WHERE uid = ? AND status = 'pending' AND ts > ?").get(u.id, Date.now() - 600e3).n; if (n >= 5) fail('Слишком много неоплаченных заказов. Подождите 10 минут');
     const order = Number(db.prepare('INSERT INTO orders (uid, pack, chips, rub, ts) VALUES (?, ?, ?, ?, ?)').run(u.id, id, pack.chips, pack.rub, Date.now()).lastInsertRowid);
     let p; try { p = await payNew(order, pack); } catch (e) { console.error('оплата', e.message); fail('Касса не отвечает. Деньги не списаны'); }
@@ -330,18 +341,19 @@ const API = {
   },
   logout: (u, _, c) => { if (!u.pass && !Q.links.get(u.id)) fail('Сначала задайте пароль, иначе в аккаунт будет не вернуться'); if (R(u.id).table?.tour) fail('Сначала доиграйте турнир'); leaveCash(u); unregister(u); const n = newUser(); if (c.visitor) Q.setVis.run(c.visitor, n.id); switchTo(c, n); return { switched: true }; },
 
-  daily: (u) => { const D = u.data, d = day(); if (D.daily >= d) fail('Сегодня бонус уже получен'); D.streak = D.daily === d - 1 ? (D.streak % 7) + 1 : 1; D.daily = d; const p = DAILY[D.streak - 1]; u.chips += p; save(u); pushMe(u); return { got: p }; },
+  daily: (u) => { const D = u.data, d = day(); if (D.daily >= d) fail('Сегодня бонус уже получен'); D.streak = D.daily === d - 1 ? (D.streak % 7) + 1 : 1; D.daily = d; const p = DAILY[D.streak - 1] * (isPlus(u) ? 2 : 1); u.chips += p; save(u); pushMe(u); return { got: p }; },
   refill: (u) => { if (u.chips + u.escrow + u.entry >= 1000) fail('Подъёмные доступны, когда осталось меньше 1000 фишек'); if (u.data.refill > Date.now()) fail('Подъёмные ещё не готовы'); u.data.refill = Date.now() + 3600e3; u.chips += 2000; save(u); pushMe(u); return { got: 2000 }; },
   quest: (u, { id }) => { const q = quests(u).find((x) => x.id === id); if (!q || q.got || q.n < QUESTS[id].need) fail('Задание ещё не выполнено'); q.got = true; u.chips += QUESTS[id].prize; save(u); pushMe(u); return { got: QUESTS[id].prize }; },
   achieve: (u, { id }) => { const a = Object.hasOwn(ACH, id) && u.data.ach[id]; if (!a || a.got || a.n < ACH[id].need) fail('Награда ещё не открыта'); a.got = true; u.chips += ACH[id].prize; save(u); pushMe(u); return { got: ACH[id].prize }; },
-  buy: (u, { id }) => { const it = Object.hasOwn(SHOP, id) && SHOP[id]; if (!it) fail('Нет такого товара'); if (!u.data.items.includes(id)) { if (u.chips < it.price) fail('Не хватает фишек'); u.chips -= it.price; u.data.items.push(id); } const [k, v] = id.split(':'); u.data[k] = v; save(u); const t = R(u.id).table; if (t && k === 'back') { t.seats[t.seatOf(u.id)].back = v; t.changed(); } pushMe(u); },
+  buy: (u, { id }) => { const it = Object.hasOwn(SHOP, id) && SHOP[id]; if (!it) fail('Нет такого товара'); if (it.plus) { if (!isPlus(u)) fail('Эта рубашка входит в BLEFF Plus'); } else if (!u.data.items.includes(id)) { if (u.chips < it.price) fail('Не хватает фишек'); u.chips -= it.price; u.data.items.push(id); } const [k, v] = id.split(':'); u.data[k] = v; save(u); const t = R(u.id).table; if (t && k === 'back') { t.seats[t.seatOf(u.id)].back = v; t.changed(); } pushMe(u); },
+  trial: (u) => { if (u.data.plus) fail('Пробный период уже был'); if (u.data.fresh) fail('Сначала выберите имя'); u.data.plus = { till: Date.now() + PLUS.trial * 86400e3 }; save(u); pushMe(u); return { till: u.data.plus.till }; },
   history: (u) => Q.hists.all(u.id).map((h) => ({ ...h, cards: JSON.parse(h.cards) })),
 
   quick: (u, { mode, stake }) => {
     okMode(mode); stake = okStake(stake);
     const cur = R(u.id).table;
     let t = [...tables.values()].find((x) => x !== cur && x.pub && x.mode === mode && x.stake === stake && x.humans() && x.humans() < x.max);
-    const fresh = !t; t ||= makeCash({ mode, stake, pub: true, level: stake === 0 ? 'easy' : stake === 1 ? 'normal' : 'hard' });
+    const fresh = !t; t ||= makeCash({ mode, stake, pub: true, level: stake <= 1 ? 'easy' : stake <= 4 ? 'normal' : 'hard' });
     try { sitDown(u, t); } catch (e) { if (fresh) closeTable(t); throw e; }
   },
   create: (u, { mode, stake, bots, level, rule }) => {
@@ -369,18 +381,18 @@ const API = {
   },
   delFriend: (u, { id }) => { db.prepare('DELETE FROM friends WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)').run(u.id, id, id, u.id); pushFriends(u.id); pushFriends(id); pushMe(u); },
   dms: (u, { id }) => { Q.read.run(u.id, id); pushFriends(u.id); pushMe(u); return Q.dms.all(u.id, id, id, u.id); },
-  dm: (u, { id, text }) => { if (!areFriends(u.id, id)) fail('Писать можно только друзьям'); text = cleanText(text, 300); if (text) sendDm(u.id, id, text); },
+  dm: (u, { id, text }) => { if (!areFriends(u.id, id)) fail('Писать можно только друзьям'); text = cleanText(text, 300); if (text) { sendDm(u.id, id, text); demoReply(u, getUser(id), 'Это тестовый друг: сообщение дошло'); } },
   gift: (u, { id, amount }) => {
     if (!areFriends(u.id, id)) fail('Передавать фишки можно только друзьям');
     amount = Math.floor(Number(amount)); if (!(amount >= 100)) fail('Минимум 100 фишек');
     const D = u.data, d = day(); if (D.gift.d !== d) D.gift = { d, s: 0 };
-    if (D.gift.s + amount > GIFT_DAY) fail(`Сегодня можно передать ещё ${GIFT_DAY - D.gift.s}`);
+    if (D.gift.s + amount > giftDay(u)) fail(`Сегодня можно передать ещё ${Math.max(0, giftDay(u) - D.gift.s)}`);
     if (u.chips < amount) fail('Не хватает фишек');
     const o = getUser(id); u.chips -= amount; o.chips += amount; D.gift.s += amount; ach(u, 'gift');
-    db.transaction(() => { save(u); save(o); })(); sendDm(u.id, id, '', amount); toast(id, `${u.name} передал вам ${amount} фишек`, 'good'); pushMe(u); pushMe(o);
+    db.transaction(() => { save(u); save(o); })(); sendDm(u.id, id, '', amount); demoReply(u, o, 'Спасибо, фишки дошли'); toast(id, `${u.name} передал вам ${amount} фишек`, 'good'); pushMe(u); pushMe(o);
   },
-  invite: (u, { id }) => { if (!areFriends(u.id, id)) fail('Приглашать можно друзей'); const r = R(u.id), code = r.table?.code || (r.tour?.status === 'open' && r.tour.code); if (!code) fail('Сначала создайте свой стол или турнир'); sendDm(u.id, id, r.table?.code ? `Садись за мой стол: ${MODES[r.table.mode].name}` : `Приходи на турнир «${r.tour.name}»`, 0, code); push(id, { t: 'invite', from: u.name, code }); },
-  profile: (u, { id }) => { const o = getUser(Number(id)); if (!o) fail('Игрок не найден'); const f = Q.rel.get(u.id, o.id, o.id, u.id), S = o.data.stats; return { id: o.id, name: o.name, ava: o.data.ava, level: levelOf(o.data.xp), hands: S.hands, wins: S.wins, tourWins: S.tourWins, best: S.best, friend: o.id === u.id ? 'me' : f?.ok ? 'yes' : f ? (f.a === u.id ? 'sent' : 'in') : 'no' }; },
+  invite: (u, { id }) => { if (!areFriends(u.id, id)) fail('Приглашать можно друзей'); const r = R(u.id), code = r.table?.code || (r.tour?.status === 'open' && r.tour.code); if (!code) fail('Сначала создайте свой стол или турнир'); sendDm(u.id, id, r.table?.code ? `Садись за мой стол: ${MODES[r.table.mode].name}` : `Приходи на турнир «${r.tour.name}»`, 0, code); push(id, { t: 'invite', from: u.name, code }); demoReply(u, getUser(id), 'Это тестовый друг: приглашение дошло, но сесть за стол я не умею'); },
+  profile: (u, { id }) => { const o = getUser(Number(id)); if (!o) fail('Игрок не найден'); const f = Q.rel.get(u.id, o.id, o.id, u.id), S = o.data.stats; return { id: o.id, name: o.name, ava: o.data.ava, level: levelOf(o.data.xp), hands: S.hands, wins: S.wins, tourWins: S.tourWins, best: S.best, runMax: S.runMax || 0, bigpot: S.bigpot, plus: isPlus(o), demo: !!o.data.demo, online: online(o.id) || !!o.data.demo, friend: o.id === u.id ? 'me' : f?.ok ? 'yes' : f ? (f.a === u.id ? 'sent' : 'in') : 'no' }; },
   top: (u, { scope }) => {
     const ids = scope === 'friends' ? [u.id, ...friendIds(u.id)] : db.prepare("SELECT id FROM users WHERE json_extract(data, '$.week.k') = ? ORDER BY json_extract(data, '$.week.n') DESC LIMIT 30").all(week()).map((x) => x.id);
     return [...new Set(ids)].map((i) => { const o = getUser(i); return { id: i, name: o.name, ava: o.data.ava, level: levelOf(o.data.xp), n: o.data.week.k === week() ? o.data.week.n : 0, me: i === u.id }; }).sort((a, b) => b.n - a.n).slice(0, 30);
@@ -392,9 +404,11 @@ const API = {
   tourCreate: (u, { name, mode, buy, size, speed, bots }) => {
     if (R(u.id).tour) fail('Вы уже записаны на турнир'); okMode(mode);
     buy = [0, 500, 1000, 5000, 10000].includes(buy) ? buy : fail('Нет такого взноса'); size = [2, 4, 6, 12, 18].includes(size) ? size : fail('Нет такого размера');
+    if (!isPlus(u) && size > TOUR_FREE.size) fail('Турниры больше 6 игроков открывает BLEFF Plus');
+    if (toursLeft(u) === 0) fail('Сегодня вы уже создали турнир. С BLEFF Plus их сколько угодно');
     if (u.chips < buy) fail(`Для взноса нужно ${buy} фишек`);
     const t = makeTour({ kind: 'own', host: u.id, name: cleanText(name, 24) || `Турнир ${u.name}`, mode, buy, size, speed: SPEEDS[speed] ? speed : 'fast', bots: !!bots });
-    register(u, t); return { code: t.code };
+    register(u, t); if (!isPlus(u)) { u.data.made = { d: day(), n: (u.data.made?.d === day() ? u.data.made.n : 0) + 1 }; save(u); pushMe(u); } return { code: t.code };
   },
   tourStart: (u) => { const t = R(u.id).tour; if (!t || t.host !== u.id) fail('Начать может только организатор'); if (!t.bots && t.players.size < 2) fail('Нужно хотя бы два игрока'); t.start(); pushTours(); },
 };
@@ -406,8 +420,8 @@ async function settle(pay) {
   if (p.status === 'canceled') return void db.prepare("UPDATE orders SET status = 'canceled' WHERE id = ? AND status = 'pending'").run(o.id);
   if (p.status !== 'succeeded' || !p.paid || p.amount?.currency !== 'RUB' || Number(p.amount.value) !== o.rub || p.metadata?.order !== String(o.id)) return;
   const u = getUser(o.uid);
-  const ok = db.transaction(() => { if (!db.prepare("UPDATE orders SET status = 'succeeded' WHERE id = ? AND status = 'pending'").run(o.id).changes) return false; u.chips += o.chips; save(u); return true; })();
-  if (ok) { push(u.id, { t: 'paid', chips: o.chips }); pushMe(u); }
+  const ok = db.transaction(() => { if (!db.prepare("UPDATE orders SET status = 'succeeded' WHERE id = ? AND status = 'pending'").run(o.id).changes) return false; if (o.pack === 'plus') u.data.plus = { till: Math.max(Date.now(), u.data.plus?.till || 0) + PLUS.days * 86400e3 }; else u.chips += o.chips; save(u); return true; })();
+  if (ok) { push(u.id, { t: 'paid', chips: o.chips, plus: o.pack === 'plus' }); pushMe(u); }
 }
 if (payOn) setInterval(() => { for (const o of db.prepare("SELECT pay FROM orders WHERE status = 'pending' AND ts > ?").all(Date.now() - 86400e3)) settle(o.pay).catch((e) => console.error('проверка оплаты', e.message)); }, Number(process.env.PAY_POLL || 15000));
 
@@ -487,4 +501,4 @@ setInterval(() => {
 }, 15000);
 process.on('uncaughtException', (e) => console.error('uncaught', e));
 server.on('error', (e) => { console.error('Сервер не запустился:', e.message); process.exit(1); });
-server.listen(PORT, '0.0.0.0', () => console.log('Блеф слушает порт ' + PORT));
+server.listen(PORT, '0.0.0.0', () => console.log('BLEFF слушает порт ' + PORT));
