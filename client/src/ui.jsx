@@ -1,39 +1,40 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Spade, Heart, Diamond, Club, X, ChevronRight, Check, ThumbsUp, Laugh, Flame, Frown, Angry, PartyPopper, Sparkles, ArrowDownUp, Layers, Eye, ScanEye, Dices, Rows2, Scissors, Crown, Plus, Repeat2, Bomb, CloudFog } from 'lucide-preact';
-import { set, fmt } from './store.js';
+import { S, set, fmt } from './store.js';
 
 const SUITS = [Spade, Heart, Diamond, Club], SN = ['пик', 'червей', 'бубен', 'треф'];
 const RK = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'], RN = ['двойка', 'тройка', 'четвёрка', 'пятёрка', 'шестёрка', 'семёрка', 'восьмёрка', 'девятка', 'десятка', 'валет', 'дама', 'король', 'туз'];
 export const Suit = ({ s, size }) => { const I = SUITS[s]; return <I size={size} fill="currentColor" strokeWidth={1.5} class={`suit s${s}`} aria-hidden="true" />; };
 
+// Валеты, дамы и короли: фигуры «Атласной» колоды, джокер: старая гравюра (обе работы CC0)
 export function Card({ c, k = '', back = 'plain', dim, hit, wild, i = 0, note }) {
+  if (c === 'joker') return <span class={`card jk ${k}`} role="img" aria-label="Джокер"><img src="./img/joker.webp" alt="" draggable={false} /></span>;
   if (c < 0) return <span class={`card hid ${k} b-${back}`} style={{ '--i': i }} role="img" aria-label={note || 'Закрытая карта'}>{note && <em>{note}</em>}</span>;
-  const s = c & 3, r = c >> 2;
-  return <span class={`card ${k} s${s} ${dim ? 'dim' : ''} ${hit ? 'hit' : ''} ${wild === r ? 'wild' : ''}`} style={{ '--i': i }} role="img" aria-label={`${RN[r]} ${SN[s]}`}><b class={r === 8 ? 'ten' : ''}>{RK[r]}</b><Suit s={s} /></span>;
+  const s = c & 3, r = c >> 2, court = r > 8 && r < 12 && k !== 'xs';
+  return <span class={`card ${k} s${s} ${court ? 'court' : ''} ${dim ? 'dim' : ''} ${hit ? 'hit' : ''} ${wild === r ? 'wild' : ''}`} style={{ '--i': i }} role="img" aria-label={`${RN[r]} ${SN[s]}`}><b class={r === 8 ? 'ten' : ''}>{RK[r]}</b><Suit s={s} />{court && <img src={`./img/c-${c}.webp`} alt="" draggable={false} />}</span>;
 }
 
 // ---------- картинки и иконки ----------
-export const Img = ({ n, s = 44, class: c = '' }) => <img class={`im ${c}`} src={`./img/${n}.webp`} width={s} height={s} alt="" draggable={false} />;
-export const Coin = ({ s = 16 }) => <Img n="chip" s={s} class="coin" />;
-export const Sum = ({ v, s = 15, sign }) => <span class="sum"><Coin s={s} /><Num v={v} sign={sign} /></span>;
-export const Tile = ({ i: I, c = 'gry', s = 17 }) => <span class={`tile t-${c}`} aria-hidden="true"><I size={s} strokeWidth={2.2} /></span>;
-export const CHIP = ['#8a94a6', '#2f6bff', '#8a3ffc', '#1d2027'];
-export const ChipPic = ({ c, s = 40 }) => <svg class="chipic" width={s} height={s} viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill={c} /><circle cx="20" cy="20" r="15.6" fill="none" stroke="#fff" stroke-width="6.8" stroke-dasharray="6 10.34" /><circle cx="20" cy="20" r="11.4" fill={c} stroke="#fff" stroke-opacity=".55" stroke-width="1.2" /><path d="M20 14.6l4 5.4-4 5.4-4-5.4z" fill="#fff" /></svg>;
+// Каждый режим показан своими картами
+const FAN = { classic: [48, 45], silly: ['joker', 26], omaha: [49, 46, 40, 39], short: [18, 23, 27, 48], blitz: [38, 41], duel: [44, 41] };
+export const Fan = ({ id, cards, k = 'fan' }) => { const l = cards || FAN[id]; return <span class={`fanw q${l.length} fan-${id || 'x'}`} aria-hidden="true">{l.map((c, i) => <i style={{ '--t': i - (l.length - 1) / 2 }}><Card c={c} k={k} /></i>)}</span>; };
+export const Coin = ({ s = 16 }) => <svg class="coin" width={s} height={s} viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6" fill="none" stroke="currentColor" stroke-width="1.7" /><path d="M10 5.6l3.2 4.4-3.2 4.4L6.8 10z" fill="currentColor" /></svg>;
+export const Sum = ({ v, sign }) => <span class="sum"><Num v={v} sign={sign} /></span>;
+export const Tile = ({ i: I, s = 20 }) => <span class="tile" aria-hidden="true"><I size={s} strokeWidth={1.8} /></span>;
 
-export const RULE = { wild: [Sparkles, 'yel'], low: [ArrowDownUp, 'blu'], three: [Layers, 'ind'], forehead: [Eye, 'pink'], open: [ScanEye, 'teal'], seven: [Dices, 'red'], boards: [Rows2, 'grn'], short: [Scissors, 'org'], trump: [Crown, 'pur'], six: [Plus, 'blu'], swap: [Repeat2, 'teal'], bomb: [Bomb, 'gra'], fog: [CloudFog, 'gry'] };
-export const RuleTile = ({ id, s }) => { const [I, c] = RULE[id] || [Sparkles, 'gry']; return <Tile i={I} c={c} s={s} />; };
+const RULE = { wild: Sparkles, low: ArrowDownUp, three: Layers, forehead: Eye, open: ScanEye, seven: Dices, boards: Rows2, short: Scissors, trump: Crown, six: Plus, swap: Repeat2, bomb: Bomb, fog: CloudFog };
+export const RuleTile = ({ id, s }) => <Tile i={RULE[id] || Sparkles} s={s} />;
 
-export const REACT = { ':ok:': [ThumbsUp, 'blu', 'Класс'], ':ha:': [Laugh, 'yel', 'Смешно'], ':fire:': [Flame, 'org', 'Огонь'], ':party:': [PartyPopper, 'pur', 'Ура'], ':sad:': [Frown, 'ind', 'Жаль'], ':grr:': [Angry, 'red', 'Злюсь'] };
-export const Say = ({ t }) => { const r = REACT[t]; return r ? <span class="react" role="img" aria-label={r[2]}><Tile i={r[0]} c={r[1]} s={18} /></span> : t; };
+export const REACT = { ':ok:': [ThumbsUp, 'Класс'], ':ha:': [Laugh, 'Смешно'], ':fire:': [Flame, 'Огонь'], ':party:': [PartyPopper, 'Ура'], ':sad:': [Frown, 'Жаль'], ':grr:': [Angry, 'Злюсь'] };
+export const Say = ({ t }) => { const r = REACT[t]; return r ? <span class="react" role="img" aria-label={r[1]}><Tile i={r[0]} s={19} /></span> : t; };
 
 // ---------- аватар с кольцом: прогресс уровня или время хода ----------
-const BOTC = { kamen: 'gra', vihr: 'blu', lipa: 'grn', schet: 'teal', lisa: 'org', tih: 'pink', gvozd: 'gra', shum: 'yel', baron: 'red', iskra: 'org', dym: 'pur', kometa: 'ind' };
-const ANIC = ['org', 'blu', 'yel', 'grn', 'teal', 'pur', 'red', 'ind', 'pink', 'blu', 'teal', 'grn'];
+// Люди выбирают фигуру из колоды, у ботов буква имени
 export const AVAS = 12;
 export function Ava({ ava = 0, bot, on, s = 40, ring, timer, class: c = '' }) {
-  const R = 47, L = 2 * Math.PI * R;
-  return <span class={`ava ${c}`} style={{ '--s': `${s}px` }} aria-hidden="true">
-    <span class={`face w-${bot ? BOTC[bot] || 'gry' : ANIC[ava % AVAS]}`}><img src={`./img/${bot ? `b-${bot}` : `a-${ava % AVAS}`}.webp`} alt="" draggable={false} /></span>
+  const R = 48, L = 2 * Math.PI * R;
+  return <span class={`ava ${bot ? 'bot' : ''} ${c}`} style={{ '--s': `${s}px` }} aria-hidden="true">
+    <span class="face">{bot ? (S.info?.bots.find((b) => b.id === bot)?.name || '•')[0] : <img src={`./img/a-${ava % AVAS}.webp`} alt="" draggable={false} />}</span>
     {(ring !== undefined || timer) && <svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r={R} /><circle class={timer ? 'run' : ''} cx="50" cy="50" r={R} style={timer ? { '--L': L, strokeDasharray: L, ...timer } : { strokeDasharray: L, strokeDashoffset: L * (1 - Math.min(1, ring)) }} /></svg>}
     {on !== undefined && <i class={on ? 'on' : ''} />}
   </span>;
@@ -46,14 +47,14 @@ export function Seg({ label, value, options, onChange, wrap }) {
   return <div class={`seg ${wrap ? 'wrap' : ''}`} role="radiogroup" aria-label={label}>{options.map(([v, t, dis]) => <button type="button" role="radio" aria-checked={v === value} disabled={dis} onClick={() => onChange(v)}>{t}</button>)}</div>;
 }
 export const Row = ({ label, children }) => <div class="field"><span class="lab">{label}</span>{children}</div>;
-export const Switch = ({ label, value, onChange, icon, c }) => <button type="button" class="li switch" role="switch" aria-checked={!!value} onClick={() => onChange(!value)}>{icon && <Tile i={icon} c={c} />}<span class="lt"><b>{label}</b></span><i /></button>;
+export const Switch = ({ label, value, onChange, icon }) => <button type="button" class="li switch" role="switch" aria-checked={!!value} onClick={() => onChange(!value)}>{icon && <Tile i={icon} />}<span class="lt"><b>{label}</b></span><i /></button>;
 export const Bar = ({ v, n }) => <span class="bar" role="progressbar" aria-valuenow={v} aria-valuemax={n}><i style={{ transform: `scaleX(${Math.min(1, v / n)})` }} /></span>;
 // Строка списка: иконка, текст, значение, стрелка
-export function Li({ icon, c, pic, title, sub, end, go, onClick, class: k = '', danger }) {
+export function Li({ icon, pic, title, sub, end, go, onClick, class: k = '', danger }) {
   const T = onClick ? 'button' : 'div';
-  return <T class={`li ${k} ${danger ? 'danger' : ''}`} {...(onClick ? { type: 'button', onClick } : {})}>{pic || (icon && <Tile i={icon} c={c} />)}<span class="lt"><b>{title}</b>{sub && <small>{sub}</small>}</span>{end !== undefined && end !== null && <span class="end">{end}</span>}{(go ?? !!onClick) && <ChevronRight size={16} class="chev" />}</T>;
+  return <T class={`li ${k} ${danger ? 'danger' : ''}`} {...(onClick ? { type: 'button', onClick } : {})}>{pic || (icon && <Tile i={icon} />)}<span class="lt"><b>{title}</b>{sub && <small>{sub}</small>}</span>{end !== undefined && end !== null && <span class="end">{end}</span>}{(go ?? !!onClick) && <ChevronRight size={16} class="chev" />}</T>;
 }
-export const Stakes = ({ value, onChange, list, chips, buy }) => <div class="stakes" role="radiogroup" aria-label="Блайнды">{list.map((x, i) => <button type="button" role="radio" aria-checked={x.id === value} disabled={chips < buy(x)} aria-label={`Блайнды ${x.sb}/${x.bb}`} onClick={() => onChange(x.id)}><ChipPic c={CHIP[i]} /><span>{short(x.sb)}/{short(x.bb)}</span></button>)}</div>;
+export const Stakes = ({ value, onChange, list, chips, buy }) => <div class="blinds"><span class="lab">Блайнды</span><Seg label="Блайнды" value={value} onChange={onChange} options={list.map((x) => [x.id, `${short(x.sb)}/${short(x.bb)}`, chips < buy(x)])} /></div>;
 export const short = (n) => (n >= 1e6 ? +(n / 1e6).toFixed(1) + 'M' : n >= 1000 && n % 100 === 0 ? n / 1000 + 'K' : fmt(n)).toString().replace('.', ',');
 
 // ---------- окно снизу: тянется вниз, чтобы закрыть ----------

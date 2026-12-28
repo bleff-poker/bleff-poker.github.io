@@ -5,17 +5,17 @@ import { useS, S, set, start, fmt } from './store.js';
 import { setSound, unlock } from './sound.js';
 import { TableScreen } from './table.jsx';
 import { Play, Tours, Friends, Cabinet, Sheets, SUBS } from './screens.jsx';
-import { Ava, Coin, Img, Tile, open } from './ui.jsx';
+import { Ava, Card, Coin, Tile, open } from './ui.jsx';
 
 const TABS = [['play', 'Играть', Spade, Play], ['tours', 'Турниры', Trophy, Tours], ['friends', 'Друзья', Users, Friends], ['me', 'Кабинет', User, Cabinet]];
 const claims = (me) => (me.daily.ready ? 1 : 0) + me.quests.filter((q) => q.n >= q.need && !q.got).length + (me.refill.ok && !me.refill.inMs ? 1 : 0);
 const go = (id) => set({ tab: id, sub: null, dir: '' });
 
-const Bal = ({ me }) => <button type="button" class="bal" onClick={() => open('earn')} aria-label={`Фишек: ${me.chips}. Получить ещё`}><Coin s={20} /><b>{fmt(me.chips)}</b><i><Plus size={12} strokeWidth={3.4} /></i>{claims(me) > 0 && <em class="dot" />}</button>;
+const Bal = ({ me }) => <button type="button" class="bal" onClick={() => open('earn')} aria-label={`Фишек: ${me.chips}. Получить ещё`}><Coin s={17} /><b key={S.burst || 0}>{fmt(me.chips)}</b><i><Plus size={14} strokeWidth={2.4} /></i>{claims(me) > 0 && <em class="dot" />}</button>;
 function Head({ s }) {
   const me = s.me, desk = s.layout === 'desk';
   if (s.tab === 'me' && s.sub && !desk) return <header class="bar-top sub"><button type="button" class="ic" aria-label="Назад в кабинет" onClick={() => set({ sub: null, dir: 'out' })}><ChevronLeft size={20} strokeWidth={2.4} /></button><h1>{SUBS[s.sub]}</h1><Bal me={me} /></header>;
-  return <header class="bar-top">{s.tab === 'play' && !desk ? <button type="button" class="hello" aria-label="Кабинет" onClick={() => go('me')}><Ava ava={me.ava} s={38} ring={me.xp / me.xpNeed} /><span><b>{me.name}</b><small>Уровень {me.level}</small></span></button> : <h1>{TABS.find((t) => t[0] === s.tab)[1]}</h1>}
+  return <header class="bar-top">{s.tab === 'play' && !desk ? <button type="button" class="hello" aria-label="Кабинет" onClick={() => go('me')}><Ava ava={me.ava} s={38} /><span><b>{me.name}</b><small>Уровень {me.level}</small></span></button> : <h1>{TABS.find((t) => t[0] === s.tab)[1]}</h1>}
     <Bal me={me} />{!s.big && <button type="button" class="ic" aria-label="Повернуть экран" aria-pressed={s.rot} onClick={() => set({ rot: !s.rot })}><RotateCwSquare size={17} strokeWidth={2.3} /></button>}</header>;
 }
 function Nav({ s }) {
@@ -27,8 +27,7 @@ function Status() {
   const [, t] = useState(0); useEffect(() => { const i = setInterval(() => t((x) => x + 1), 10000); return () => clearInterval(i); }, []);
   return <div class="status" aria-hidden="true"><b>{new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</b><i /><span><Signal size={15} strokeWidth={2.8} /><Wifi size={15} strokeWidth={2.6} /><BatteryFull size={20} strokeWidth={2} /></span></div>;
 }
-const NOTE = { coin: () => <Coin s={22} />, good: () => <Check size={16} strokeWidth={3} />, bad: () => <TriangleAlert size={16} strokeWidth={2.4} />, award: () => <Tile i={Award} c="yel" />, quest: () => <Tile i={Check} c="grn" />, level: () => <Tile i={Star} c="org" /> };
-const Burst = () => <div class="burst" aria-hidden="true">{Array.from({ length: 18 }, (_, i) => <i style={{ '--x': `${(Math.random() * 2 - 1) * 46}cqw`, '--y': `${-18 - Math.random() * 34}cqh`, '--r': `${Math.random() * 720 - 360}deg`, animationDelay: `${i * 18}ms` }}><Img n="chip" s={18 + (i % 4) * 5} /></i>)}</div>;
+const NOTE = { coin: () => <Coin s={18} />, good: () => <Check size={16} strokeWidth={3} />, bad: () => <TriangleAlert size={16} strokeWidth={2.4} />, award: () => <Tile i={Award} />, quest: () => <Tile i={Check} />, level: () => <Tile i={Star} /> };
 
 function App() {
   const s = useS(), [win, setWin] = useState([innerWidth, innerHeight]);
@@ -59,14 +58,13 @@ function App() {
     </div>}
     <div class={`stage f-${s.me?.face || 'classic'} ${p.four ? 'four' : ''}`} data-l={layout} style={box}>
       {framed && layout === 'port' && <Status />}
-      {!s.ready ? <div class="boot"><Img n="m-classic" s={120} /><strong>Блеф</strong><small>{s.net === 'offline' ? 'Нет связи, пробуем ещё раз' : 'Раздаём…'}</small></div> : s.table ? <TableScreen key={s.table.id} /> : <div class="shell">
-        {layout === 'desk' && <div class="logo"><Img n="m-classic" s={34} /><strong>Блеф</strong></div>}
+      {!s.ready ? <div class="boot"><Card c={48} k="xl" /><strong>Блеф</strong><small>{s.net === 'offline' ? 'Нет связи, пробуем ещё раз' : 'Раздаём…'}</small></div> : s.table ? <TableScreen key={s.table.id} /> : <div class="shell">
+        {layout === 'desk' && <div class="logo"><Card c={48} k="xs" /><strong>Блеф</strong></div>}
         <Nav s={s} />
         <Head s={s} />
         <main class="scroll" key={s.tab}><Tab /></main>
       </div>}
       {s.ready && <Sheets />}
-      {!!s.burst && <Burst key={s.burst} />}
       {s.ready && s.net === 'offline' && <p class="netbar" role="status">Нет связи. Восстанавливаем…</p>}
       <div class="toasts" role="status">{s.toasts.map((t) => <p key={t.id} class={t.kind}>{NOTE[t.kind]?.()}<span>{t.text}</span></p>)}</div>
       {framed && <i class="homebar" />}

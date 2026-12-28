@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { ChevronLeft, MessageCircle, CircleHelp, UserPlus, X, Check, ChevronsUp, Smile, Minus, Plus, ArrowUp, LogOut, Play, Lightbulb, Undo2, Repeat2, Hand, Zap, Timer as Clock } from 'lucide-preact';
+import { ChevronLeft, MessageCircle, CircleHelp, UserPlus, Check, Smile, Minus, Plus, ArrowUp, LogOut, Play, Undo2, Repeat2, Hand, Timer as Clock } from 'lucide-preact';
 import { useS, S, set, run, fmt, toast } from './store.js';
-import { Ava, Card, Coin, Img, Num, REACT, RuleTile, Say, Suit, Tile, open } from './ui.jsx';
+import { Ava, Card, Num, REACT, RuleTile, Say, Suit, Tile, open } from './ui.jsx';
 
 const LAST = { sb: 'блайнд', bb: 'блайнд', fold: 'пас', check: 'чек', call: 'колл', bet: 'ставка', raise: 'рейз', allin: 'олл-ин', swap1: 'сменил 1', swap2: 'сменил 2', keep: 'оставил' };
 const TONE = { fold: 'mutd', raise: 'hot', bet: 'hot', allin: 'hot' };
@@ -18,23 +18,23 @@ function Seat({ s, v, big }) {
     <span class="head"><Ava key={key} ava={s.ava} bot={s.bot} s={big} timer={st || undefined} />{v.button === s.i && <i class="d" title="Дилер">D</i>}{b && <span class={`bub ${REACT[b.text] ? 'emo' : ''}`} key={b.ts}><Say t={b.text} /></span>}</span>
     <span class="minis">{s.cards.map((c, i) => <Card key={`${v.hand}-${i}-${c}`} c={c} k="xs" back={s.back} i={i} wild={v.rule?.wild} dim={s.best && c >= 0 && !s.best.includes(c)} />)}</span>
     <span class="who"><b>{s.name}</b><span class="stk">{s.win ? <Num v={s.win} sign /> : fmt(s.stack)}</span></span>
-    <span class="under">{s.bet > 0 && !show ? <span class="bet"><Coin s={13} />{fmt(s.bet)}</span> : tag && <span class={`tag ${tag[1]}`}>{tag[0]}</span>}</span>
+    <span class="under">{s.bet > 0 && !show ? <span class="bet">{fmt(s.bet)}</span> : tag && <span class={`tag ${tag[1]}`}>{tag[0]}</span>}</span>
   </button>;
 }
 
 function Board({ v }) {
   const best = v.phase === 'show' && v.result?.kind === 'show' ? new Set(v.seats.flatMap((s) => (s?.win && s.best) || [])) : null;
-  if (v.boards[0].length === 0 && v.rule && v.phase !== 'show') return <div class="rule-big" key={v.hand}><RuleTile id={v.rule.id} s={30} /><h2>{v.rule.name}{v.rule.trump !== undefined && <Suit s={v.rule.trump} size={22} />}</h2><p>{v.rule.text}</p></div>;
+  if (v.boards[0].length === 0 && v.rule && v.phase !== 'show') return <div class="rule-big" key={v.hand}><RuleTile id={v.rule.id} s={36} /><h2>{v.rule.name}{v.rule.trump !== undefined && <Suit s={v.rule.trump} size={22} />}</h2><p>{v.rule.text}</p></div>;
   return <div class={`boards n${v.boards.length} m${v.slots}`}>{v.boards.map((b, bi) => <div class="board" key={bi}>{Array.from({ length: v.slots }, (_, i) => (i < b.length ? <Card key={`${v.hand}-${i}-${b[i]}`} c={b[i]} k="md" i={i < 3 ? i : 0} wild={v.rule?.wild} dim={best && b[i] >= 0 && !best.has(b[i])} hit={best?.has(b[i])} note={b[i] < 0 ? 'туман' : ''} /> : <span class="slot" key={'s' + i} />))}</div>)}</div>;
 }
 
 function Pot({ v }) {
   if (v.phase === 'show' && v.result?.winners.length) {
     const w = v.result.winners, me = w.find((x) => x.i === v.you), top = v.seats[w[0].i];
-    return <div class="pot res" aria-live="polite"><span class="winrow">{w.slice(0, 3).map((x) => { const p = v.seats[x.i]; return p && <Ava key={x.i} ava={p.ava} bot={p.bot} s={38} />; })}</span><strong class={me ? 'ours' : ''}>{me ? <><Coin s={26} />+{fmt(me.amount)}</> : w.length > 2 ? `${w[0].name} и ещё ${w.length - 1}` : w.map((x) => x.name).join(' и ')}</strong><small>{v.result.kind === 'fold' ? (me ? 'Все спасовали' : `Забирает ${fmt(w[0].amount)}, все спасовали`) : me?.combo || w[0].combo}</small></div>;
+    return <div class="pot res" aria-live="polite"><span class="winrow">{w.slice(0, 3).map((x) => { const p = v.seats[x.i]; return p && <Ava key={x.i} ava={p.ava} bot={p.bot} s={38} />; })}</span><strong class={me ? 'ours' : ''}>{me ? `+${fmt(me.amount)}` : w.length > 2 ? `${w[0].name} и ещё ${w.length - 1}` : w.map((x) => x.name).join(' и ')}</strong><small>{v.result.kind === 'fold' ? (me ? 'Все спасовали' : `Забирает ${fmt(w[0].amount)}, все спасовали`) : me?.combo || w[0].combo}</small></div>;
   }
-  if (v.phase === 'idle') return <div class="pot"><Img n="stack" s={64} /><small>{v.tour ? 'Турнир начинается' : 'Ждём игроков'}</small>{v.code && <button type="button" class="btn sm" onClick={() => open('invite')}><UserPlus size={16} />Позвать</button>}</div>;
-  return <div class="pot"><strong key={v.pot}><Img n="stack" s={34} />{fmt(v.pot)}</strong>{v.rule && v.boards[0].length > 0 && <button type="button" class="rule-tag" onClick={() => toast(v.rule.text)}><RuleTile id={v.rule.id} s={13} />{v.rule.name}{v.rule.trump !== undefined && <Suit s={v.rule.trump} size={13} />}</button>}</div>;
+  if (v.phase === 'idle') return <div class="pot"><small>{v.tour ? 'Турнир начинается' : 'Ждём игроков'}</small>{v.code && <button type="button" class="btn sm" onClick={() => open('invite')}><UserPlus size={16} />Позвать</button>}</div>;
+  return <div class="pot"><small>Банк</small><strong key={v.pot}>{fmt(v.pot)}</strong>{v.rule && v.boards[0].length > 0 && <button type="button" class="rule-tag" onClick={() => toast(v.rule.text)}><RuleTile id={v.rule.id} s={15} />{v.rule.name}{v.rule.trump !== undefined && <Suit s={v.rule.trump} size={13} />}</button>}</div>;
 }
 
 function MyTimer({ v }) { const [key, st] = useTimer(v, true); return <span class="timer" key={key} aria-hidden="true"><i style={st} /></span>; }
@@ -52,7 +52,7 @@ function Actions({ v, me }) {
     addEventListener('keydown', k); return () => removeEventListener('keydown', k);
   });
   if (!me) return null;
-  if (!me.stack && !me.inHand || (!me.stack && v.phase === 'show' && !v.tour)) return <div class="acts two"><button type="button" class="btn" onClick={() => run('leave')}><LogOut size={18} />Встать</button><button type="button" class="btn pri" onClick={() => run('rebuy')}><Coin s={19} />Ещё {fmt(v.buy)}</button></div>;
+  if (!me.stack && !me.inHand || (!me.stack && v.phase === 'show' && !v.tour)) return <div class="acts two"><button type="button" class="btn" onClick={() => run('leave')}><LogOut size={18} />Встать</button><button type="button" class="btn pri" onClick={() => run('rebuy')}>Ещё {fmt(v.buy)}</button></div>;
   if (me.away) return <div class="acts one"><button type="button" class="btn pri" onClick={() => run('back')}><Play size={17} fill="currentColor" />Вернуться</button></div>;
   if (v.phase === 'swap') return v.swap ? <SwapActs v={v} /> : <div class="acts idle"><p>Остальные меняют карты</p></div>;
   if (!L) {
@@ -68,9 +68,9 @@ function Actions({ v, me }) {
     <MyTimer v={v} />
     {(raise || desk) && picker}
     <div class="btns">
-      {raise && !desk ? <button type="button" class="btn" aria-label="Назад" onClick={() => setRaise(false)}><Undo2 size={18} />Назад</button> : <button type="button" class="btn" disabled={busy || !L.toCall} onClick={() => act('fold')}><X size={18} strokeWidth={2.6} />Пас</button>}
-      {!(raise && !desk) && <button type="button" class="btn dark" disabled={busy} onClick={() => act(L.toCall ? 'call' : 'check')}>{L.toCall ? <><Coin s={17} />{L.toCall >= me.stack ? 'Олл-ин' : 'Колл'} <b>{fmt(L.toCall)}</b></> : <><Check size={18} strokeWidth={2.8} />Чек</>}</button>}
-      {L.canRaise && (raise || desk ? <button type="button" class="btn pri" disabled={busy} onClick={() => act('raise', to)}>{all ? <Zap size={17} fill="currentColor" /> : <ChevronsUp size={18} strokeWidth={2.6} />}{all ? 'Олл-ин' : isBet ? 'Ставка' : 'Рейз'} <b>{fmt(to)}</b></button> : <button type="button" class="btn pri" disabled={busy} onClick={() => (L.minTo >= L.maxTo ? act('raise', L.maxTo) : setRaise(true))}><ChevronsUp size={18} strokeWidth={2.6} />{L.minTo >= L.maxTo ? 'Олл-ин' : isBet ? 'Ставка' : 'Рейз'}</button>)}
+      {raise && !desk ? <button type="button" class="btn" aria-label="Назад" onClick={() => setRaise(false)}><Undo2 size={18} />Назад</button> : <button type="button" class="btn" disabled={busy || !L.toCall} onClick={() => act('fold')}>Пас</button>}
+      {!(raise && !desk) && <button type="button" class="btn" disabled={busy} onClick={() => act(L.toCall ? 'call' : 'check')}>{L.toCall ? <>{L.toCall >= me.stack ? 'Олл-ин' : 'Колл'} <b>{fmt(L.toCall)}</b></> : 'Чек'}</button>}
+      {L.canRaise && (raise || desk ? <button type="button" class="btn pri" disabled={busy} onClick={() => act('raise', to)}>{all ? 'Олл-ин' : isBet ? 'Ставка' : 'Рейз'} <b>{fmt(to)}</b></button> : <button type="button" class="btn pri" disabled={busy} onClick={() => (L.minTo >= L.maxTo ? act('raise', L.maxTo) : setRaise(true))}>{L.minTo >= L.maxTo ? 'Олл-ин' : isBet ? 'Ставка' : 'Рейз'}</button>)}
     </div>
   </div>;
 }
@@ -79,7 +79,7 @@ function SwapActs({ v }) {
   return <div class="acts turn"><MyTimer v={{ ...v, turn: 99 }} /><div class="btns"><button type="button" class="btn" onClick={() => { set({ picked: [] }); run('swap', { idx: [] }); }}><Hand size={18} />Оставить</button><button type="button" class="btn pri" disabled={!n} onClick={() => { run('swap', { idx: S.picked }); set({ picked: [] }); }}><Repeat2 size={18} />{n ? `Поменять ${n > 1 ? 'обе' : 'одну'}` : 'Выберите карты'}</button></div></div>;
 }
 
-export function Reacts({ onPick }) { return <div class="reacts">{Object.entries(REACT).map(([k, [I, c, t]]) => <button type="button" aria-label={t} onClick={() => { run('chat', { text: k }); onPick?.(); }}><Tile i={I} c={c} s={22} /></button>)}</div>; }
+export function Reacts({ onPick }) { return <div class="reacts">{Object.entries(REACT).map(([k, [I, t]]) => <button type="button" aria-label={t} onClick={() => { run('chat', { text: k }); onPick?.(); }}><Tile i={I} s={22} /></button>)}</div>; }
 export function Phrases() { return <div class="phrases">{['Хорошая игра', 'Блефуешь?', 'Не верю', 'Повезло', 'Думай быстрее', 'Спасибо'].map((t) => <button type="button" onClick={() => run('chat', { text: t })}>{t}</button>)}</div>; }
 export function ChatBox({ log }) {
   const s = useS(), [text, setText] = useState('');
@@ -103,7 +103,7 @@ export function TableScreen() {
   return <main class={`tbl ${v.phase} ${few ? 'few' : ''}`}>
     <header class="thead">
       <button type="button" class="ic" aria-label="Выйти из-за стола" onClick={() => (t || (me?.inHand && !me.folded && v.phase !== 'show' && v.phase !== 'idle') ? open('exit') : run('leave'))}><ChevronLeft size={20} strokeWidth={2.4} /></button>
-      <div class="tinfo"><h1>{t ? t.name : v.modeName}</h1><small>{t && <><b>{t.rank}</b> из {t.left}<i /></>}<Coin s={12} />{fmt(v.sb)}/{fmt(v.bb)}{t && <><i /><Clock size={11} strokeWidth={2.6} />{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</>}</small></div>
+      <div class="tinfo"><h1>{t ? t.name : v.modeName}</h1><small>{t && <><b>{t.rank}</b> из {t.left}<i /></>}{fmt(v.sb)}/{fmt(v.bb)}{t && <><i /><Clock size={11} strokeWidth={2.6} />{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</>}</small></div>
       {v.code && <button type="button" class="ic" onClick={() => open('invite')} aria-label={`Код стола ${v.code}, пригласить`}><UserPlus size={17} strokeWidth={2.2} /></button>}
       <button type="button" class="ic" aria-label="Правила и комбинации" onClick={() => open('help')}><CircleHelp size={18} strokeWidth={2.2} /></button>
       <button type="button" class="ic chatbtn" aria-label="Чат" onClick={() => { set({ unreadChat: 0 }); open('chat'); }}><MessageCircle size={17} strokeWidth={2.2} />{s.unreadChat > 0 && <i class="dot" />}</button>
@@ -112,7 +112,7 @@ export function TableScreen() {
     <section class="mid"><Pot v={v} /><Board v={v} /></section>
     {me && <section class={`mine ${v.turn === v.you ? 'turn' : ''} ${me.folded && me.inHand ? 'out' : ''} h${v.hole}`} aria-label="Ваши карты">
       <div class="hand">{me.cards.map((c, i) => { const card = <Card key={`${v.hand}-${i}-${c}`} c={c} k="lg" back={me.back} i={i} wild={v.rule?.wild} dim={me.best && !me.best.includes(c)} hit={me.win > 0 && me.best?.includes(c)} note={c < 0 ? 'видят все, кроме вас' : ''} />; return v.swap ? <button type="button" class={`pick ${picked.includes(i) ? 'on' : ''}`} aria-pressed={picked.includes(i)} aria-label={`Карта ${i + 1}: поменять`} onClick={() => set({ picked: picked.includes(i) ? picked.filter((x) => x !== i) : [...picked, i] })}>{card}</button> : card; })}</div>
-      <div class="self">{hint && <p class="hint"><Lightbulb size={13} strokeWidth={2.4} /><span>{hint}</span></p>}<strong class="stack"><Coin s={20} />{fmt(me.stack)}{v.button === v.you && <i class="d" title="Дилер">D</i>}</strong><small>{me.bet > 0 ? `ставка ${fmt(me.bet)}` : me.last && me.last !== 'fold' ? LAST[me.last] : ''}</small></div>
+      <div class="self">{hint && <p class="hint"><span>{hint}</span></p>}<strong class="stack">{fmt(me.stack)}{v.button === v.you && <i class="d" title="Дилер">D</i>}</strong><small>{me.bet > 0 ? `ставка ${fmt(me.bet)}` : me.last && me.last !== 'fold' ? LAST[me.last] : ''}</small></div>
       <div class="emo-w">{emo && <Reacts onPick={() => setEmo(false)} />}<button type="button" class="ic" aria-label="Реакция" aria-expanded={emo} onClick={() => setEmo(!emo)}>{mb && REACT[mb.text] ? <Say t={mb.text} /> : <Smile size={19} strokeWidth={2.2} />}</button></div>
     </section>}
     <section class="foot"><Actions v={v} me={me} /></section>
