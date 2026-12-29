@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Door, Chat, Help, UserPlus, Check, Smile, Minus, Plus, ArrowUp, ChevronUp, Timer as Clock } from './icons.jsx';
+import { Door, Chat, Help, UserPlus, Smile, Minus, Plus, ArrowUp, ChevronUp, Timer as Clock } from './icons.jsx';
 import { useS, S, set, run, fmt, toast, LOCAL } from './store.js';
 import { Ava, Count, Flip, Num, tableOf, REACT, MOOD, warmFaces, RuleTile, Say, Slide, Suit, open, turned as isTurned } from './ui.jsx';
 import { calm, dealTime, fit, play, snap, tossMine } from './fx.js';
@@ -38,8 +38,10 @@ function Pot({ v }) {
     return <div class="pot res" key="res" aria-live="polite"><span class="potrow"><span class="winrow">{w.slice(0, 3).map((x) => { const p = v.seats[x.i]; return p && <Ava key={x.i} ava={p.ava} bot={p.bot} s={50} mood={1} />; })}</span><span class="pt"><strong class={me ? 'ours' : ''}>{me ? `+${fmt(me.amount)}` : w.length > 2 ? `${w[0].name} и ещё ${w.length - 1}` : w.map((x) => x.name).join(' и ')}</strong><small>{foldWin ? (me ? 'Все сбросили карты' : `Забирает ${fmt(w[0].amount)}`) : me?.combo || w[0].combo}</small></span></span></div>;
   }
   if (v.phase === 'idle') return <div class="pot" key="idle"><small>{v.tour ? 'Турнир начинается' : 'Ждём игроков'}</small>{v.code && !LOCAL && <button type="button" class="btn sm" onClick={() => open('invite')}><UserPlus size={20} />Позвать</button>}</div>;
-  return <div class="pot" key="pot"><span class="sumrow"><small>Банк</small><strong><Count v={v.pot} /></strong></span>{v.rule && v.boards[0].length > 0 && <button type="button" class="rule-tag" onClick={() => toast(v.rule.text)}><RuleTile id={v.rule.id} s={22} />{v.rule.name}{v.rule.trump !== undefined && <Suit s={v.rule.trump} size={13} />}</button>}</div>;
+  return <div class="pot" key="pot"><span class="sumrow"><small>Банк</small><strong><Count v={v.pot} /></strong></span></div>;
 }
+// До флопа правило показано крупно посреди стола, потом сжимается в табличку с тем же текстом и остаётся до конца раздачи
+const RuleNow = ({ v }) => v.rule && (v.boards[0].length > 0 || v.phase === 'show') && <button type="button" class="rule-now" key={v.hand} onClick={() => open('help')} aria-label={`Правило раздачи: ${v.rule.name}. ${v.rule.text}`}><RuleTile id={v.rule.id} s={44} /><span><b>{v.rule.name}{v.rule.trump !== undefined && <Suit s={v.rule.trump} size={15} />}</b><small>{v.rule.text}</small></span></button>;
 
 // Время хода: секунды цифрой и толстая полоса
 function MyTimer({ v }) {
@@ -47,8 +49,8 @@ function MyTimer({ v }) {
   const n = Math.max(0, Math.ceil((v.left - (performance.now() - v.at)) / 1000));
   return <span class={`timer ${n <= 5 ? 'hurry' : ''}`}><b>{n}</b><span key={key}><i style={st} /></span></span>;
 }
-const canFold = (v, me) => me.inHand && !me.folded && !me.allin && v.phase !== 'show' && v.phase !== 'swap' && v.phase !== 'idle';
-const fold = (v) => { if (v.legal) run('act', { a: 'fold', hand: v.hand }); else { set({ pre: v.hand }); toast('Сбросим карты, когда дойдёт ход'); } };
+const canFold = (v, me) => v.legal && me.inHand && !me.folded && !me.allin && v.phase !== 'show' && v.phase !== 'swap' && v.phase !== 'idle';
+const fold = (v) => run('act', { a: 'fold', hand: v.hand });
 // Карты едут за пальцем: двигаем сам элемент, без перерисовки. Смахнули вверх, значит Fold
 const NEED = 70;
 function Hand2({ v, me, children }) {
@@ -61,15 +63,15 @@ function Hand2({ v, me, children }) {
   const move = (e) => { if (!p.current) return; let [dx, up] = at(e); up = up < 0 ? up * 0.18 : up > 170 ? 170 + (up - 170) * 0.3 : up; el.current.style.transform = `translate(${dx * 0.7}px, ${-up}px) rotate(${Math.max(-16, Math.min(16, dx * 0.07))}deg)`; say(up); };
   const end = (e) => {
     if (!p.current) return; const h = el.current, [, up] = at(e), quick = up > 34 && up / Math.max(1, e.timeStamp - p.current.t) > 0.55, from = h.style.transform; p.current = null; say(0);
-    if (e.type === 'pointerup' && (up > NEED || quick) && canFold(v, me)) { if (v.legal) { tossMine(v, from); return fold(v); } fold(v); }
+    if (e.type === 'pointerup' && (up > NEED || quick) && canFold(v, me)) { tossMine(v, from); return fold(v); }
     h.style.transform = ''; if (from && !calm.matches) h.animate([{ transform: from }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3, 1.45, .45, 1)' });
   };
   return <><div ref={el} class={`hand ${ok ? 'can' : ''}`} onPointerDown={down} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>{children}</div><span class="pulltag" ref={tag} data-k="" aria-hidden="true">Fold</span></>;
 }
 function Actions({ v, me }) {
-  const L = v.legal, [raise, setRaise] = useState(false), [to, setTo] = useState(0), [busy, setBusy] = useState(false), [sure, setSure] = useState(''), born = useRef(0), pre = S.pre === v.hand;
+  const L = v.legal, [raise, setRaise] = useState(false), [to, setTo] = useState(0), [busy, setBusy] = useState(false), [sure, setSure] = useState(''), born = useRef(0);
   const turnKey = `${v.hand}|${v.phase}|${v.pot}|${v.turn}`;
-  useEffect(() => { setBusy(false); setRaise(false); setSure(''); born.current = performance.now(); if (L) { setTo(L.minTo); if (pre) { set({ pre: 0 }); act(L.toCall ? 'fold' : 'check'); } } }, [turnKey]);
+  useEffect(() => { setBusy(false); setRaise(false); setSure(''); born.current = performance.now(); if (L) setTo(L.minTo); }, [turnKey]);
   const act = (a, t) => { if (a === 'fold') tossMine(v); setBusy(true); setRaise(false); setSure(''); run('act', { a, to: t, hand: v.hand }, null); setTimeout(() => setBusy(false), 1200); };
   // Кнопки появились только что: случайное нажатие не засчитываем. All-in просим подтвердить
   const tap = (a, t, big) => { if (performance.now() - born.current < 450) return; if (big && sure !== a) { setSure(a); born.current = performance.now() - 150; try { navigator.vibrate?.(18); } catch { /* не поддерживается */ } return; } act(a, t); };
@@ -88,8 +90,8 @@ function Actions({ v, me }) {
   if (me.away) return <div class="acts one"><button type="button" class="abtn main" onClick={() => run('back')}><b>Вернуться в игру</b></button></div>;
   if (v.phase === 'swap') return v.swap ? <SwapActs v={v} /> : <div class="acts idle"><p>{v.pick ? 'Остальные выбирают карту' : 'Остальные меняют карты'}</p></div>;
   if (!L) {
-    const wait = me.inHand && !me.folded && !me.allin && v.phase !== 'show' && v.turn >= 0;
-    return <div class="acts idle">{wait ? <button type="button" class="btn pre" aria-pressed={pre} onClick={() => set({ pre: pre ? 0 : v.hand })}><i>{pre && <Check size={16} />}</i>Заранее: Check или Fold</button> : <p>{v.phase === 'idle' ? '' : me.allin && !me.folded && v.phase !== 'show' ? 'Вы пошли All-in' : !me.inHand ? 'Вы в следующей раздаче' : me.folded && v.phase !== 'show' ? 'Вы сбросили карты' : ''}</p>}</div>;
+    const who = v.seats[v.turn];
+    return <div class="acts idle"><p>{v.phase === 'idle' || v.phase === 'show' ? (v.phase === 'show' && !me.inHand ? 'Вы в следующей раздаче' : '') : me.allin && !me.folded ? 'Вы пошли All-in' : !me.inHand ? 'Вы в следующей раздаче' : me.folded ? 'Вы сбросили карты' : who ? `Ходит ${who.name}` : ''}</p></div>;
   }
   const word = v.seats.some((s) => s?.bet > 0) ? 'Raise' : 'Bet', only = L.minTo >= L.maxTo;
   const opts = L.canRaise && [['Мин.', L.minTo], ['½ банка', potTo(0.5)], ['Банк', potTo(1)], ['All-in', L.maxTo]];
@@ -157,7 +159,7 @@ export function TableScreen() {
     </header>
     {look === 'oval' && <i class="rim" aria-hidden="true" />}
     <section class={`ledger c${others.length}`} aria-label="Соперники"><div class="lgl">{others.map((x, k) => <Seat k={k - (others.length - 1) / 2} key={x.id || x.bot + x.i} s={x} v={v} big={L === 'desk' ? 76 : L === 'land' ? 40 : few ? 84 : others.length < 5 ? 68 : 58} />)}</div></section>
-    <section class="mid"><Pot v={v} /><div class="bw"><Board v={v} />{me && <p class="hint">{hint}</p>}</div></section>
+    <section class="mid"><div class="potcol"><Pot v={v} /><RuleNow v={v} /></div><div class="bw"><Board v={v} />{me && <p class="hint">{hint}</p>}</div></section>
     <section class="foot"><Actions v={v} me={me} /></section>
     {me && <section class={`mine ${v.turn === v.you ? 'turn' : ''} ${me.folded && me.inHand ? 'out' : ''} ${me.win ? 'won' : ''} h${v.hole}`} aria-label="Ваше место">
       <Hand2 v={v} me={me}>{me.cards.map((c, i) => { const card = <Flip key={v.pick === 'drop' ? `${v.hand}-${c}` : `${v.hand}-${i}-${v.rule?.swap ? c : ''}`} c={c} k="lg" back={me.back} i={i} d={v.phase === 'show' || v.boards[0].length ? 0 : wait + i * 130} wild={v.rule?.wild} hit={me.win > 0 && (!me.best || me.best.includes(c))} dim={me.win > 0 && me.best && c >= 0 && !me.best.includes(c)} note={c < 0 ? (v.rule?.id !== 'blind' ? 'видят все, кроме вас' : i ? 'откроется на тёрне' : 'откроется на флопе') : ''} />; return v.swap ? <button type="button" class={`pick ${picked.includes(i) ? 'on' : ''}`} aria-pressed={picked.includes(i)} aria-label={`Карта ${i + 1}: ${v.pick === 'give' ? 'отдать' : v.pick ? 'выбросить' : 'поменять'}`} onClick={() => set({ picked: picked.includes(i) ? picked.filter((x) => x !== i) : v.pick ? [i] : [...picked, i] })}>{card}</button> : card; })}</Hand2>

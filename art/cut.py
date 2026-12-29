@@ -30,3 +30,13 @@ for i in range(12):
     im = Image.open(f'{art}/ava{i // 6 + 1}.png').convert('RGB'); cx, cy = i % 3 * 384, (i % 6) // 3 * 432
     x0, w, h = (50, 286, 400) if i == 9 else (P[i][0] - cx - 154, 308, 431)
     x0 = min(max(x0, 0), 384 - w); im.crop((cx + x0, cy + 1, cx + x0 + w, cy + 1 + h)).resize((308, 431), Image.LANCZOS).save(f'{out}/p-{i}.webp', quality=82, method=6)
+# Кубки с фишками и новые наборы: предметы в ряд, каждый целым пятном, по порядку слева направо
+def row(f, names, H):
+    im = Image.open(f'{art}/{f}').convert('RGBA'); a = np.asarray(im); lb, n = nd.label(a[..., 3] > 150); sz = nd.sum(a[..., 3] > 150, lb, range(1, n + 1)); top = np.argsort(sz)[::-1][:len(names)] + 1; print(sz[top - 1])
+    top = sorted(top, key=lambda k: np.flatnonzero((lb == k).any(0)).mean())
+    for k, n in zip(top, names):
+        m = nd.binary_dilation(lb == k, iterations=3); b = a.copy(); b[..., 3] = np.where(m, a[..., 3], 0); c = Image.fromarray(b); c = cut(c.crop(c.getbbox()), 0)
+        c.thumbnail(H, Image.LANCZOS); c.save(f'{out}/{n}.webp', quality=86, method=6, alpha_quality=92); print(n, c.size)
+if __name__ == '__main__':
+    row('cups2.png', ['cup-1', 'cup-2', 'cup-3'], (400, 440))
+    row('packs2.png', ['chip-6', 'chip-7', 'chip-8'], (400, 360))

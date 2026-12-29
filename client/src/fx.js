@@ -127,9 +127,9 @@ export const snap = (v) => ({ id: v.id, hand: v.hand, phase: v.phase, key: v.sea
 export function fit(on) {
   const el = tbl(), mid = el?.querySelector('.mid'); if (!mid) return;
   if (!on) { mid.style.transform = ''; el.removeAttribute('data-tight'); return; }
-  const R = el.querySelector('.raise'), all = [...mid.querySelectorAll('.pot, .boards, .rule-big, .hint')].filter((x) => x.offsetHeight), top = mid.offsetTop, free = spot(R, el)[1] - R.offsetHeight / 2 - top - 12;
+  const R = el.querySelector('.raise'), all = [...mid.querySelectorAll('.pot, .rule-now, .boards, .rule-big, .hint')].filter((x) => x.offsetHeight), top = mid.offsetTop, free = spot(R, el)[1] - R.offsetHeight / 2 - top - 12;
   const box = (l) => { const y = l.map((x) => spot(x, el)[1] - x.offsetHeight / 2 - top), a = Math.min(...y), b = Math.max(...l.map((x, i) => y[i] + x.offsetHeight)); return [a, b]; };
-  let [a, b] = box(all); const tight = free / (b - a) < 0.74; if (tight) [a, b] = box(all.filter((x) => !x.matches('.pot, .hint'))); // тесно: оставляем одни карты, банк есть на панели
+  let [a, b] = box(all); const tight = free / (b - a) < 0.74; if (tight) [a, b] = box(all.filter((x) => !x.matches('.pot, .rule-now, .hint'))); // тесно: оставляем одни карты, банк есть на панели
   const c = (a + b) / 2, z = Math.max(0.4, Math.min(1, free / (b - a))); el.toggleAttribute('data-tight', tight);
   mid.style.transformOrigin = `50% ${c}px`; mid.style.transform = `translateY(${Math.min(0, free / 2 + 2 - c)}px) scale(${z})`;
 }

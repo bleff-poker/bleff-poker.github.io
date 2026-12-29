@@ -6,7 +6,7 @@ import * as solo from './solo.js';
 // SOLO подставляет сборка: версия для GitHub Pages, где игра идёт с ботами прямо в браузере
 export const LOCAL = SOLO;
 
-export const S = { ready: false, net: 'connecting', me: null, table: null, tours: null, friends: null, info: null, tab: 'play', sheet: null, toasts: [], chat: [], bubbles: {}, tourEnd: null, invite: null, dm: null, view: 'auto', rot: false, unreadChat: 0, sub: null, dir: '', stake: 1, pre: 0, burst: 0 };
+export const S = { ready: false, net: 'connecting', me: null, table: null, tours: null, friends: null, info: null, tab: 'play', sheet: null, toasts: [], chat: [], bubbles: {}, tourEnd: null, invite: null, dm: null, view: 'auto', rot: false, unreadChat: 0, sub: null, dir: '', stake: 1, burst: 0 };
 const subs = new Set();
 let queued = false;
 export function set(p) { if (p.tours) S.toursAt = performance.now(); Object.assign(S, p); if (!queued) { queued = true; queueMicrotask(() => { queued = false; subs.forEach((f) => f()); }); } }

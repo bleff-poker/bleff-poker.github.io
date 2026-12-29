@@ -64,7 +64,7 @@ export async function authBack(p, q) {
 export function authTake(code, session) { const d = done.get(String(code)); done.delete(String(code)); return d && d.session === session && Date.now() - d.ts < 120e3 ? d : null; }
 
 // ---------- оплата ----------
-export const PACKS = { s: { chips: 20000, rub: 99 }, m: { chips: 75000, rub: 299 }, l: { chips: 200000, rub: 699 }, xl: { chips: 600000, rub: 1790 } };
+export const PACKS = { xs: { chips: 5000, rub: 29 }, sm: { chips: 9000, rub: 49 }, s: { chips: 20000, rub: 99 }, sl: { chips: 40000, rub: 179 }, m: { chips: 75000, rub: 299 }, l: { chips: 200000, rub: 699 }, xl: { chips: 600000, rub: 1790 }, xxl: { chips: 1500000, rub: 3990 } };
 export const payOn = !!(SITE && E.YOOKASSA_SHOP_ID && E.YOOKASSA_SECRET_KEY);
 const YK = E.YOOKASSA_API || 'https://api.yookassa.ru/v3';
 const auth = () => 'Basic ' + Buffer.from(`${E.YOOKASSA_SHOP_ID}:${E.YOOKASSA_SECRET_KEY}`).toString('base64');

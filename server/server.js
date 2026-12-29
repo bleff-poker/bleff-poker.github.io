@@ -81,9 +81,9 @@ const ACH = {
   gift: { name: 'Щедрость', text: 'Передать фишки другу', need: 1, prize: 500 }, rich: { name: 'Сто тысяч', text: 'Накопить 100 000 фишек', need: 100000, prize: 5000 },
 };
 const SHOP = {
-  'back:plain': { name: 'Гладкая', price: 0 }, 'back:lines': { name: 'Линейка', price: 3000 }, 'back:dots': { name: 'Точки', price: 6000 }, 'back:grid': { name: 'Клетка', price: 12000 }, 'back:diag': { name: 'Диагональ', price: 25000 }, 'back:rings': { name: 'Круги', price: 60000 }, 'back:gold': { name: 'Золотая', price: 0, plus: true }, 'back:bleff': { name: 'BLEFF', price: 0, plus: true },
+  'back:plain': { name: 'Гладкая', price: 0 }, 'back:lines': { name: 'Волна', price: 3000 }, 'back:dots': { name: 'Терраццо', price: 6000 }, 'back:cubes': { name: 'Кубы', price: 9000 }, 'back:grid': { name: 'Лапка', price: 12000 }, 'back:maze': { name: 'Лабиринт', price: 16000 }, 'back:topo': { name: 'Рельеф', price: 20000 }, 'back:diag': { name: 'Ёлочка', price: 25000 }, 'back:sun': { name: 'Лучи', price: 32000 }, 'back:tiles': { name: 'Изразцы', price: 45000 }, 'back:rings': { name: 'Гильош', price: 60000 }, 'back:garden': { name: 'Сад', price: 75000 }, 'back:peacock': { name: 'Павлин', price: 100000 }, 'back:gold': { name: 'Золотая', price: 0, plus: true }, 'back:bleff': { name: 'BLEFF', price: 0, plus: true },
   'toss:classic': { name: 'Классика', price: 0 }, 'toss:fan': { name: 'Веер', price: 3000 }, 'toss:whirl': { name: 'Вихрь', price: 6000 }, 'toss:plane': { name: 'Самолётик', price: 12000 }, 'toss:magic': { name: 'Фокус', price: 20000 }, 'toss:shards': { name: 'Осколки', price: 35000 }, 'toss:fire': { name: 'Огонь', price: 50000 },
-  'face:classic': { name: 'Обычные', price: 0 }, 'face:bold': { name: 'Крупные', price: 8000 }, 'face:ink': { name: 'Чернильные', price: 20000 },
+  'face:classic': { name: 'Обычные', price: 0 }, 'face:line': { name: 'Контур', price: 5000 }, 'face:bold': { name: 'Крупные', price: 8000 }, 'face:press': { name: 'Типография', price: 12000 }, 'face:pop': { name: 'Плакат', price: 16000 }, 'face:ink': { name: 'Чернильные', price: 20000 }, 'face:pixel': { name: 'Пиксели', price: 25000 }, 'face:giant': { name: 'Великан', price: 32000 }, 'face:deco': { name: 'Позолота', price: 60000 },
 };
 const day = (t = Date.now()) => Math.floor((t + 5 * 3600e3) / 86400e3);
 const week = () => Math.floor((day() + 3) / 7);
@@ -144,7 +144,7 @@ function meView(u) {
   if (u.chips + u.escrow >= 100000) ach(u, 'rich', u.chips + u.escrow);
   const r = R(u.id);
   return {
-    id: u.id, name: u.name, chips: u.chips, onTable: u.escrow, hasPass: !!u.pass, links: Q.links.all(u.id).map((x) => x.provider), fresh: D.fresh, ava: D.ava, back: D.back, face: D.face, toss: D.toss, items: D.items, prefs: D.prefs, stats: { ...D.stats, rules: D.stats.rules.length, sec: Math.round((D.stats.ms || 0) / 1000), avgPot: D.stats.potN ? Math.round(D.stats.potSum / D.stats.potN) : 0, run: D.stats.run || 0, runMax: D.stats.runMax || 0 },
+    id: u.id, name: u.name, chips: u.chips, onTable: u.escrow, hasPass: !!u.pass, links: Q.links.all(u.id).map((x) => x.provider), fresh: D.fresh, ava: D.ava, back: D.back, face: D.face, toss: D.toss, items: D.items, prefs: D.prefs, stats: { ...D.stats, rules: D.stats.rules.length, ruleIds: D.stats.rules, sec: Math.round((D.stats.ms || 0) / 1000), avgPot: D.stats.potN ? Math.round(D.stats.potSum / D.stats.potN) : 0, run: D.stats.run || 0, runMax: D.stats.runMax || 0 },
     level: l, xp: D.xp - xpAt(l), xpNeed: xpAt(l + 1) - xpAt(l), lvlPrize: (l + 1) * 500,
     daily: { ready: D.daily < d, streak: D.daily >= d - 1 ? D.streak : 0, list: DAILY.map((x) => x * (isPlus(u) ? 2 : 1)) }, refill: { ok: u.chips + u.escrow + u.entry < 1000, inMs: Math.max(0, D.refill - Date.now()) },
     quests: quests(u).map((q) => ({ ...q, text: QUESTS[q.id].text, need: QUESTS[q.id].need, prize: QUESTS[q.id].prize })),

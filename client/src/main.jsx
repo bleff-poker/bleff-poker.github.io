@@ -1,7 +1,7 @@
 import { render } from 'preact';
 import { auto, glass as lib } from '../vendor/liquid-glass/liquid-glass.mjs';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { SpadeLine, Trophy, Users, User, Storefront, Monitor, Smartphone, Rotate, ChevronLeft, PlusS, Pencil, Signal, Wifi, Battery, Check, Warn, Dots, SquarePlus, Hash, BookOpen, UserPlus, Art } from './icons.jsx';
+import { SpadeLine, Trophy, Users, User, Storefront, Monitor, Smartphone, Rotate, ChevronLeft, PlusS, Gear, Signal, Wifi, Battery, Check, Warn, Dots, SquarePlus, Hash, BookOpen, UserPlus, Art } from './icons.jsx';
 import { useS, S, set, start, Shown, warm, LOCAL } from './store.js';
 import { setSound, unlock } from './sound.js';
 import { TableScreen } from './table.jsx';
@@ -25,7 +25,7 @@ function Head({ s }) {
   const me = s.me, port = s.layout === 'port';
   return <header class="bar-top">{s.tab === 'play' && port ? <button type="button" class="hello" aria-label="Кабинет" onClick={() => go('me')}><Ava ava={me.ava} s={40} /><span><b>{me.name}{me.plus > 0 && <PlusTag />}</b><small>Уровень {me.level}</small></span></button> : <h1>{TABS.find((t) => t[0] === s.tab)[1]}</h1>}
     <Bal me={me} />
-    {/play|tours/.test(s.tab) ? <More s={s} /> : s.tab === 'friends' && !LOCAL ? <button type="button" class="ic" {...glass('button')} aria-label="Добавить друга" onClick={() => open('add')}><UserPlus size={24} /></button> : s.tab === 'me' ? <button type="button" class="ic" {...glass('button')} aria-label="Изменить имя и аватар" onClick={() => open('name')}><Pencil size={22} /></button> : null}</header>;
+    {/play|tours/.test(s.tab) ? <More s={s} /> : s.tab === 'friends' && !LOCAL ? <button type="button" class="ic" {...glass('button')} aria-label="Добавить друга" onClick={() => open('add')}><UserPlus size={24} /></button> : s.tab === 'me' ? <button type="button" class="ic" {...glass('button')} aria-label="Настройки" aria-pressed={s.sub === 'set'} onClick={() => set({ sub: s.sub === 'set' ? null : 'set' })}><Gear size={24} /></button> : null}</header>;
 }
 // В Chrome панель целиком из репозитория: стекло и капля-линза, её можно взять и тащить
 const bits = (id, me) => (id === 'friends' ? me.unread + me.requests : id === 'me' ? me.ach.filter((a) => a.n >= a.need && !a.got).length : id === 'shop' ? claims(me) : 0);
@@ -122,7 +122,7 @@ function App() {
       <button type="button" aria-pressed={s.view !== 'auto'} onClick={() => s.view === 'auto' && set({ view: 'port' })}><Smartphone size={18} />Телефон</button></div>
       {s.view !== 'auto' && <button type="button" class="ic" aria-label="Повернуть телефон" onClick={() => set({ view: s.view === 'port' ? 'land' : 'port' })}><Rotate size={18} /></button>}
     </div>}
-    <div class={`stage f-${s.me?.face || 'classic'} ${p.four ? 'four' : ''} ${tbl ? 'atbl' : ''}`} data-l={layout} style={box}>
+    <div class={`stage ${p.four ? 'four' : ''} ${tbl ? 'atbl' : ''}`} data-l={layout} style={box}>
       {framed && layout === 'port' && <Status />}
       {!s.ready ? null : s.me.fresh ? <Welcome /> : s.table ? <TableScreen key={s.table.id + turned()} /> : <div class="shell" key={turned() ? 'turned' : ''}>
         {layout === 'desk' && <div class="logo"><Logo /></div>}

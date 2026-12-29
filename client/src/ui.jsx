@@ -13,11 +13,11 @@ const RK = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'], R
 export const Suit = ({ s, size }) => { const I = SUITS[s]; return <I size={size} class={`suit s${s}`} aria-hidden="true" />; };
 
 // На карте только буква и масть. «?» обозначает «Дурацкий», где карта может стать чем угодно
-export function Card({ c, k = '', back = 'plain', dim, hit, wild, i = 0, note }) {
-  if (c === '?') return <span class={`card jk ${k}`} aria-hidden="true"><b>?</b></span>;
+export function Card({ c, k = '', back = 'plain', dim, hit, wild, i = 0, note, face = S.me?.face || 'classic' }) {
+  if (c === '?') return <span class={`card jk f-${face} ${k}`} aria-hidden="true"><b>?</b></span>;
   if (c < 0) return <span class={`card hid ${k} b-${back}`} style={{ '--i': i }} role="img" aria-label={note || 'Закрытая карта'}>{note && <em>{note}</em>}</span>;
   const s = c & 3, r = c >> 2;
-  return <span class={`card ${k} s${s} ${dim ? 'dim' : ''} ${hit ? 'hit' : ''} ${wild === r ? 'wild' : ''}`} style={{ '--i': i }} role="img" aria-label={`${RN[r]} ${SN[s]}`}><b class={r === 8 ? 'ten' : ''}>{RK[r]}</b><Suit s={s} /></span>;
+  return <span class={`card f-${face} ${k} s${s} ${dim ? 'dim' : ''} ${hit ? 'hit' : ''} ${wild === r ? 'wild' : ''}`} style={{ '--i': i }} role="img" aria-label={`${RN[r]} ${SN[s]}`}><b class={r === 8 ? 'ten' : ''}>{RK[r]}</b><Suit s={s} /></span>;
 }
 
 // Карта лежит рубашкой вверх и переворачивается, когда становится известна
