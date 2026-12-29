@@ -13,17 +13,21 @@ function noise(d, f, v = 0.2, at = 0) {
   const s = ctx.createBufferSource(), q = ctx.createBiquadFilter(), g = ctx.createGain();
   s.buffer = b; q.type = 'bandpass'; q.frequency.value = f; q.Q.value = 0.8; g.gain.value = v; s.connect(q).connect(g).connect(ctx.destination); s.start(ctx.currentTime + at);
 }
+// Удар фишки о фишку: короткий звонкий щелчок с двумя призвуками, каждый раз чуть другой
+const clack = (at, v = 1) => { const k = 0.92 + Math.random() * 0.16; noise(0.018, 5200 * k, 0.3 * v, at); tone(3150 * k, 0.045, 0.028 * v, 'sine', at); tone(4700 * k, 0.03, 0.018 * v, 'sine', at); };
+const slip = (at, v = 1) => { noise(0.06, 1900 + Math.random() * 900, 0.3 * v, at); noise(0.02, 4200, 0.12 * v, at + 0.05); };
 const FX = {
-  card: (i = 0) => noise(0.07, 2600, 0.35, i * 0.08), check: () => { tone(170, 0.06, 0.2, 'sine', 0, 90); tone(170, 0.06, 0.16, 'sine', 0.1, 90); },
-  chip: () => { tone(2100, 0.05, 0.05, 'triangle'); tone(2700, 0.06, 0.05, 'triangle', 0.045); }, raise: () => { for (let i = 0; i < 4; i++) tone(1900 + i * 260, 0.05, 0.05, 'triangle', i * 0.045); },
-  fold: () => noise(0.13, 900, 0.22), turn: () => { tone(620, 0.12, 0.09); tone(930, 0.2, 0.09, 'sine', 0.1); }, win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.28, 0.08, 'triangle', i * 0.09)),
-  msg: () => tone(880, 0.07, 0.04), rule: () => { tone(300, 0.12, 0.1, 'square', 0, 460); tone(460, 0.2, 0.06, 'square', 0.12, 720); },
+  card: (i = 0) => slip(i * 0.13), deal: (n) => { for (let i = 0; i < n; i++) slip(i * 0.07, 0.55); }, check: () => { tone(170, 0.06, 0.2, 'sine', 0, 90); tone(170, 0.06, 0.16, 'sine', 0.1, 90); },
+  chip: () => { clack(0.2); clack(0.26, 0.7); }, raise: () => { for (let i = 0; i < 5; i++) clack(0.18 + i * 0.05 + Math.random() * 0.015, 1 - i * 0.1); },
+  fold: () => { slip(0, 0.8); slip(0.05, 0.5); }, turn: () => { tone(620, 0.12, 0.07); tone(930, 0.22, 0.07, 'sine', 0.1); },
+  win: () => { for (let i = 0; i < 9; i++) clack(0.35 + i * 0.045 + Math.random() * 0.02, 0.9); [523, 659, 784].forEach((f, i) => tone(f, 0.4, 0.045, 'sine', 0.3 + i * 0.1)); },
+  msg: () => tone(880, 0.07, 0.04), rule: () => { tone(392, 0.3, 0.06); tone(587, 0.45, 0.06, 'sine', 0.13); },
 };
 export function beep(k, a) { if (on && ctx?.state === 'running') try { FX[k](a); } catch { /* звук необязателен */ } }
 export function playFor(a, b) {
   if (!b) return;
   const fresh = !a || a.id !== b.id || a.hand !== b.hand;
-  if (fresh) { if (b.rule) beep('rule'); for (let i = 0; i < b.hole; i++) beep('card', i + (b.rule ? 4 : 0)); } else {
+  if (fresh) { if (b.rule) beep('rule'); beep('deal', b.hole * b.seats.filter((x) => x?.inHand).length); } else {
     const n = b.boards[0].length - a.boards[0].length; for (let i = 0; i < n; i++) beep('card', i);
     for (const s of b.seats) { const o = s && a.seats[s.i]; if (!o || s.last === o.last && s.bet === o.bet) continue; if (s.last === 'fold' && o.last !== 'fold') beep('fold'); else if (s.last === 'check' && o.last !== 'check') beep('check'); else if (s.bet > o.bet) beep(s.last === 'call' ? 'chip' : 'raise'); }
   }

@@ -3,9 +3,14 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import WebSocket from 'ws';
 import assert from 'node:assert';
+import Database from 'better-sqlite3';
 const PORT = process.env.TEST_PORT || '5077', DB = `/tmp/blef-test-${PORT}.db`; for (const x of ['', '-wal', '-shm']) fs.rmSync(DB + x, { force: true });
+// База времён 13 правил: собранная награда остаётся собранной, несобранная доступна, незаконченная продолжается
+const old = new Database(DB); old.exec('CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, key TEXT UNIQUE, pass TEXT, chips INTEGER, escrow INTEGER DEFAULT 0, entry INTEGER DEFAULT 0, data TEXT, created INTEGER, seen INTEGER)');
+[{ n: 13, got: true }, { n: 13, got: false }, { n: 12, got: false }].forEach((rules, i) => old.prepare('INSERT INTO users (name, key, chips, data) VALUES (?, ?, 5, ?)').run('Старый' + i, 'старый' + i, JSON.stringify({ xp: 7, ach: { rules } })));
 const srv = spawn(process.execPath, ['server/server.js'], { env: { ...process.env, DEV: '1', SPEED: '60', PORT, DB }, stdio: ['ignore', 'pipe', 'pipe'] });
 let err = ''; srv.stderr.on('data', (d) => { err += d; }); await new Promise((r, no) => { srv.stdout.once('data', r); srv.once('exit', (c) => no(new Error(`сервер не запустился (код ${c}): ${err}`))); });
+const kept = old.prepare('SELECT chips, data FROM users ORDER BY id LIMIT 3').all().map((r) => ({ c: r.chips, ...JSON.parse(r.data) })); assert.deepEqual(kept.map((d) => [d.c, d.xp, d.ach.rules.n, d.ach.rules.got]), [[5, 7, 21, true], [5, 7, 21, false], [5, 7, 12, false]]); assert.equal(old.pragma('user_version', { simple: true }), 1); old.close();
 const U = `http://127.0.0.1:${PORT}`, post = (p, b) => fetch(`${U}/api/${p}`, { method: 'POST', body: JSON.stringify(b) }).then((r) => r.json());
 const T0 = Date.now(), bonus = (l) => { let p = 0; for (let i = 2; i <= l; i++) p += i * 500; return p; };
 const sleep = (n) => new Promise((r) => setTimeout(r, n));

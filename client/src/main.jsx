@@ -12,7 +12,7 @@ const TABS = [['tours', 'Турниры', Trophy, Tours], ['friends', 'Друз�
 const claims = (me) => (me.daily.ready ? 1 : 0) + (me.refill.ok && !me.refill.inMs ? 1 : 0);
 const go = (id) => set({ tab: id, sub: null });
 
-const Bal = ({ me }) => <button type="button" class="bal" {...glass('button')} onClick={() => go('shop')} aria-label={`Фишек: ${me.chips}. Открыть магазин`}><Coin s={18} /><b><Count v={me.chips} /></b><PlusS size={18} /></button>;
+const Bal = ({ me }) => <button type="button" class="bal" {...glass('button')} onClick={() => open('wallet')} aria-haspopup="dialog" aria-label={`Фишек: ${me.chips}. Открыть кошелёк`}><Coin s={18} /><b><Count v={me.chips} /></b><PlusS size={18} /></button>;
 const MENU = [[SquarePlus, 'Свой стол', () => open('create')], [Hash, 'Войти по коду', () => open('join')], [Trophy, 'Новый турнир', () => open('tourCreate')], [BookOpen, 'Правила', () => open('rules')]];
 function More({ s }) {
   const [on, setOn] = useState(false), live = LIVE && !turned(), list = s.big ? MENU : [...MENU, [Rotate, 'Повернуть экран', () => set({ rot: !s.rot })]];
@@ -27,10 +27,16 @@ function Head({ s }) {
     <Bal me={me} />
     {/play|tours/.test(s.tab) ? <More s={s} /> : s.tab === 'friends' ? <button type="button" class="ic" {...glass('button')} aria-label="Добавить друга" onClick={() => open('add')}><UserPlus size={24} /></button> : s.tab === 'me' ? <button type="button" class="ic" {...glass('button')} aria-label="Изменить имя и аватар" onClick={() => open('name')}><Pencil size={22} /></button> : null}</header>;
 }
-// На телефоне «Играть» в середине, на компьютере первой строкой
+// На телефоне «Играть» в середине, на компьютере первой строкой. Капля своя: идёт за пальцем без перерисовки,
+// значок загорается сразу. Стекло лежит отдельным слоем под подписями и не искажает их
 function Nav({ s }) {
-  const me = s.me, port = s.layout === 'port', live = LIVE && port && !turned(), list = port ? TABS : [TABS[2], TABS[0], TABS[1], TABS[3], TABS[4]];
-  return <nav class="tabs" {...(live ? { 'data-glass': 'tabs' } : { 'data-flat': 'tabs' })} key={live ? 'live' : 'flat'} style={{ '--at': list.findIndex((t) => t[0] === s.tab) }} aria-label="Разделы">{!live && <i class="thumb" />}{list.map(([id, t, I]) => { const on = s.tab === id, n = id === 'friends' ? me.unread + me.requests : id === 'me' ? me.ach.filter((a) => a.n >= a.need && !a.got).length : id === 'shop' ? claims(me) : 0; return <button type="button" key={id} data-t={id} aria-current={on ? 'page' : undefined} onClick={() => go(id)}><I size={24} on={on} /><span>{t}</span>{n > 0 && <i class="badge">{n}</i>}</button>; })}</nav>;
+  const me = s.me, port = s.layout === 'port', list = port ? TABS : [TABS[2], TABS[0], TABS[1], TABS[3], TABS[4]], at = list.findIndex((t) => t[0] === s.tab);
+  const nav = useRef(), th = useRef(), drag = useRef(null), skip = useRef(false);
+  const idx = (e) => { const r = nav.current.getBoundingClientRect(), f = turned() ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width; return Math.max(-0.5, Math.min(4.5, f * 5 - 0.5)); };
+  const mark = (i) => nav.current.querySelectorAll('button').forEach((b, k) => { if (k === i) b.dataset.hot = ''; else delete b.dataset.hot; });
+  const move = (e) => { const d = drag.current; if (!d) return; if (!d.on) { if (Math.abs(idx(e) - d.x) < 0.14) return; d.on = true; nav.current.dataset.drag = ''; try { nav.current.setPointerCapture(e.pointerId); } catch { /* указатель уже отпущен */ } } const x = Math.max(0, Math.min(4, idx(e))); d.to = Math.round(x); th.current.style.transform = `translate3d(${x * 100}%, 0, 0) scale(1.07, 1.05)`; mark(d.to); };
+  const end = (e) => { const d = drag.current; drag.current = null; if (!d?.on) return; delete nav.current.dataset.drag; th.current.style.transform = ''; mark(-1); if (e.type === 'pointerup') { skip.current = true; setTimeout(() => { skip.current = false; }, 60); go(list[d.to][0]); } };
+  return <nav class="tabs" ref={nav} style={{ '--at': at }} aria-label="Разделы" onPointerDown={(e) => { if (port && !e.button) drag.current = { x: idx(e), on: false, to: at }; }} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>{s.layout !== 'desk' && <i class="gl" key={LIVE && !turned() ? 'live' : 'flat'} {...(LIVE && !turned() ? { 'data-glass': 'panel' } : { 'data-flat': 'tabs' })} />}<i class="thumb" ref={th} />{list.map(([id, t, I]) => { const on = s.tab === id, n = id === 'friends' ? me.unread + me.requests : id === 'me' ? me.ach.filter((a) => a.n >= a.need && !a.got).length : id === 'shop' ? claims(me) : 0; return <button type="button" key={id} data-t={id} aria-current={on ? 'page' : undefined} onClick={() => { if (!skip.current) go(id); }}><I size={24} on={on} /><span>{t}</span>{n > 0 && <i class="badge">{n}</i>}</button>; })}</nav>;
 }
 // Раздел собирается один раз и дальше только прячется: возврат мгновенный, прокрутка на месте
 function Keep({ on, C, under }) {
@@ -92,8 +98,6 @@ function App() {
   S.layout = layout; S.big = big;
   const dark = p.theme === 'dark' || (p.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches), tbl = s.ready && s.table && !s.me.fresh;
   useLayoutEffect(() => { const el = document.documentElement; el.dataset.swap = ''; el.dataset.theme = dark ? 'dark' : 'light';
-    // Стекло пересчитывает цвет подписей с задержкой, поэтому отдаём ему новый сразу
-    document.querySelectorAll('[data-glass=tabs]').forEach((e) => { const c = getComputedStyle(e); for (const [k, v] of [['--lg-idle', '--mut'], ['--lg-accent', '--pri']]) if (e.style.getPropertyValue(k)) e.style.setProperty(k, c.getPropertyValue(v).trim()); });
     const t = setTimeout(() => delete el.dataset.swap, 260); return () => clearTimeout(t); }, [dark]);
   // Полоска над страницей в браузере телефона того же цвета, что и экран под ней
   useEffect(() => { if (!s.ready) return; const c = getComputedStyle(document.querySelector('.tbl') || document.documentElement).getPropertyValue(tbl ? '--tb' : '--bg').trim(); document.querySelector('meta[name=theme-color]').content = c; }, [s.ready, dark, tbl, s.table?.mode, p.bg]);

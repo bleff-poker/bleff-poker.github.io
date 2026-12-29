@@ -28,9 +28,17 @@ CREATE TABLE IF NOT EXISTS hist (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEG
 CREATE TABLE IF NOT EXISTS links (provider TEXT, sub TEXT, uid INTEGER, PRIMARY KEY (provider, sub));
 CREATE TABLE IF NOT EXISTS orders (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, pack TEXT, chips INTEGER, rub INTEGER, pay TEXT UNIQUE, status TEXT DEFAULT 'new', ts INTEGER);
 CREATE INDEX IF NOT EXISTS hist_uid ON hist (uid, id);
+CREATE TABLE IF NOT EXISTS moves (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, ts INTEGER, title TEXT, delta INTEGER);
+CREATE INDEX IF NOT EXISTS moves_uid ON moves (uid, id);
 `);
 // После перезапуска возвращаем всё, что лежало на столах и во взносах
 db.exec('UPDATE users SET chips = chips + escrow + entry, escrow = 0, entry = 0 WHERE escrow > 0 OR entry > 0');
+// Правил стало больше. Кто собрал награду при прежних 13, у того она остаётся выполненной. Делается один раз
+if (db.pragma('user_version', { simple: true }) < 1) db.transaction(() => {
+  const put = db.prepare('UPDATE users SET data = ? WHERE id = ?');
+  for (const r of db.prepare('SELECT id, data FROM users').all()) { const d = JSON.parse(r.data), a = d.ach?.rules; if (a && (a.got || a.n >= 13)) { a.n = 21; put.run(JSON.stringify(d), r.id); } }
+  db.pragma('user_version = 1');
+})();
 const Q = {
   user: db.prepare('SELECT * FROM users WHERE id = ?'), byKey: db.prepare('SELECT * FROM users WHERE key = ?'),
   ins: db.prepare('INSERT INTO users (name, key, chips, data, created, seen) VALUES (?, ?, ?, ?, ?, ?)'),
@@ -41,6 +49,9 @@ const Q = {
   dms: db.prepare('SELECT * FROM (SELECT * FROM dms WHERE (a = ? AND b = ?) OR (a = ? AND b = ?) ORDER BY id DESC LIMIT 80) ORDER BY id'),
   unread: db.prepare('SELECT a, COUNT(*) n FROM dms WHERE b = ? AND seen = 0 GROUP BY a'), read: db.prepare('UPDATE dms SET seen = 1 WHERE b = ? AND a = ?'),
   hist: db.prepare('INSERT INTO hist (uid, ts, title, delta, note, cards) VALUES (?, ?, ?, ?, ?, ?)'), hists: db.prepare('SELECT ts, title, delta, note, cards FROM hist WHERE uid = ? ORDER BY id DESC LIMIT 40'),
+  move: db.prepare('INSERT INTO moves (uid, ts, title, delta) VALUES (?, ?, ?, ?)'), moves: db.prepare('SELECT ts, title, delta FROM moves WHERE uid = ? ORDER BY id DESC LIMIT 20'),
+  played: db.prepare("SELECT ts, title, delta, note, cards = '[]' tour FROM hist WHERE uid = ? ORDER BY id DESC LIMIT 300"), sent: db.prepare('SELECT ts, a, b, chips FROM dms WHERE chips > 0 AND (a = ? OR b = ?) ORDER BY id DESC LIMIT 20'),
+  bought: db.prepare("SELECT ts, chips FROM orders WHERE uid = ? AND status = 'succeeded' AND chips > 0 ORDER BY id DESC LIMIT 20"),
   link: db.prepare('SELECT uid FROM links WHERE provider = ? AND sub = ?'), links: db.prepare('SELECT provider FROM links WHERE uid = ?'), setLink: db.prepare('INSERT INTO links (provider, sub, uid) VALUES (?, ?, ?)'),
   trim: db.prepare('DELETE FROM hist WHERE uid = ? AND id < (SELECT MAX(id) - 4000 FROM hist)'),
 };
@@ -65,7 +76,7 @@ const ACH = {
   h100: { name: 'Втянулся', text: 'Сыграть 100 раздач', need: 100, prize: 2000 }, h1000: { name: 'Старожил', text: 'Сыграть 1000 раздач', need: 1000, prize: 15000 },
   bluff25: { name: 'Блеф', text: 'Забрать 25 банков без вскрытия', need: 25, prize: 3000 },
   full: { name: 'Полный дом', text: 'Выиграть с фулл-хаусом', need: 1, prize: 1000 }, quads: { name: 'Четверо', text: 'Выиграть с каре', need: 1, prize: 4000 }, sf: { name: 'Масть в масть', text: 'Выиграть со стрит-флешем', need: 1, prize: 20000 },
-  rules: { name: 'Не такой уж дурак', text: 'Победить при всех 13 правилах «Дурацкого»', need: 13, prize: 10000 },
+  rules: { name: 'Не такой уж дурак', text: 'Победить при каждом из 21 правила «Дурацкого»', need: 21, prize: 10000 },
   twin: { name: 'Чемпион', text: 'Выиграть турнир', need: 1, prize: 3000 }, twin5: { name: 'Серийный чемпион', text: 'Выиграть 5 турниров', need: 5, prize: 10000 },
   gift: { name: 'Щедрость', text: 'Передать фишки другу', need: 1, prize: 500 }, rich: { name: 'Сто тысяч', text: 'Накопить 100 000 фишек', need: 100000, prize: 5000 },
 };
@@ -95,6 +106,19 @@ function newUser() {
   const id = Number(Q.ins.run(name, name.toLowerCase(), START, JSON.stringify(blank()), Date.now(), Date.now()).lastInsertRowid);
   return getUser(id);
 }
+// Игры, подарки и покупки уже записаны в своих таблицах. Здесь только то, что раньше нигде не оставалось: бонусы, награды, траты в магазине
+const move = (u, title, delta) => Q.move.run(u.id, Date.now(), title, delta);
+function walletList(u) {
+  const out = [...Q.moves.all(u.id), ...Q.sent.all(u.id, u.id).map((m) => { const mine = m.a === u.id, o = getUser(mine ? m.b : m.a)?.name || 'друг'; return { ts: m.ts, title: mine ? 'Подарок другу' : 'Подарок от друга', note: o, delta: mine ? -m.chips : m.chips }; }), ...Q.bought.all(u.id).map((o) => ({ ts: o.ts, title: 'Набор фишек', delta: o.chips }))];
+  // Раздачи подряд за одним столом складываем в одну строку
+  let g = null;
+  for (const h of Q.played.all(u.id)) {
+    const title = h.tour ? h.title : h.title.split(':')[0];
+    if (g && !h.tour && g.title === title && g.from - h.ts < 1800e3) { g.delta += h.delta; g.hands++; g.from = h.ts; continue; }
+    const x = { ts: h.ts, title, delta: h.delta, note: h.tour ? h.note : '' }; out.push(x); g = h.tour ? null : Object.assign(x, { hands: 1, from: h.ts });
+  }
+  return out.sort((a, b) => b.ts - a.ts).slice(0, 12).map(({ from, ...x }) => x);
+}
 const R = (id) => { if (!rt.has(id)) rt.set(id, { conns: new Set(), table: null, tour: null, off: 0 }); return rt.get(id); };
 const online = (id) => !!rt.get(id)?.conns.size;
 const push = (id, m) => { for (const c of rt.get(id)?.conns || []) c.send(m); };
@@ -111,7 +135,7 @@ function ach(u, id, n) {
   a.n = Math.min(ACH[id].need, n ?? a.n + 1);
   if (a.n >= ACH[id].need) toast(u.id, ACH[id].name, 'award');
 }
-function xp(u, n) { const a = levelOf(u.data.xp); u.data.xp += n; const b = levelOf(u.data.xp); if (b > a) { let p = 0; for (let l = a + 1; l <= b; l++) p += l * 500; u.chips += p; toast(u.id, `Уровень ${b}: +${p}`, 'level'); } }
+function xp(u, n) { const a = levelOf(u.data.xp); u.data.xp += n; const b = levelOf(u.data.xp); if (b > a) { let p = 0; for (let l = a + 1; l <= b; l++) p += l * 500; u.chips += p; move(u, `Уровень ${b}`, p); toast(u.id, `Уровень ${b}: +${p}`, 'level'); } }
 
 function meView(u) {
   const D = u.data, l = levelOf(D.xp), d = day();
@@ -119,7 +143,7 @@ function meView(u) {
   const r = R(u.id);
   return {
     id: u.id, name: u.name, chips: u.chips, onTable: u.escrow, hasPass: !!u.pass, links: Q.links.all(u.id).map((x) => x.provider), fresh: D.fresh, ava: D.ava, back: D.back, face: D.face, items: D.items, prefs: D.prefs, stats: { ...D.stats, rules: D.stats.rules.length, sec: Math.round((D.stats.ms || 0) / 1000), avgPot: D.stats.potN ? Math.round(D.stats.potSum / D.stats.potN) : 0, run: D.stats.run || 0, runMax: D.stats.runMax || 0 },
-    level: l, xp: D.xp - xpAt(l), xpNeed: xpAt(l + 1) - xpAt(l),
+    level: l, xp: D.xp - xpAt(l), xpNeed: xpAt(l + 1) - xpAt(l), lvlPrize: (l + 1) * 500,
     daily: { ready: D.daily < d, streak: D.daily >= d - 1 ? D.streak : 0, list: DAILY.map((x) => x * (isPlus(u) ? 2 : 1)) }, refill: { ok: u.chips + u.escrow + u.entry < 1000, inMs: Math.max(0, D.refill - Date.now()) },
     quests: quests(u).map((q) => ({ ...q, text: QUESTS[q.id].text, need: QUESTS[q.id].need, prize: QUESTS[q.id].prize })),
     ach: Object.entries(ACH).map(([id, a]) => ({ id, ...a, n: Math.min(a.need, D.ach[id]?.n || 0), got: !!D.ach[id]?.got })),
@@ -344,12 +368,13 @@ const API = {
   },
   logout: (u, _, c) => { if (!u.pass && !Q.links.get(u.id)) fail('Сначала задайте пароль, иначе в аккаунт будет не вернуться'); if (R(u.id).table?.tour) fail('Сначала доиграйте турнир'); leaveCash(u); unregister(u); const n = newUser(); if (c.visitor) Q.setVis.run(c.visitor, n.id); switchTo(c, n); return { switched: true }; },
 
-  daily: (u) => { const D = u.data, d = day(); if (D.daily >= d) fail('Сегодня бонус уже получен'); D.streak = D.daily === d - 1 ? (D.streak % 7) + 1 : 1; D.daily = d; const p = DAILY[D.streak - 1] * (isPlus(u) ? 2 : 1); u.chips += p; save(u); pushMe(u); return { got: p }; },
-  refill: (u) => { if (u.chips + u.escrow + u.entry >= 1000) fail('Подъёмные доступны, когда осталось меньше 1000 фишек'); if (u.data.refill > Date.now()) fail('Подъёмные ещё не готовы'); u.data.refill = Date.now() + 3600e3; u.chips += 2000; save(u); pushMe(u); return { got: 2000 }; },
-  quest: (u, { id }) => { const q = quests(u).find((x) => x.id === id); if (!q || q.got || q.n < QUESTS[id].need) fail('Задание ещё не выполнено'); q.got = true; u.chips += QUESTS[id].prize; save(u); pushMe(u); return { got: QUESTS[id].prize }; },
-  achieve: (u, { id }) => { const a = Object.hasOwn(ACH, id) && u.data.ach[id]; if (!a || a.got || a.n < ACH[id].need) fail('Награда ещё не открыта'); a.got = true; u.chips += ACH[id].prize; save(u); pushMe(u); return { got: ACH[id].prize }; },
-  buy: (u, { id }) => { const it = Object.hasOwn(SHOP, id) && SHOP[id]; if (!it) fail('Нет такого товара'); if (it.plus) { if (!isPlus(u)) fail('Эта рубашка входит в BLEFF Plus'); } else if (!u.data.items.includes(id)) { if (u.chips < it.price) fail('Не хватает фишек'); u.chips -= it.price; u.data.items.push(id); } const [k, v] = id.split(':'); u.data[k] = v; save(u); const t = R(u.id).table; if (t && k === 'back') { t.seats[t.seatOf(u.id)].back = v; t.changed(); } pushMe(u); },
+  daily: (u) => { const D = u.data, d = day(); if (D.daily >= d) fail('Сегодня бонус уже получен'); D.streak = D.daily === d - 1 ? (D.streak % 7) + 1 : 1; D.daily = d; const p = DAILY[D.streak - 1] * (isPlus(u) ? 2 : 1); u.chips += p; move(u, 'Бонус дня', p); save(u); pushMe(u); return { got: p }; },
+  refill: (u) => { if (u.chips + u.escrow + u.entry >= 1000) fail('Подъёмные доступны, когда осталось меньше 1000 фишек'); if (u.data.refill > Date.now()) fail('Подъёмные ещё не готовы'); u.data.refill = Date.now() + 3600e3; u.chips += 2000; move(u, 'Помощь новичку', 2000); save(u); pushMe(u); return { got: 2000 }; },
+  quest: (u, { id }) => { const q = quests(u).find((x) => x.id === id); if (!q || q.got || q.n < QUESTS[id].need) fail('Задание ещё не выполнено'); q.got = true; u.chips += QUESTS[id].prize; move(u, 'Задание', QUESTS[id].prize); save(u); pushMe(u); return { got: QUESTS[id].prize }; },
+  achieve: (u, { id }) => { const a = Object.hasOwn(ACH, id) && u.data.ach[id]; if (!a || a.got || a.n < ACH[id].need) fail('Награда ещё не открыта'); a.got = true; u.chips += ACH[id].prize; move(u, `Награда «${ACH[id].name}»`, ACH[id].prize); save(u); pushMe(u); return { got: ACH[id].prize }; },
+  buy: (u, { id }) => { const it = Object.hasOwn(SHOP, id) && SHOP[id]; if (!it) fail('Нет такого товара'); if (it.plus) { if (!isPlus(u)) fail('Эта рубашка входит в BLEFF Plus'); } else if (!u.data.items.includes(id)) { if (u.chips < it.price) fail('Не хватает фишек'); u.chips -= it.price; u.data.items.push(id); if (it.price) move(u, id.startsWith('back') ? `Рубашка «${it.name}»` : `Вид карт «${it.name}»`, -it.price); } const [k, v] = id.split(':'); u.data[k] = v; save(u); const t = R(u.id).table; if (t && k === 'back') { t.seats[t.seatOf(u.id)].back = v; t.changed(); } pushMe(u); },
   trial: (u) => { if (u.data.plus) fail('Пробный период уже был'); if (u.data.fresh) fail('Сначала выберите имя'); u.data.plus = { till: Date.now() + PLUS.trial * 86400e3 }; save(u); pushMe(u); return { till: u.data.plus.till }; },
+  wallet: walletList,
   history: (u) => Q.hists.all(u.id).map((h) => ({ ...h, cards: JSON.parse(h.cards) })),
 
   quick: (u, { mode, stake }) => {

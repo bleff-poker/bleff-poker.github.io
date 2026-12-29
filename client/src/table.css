@@ -153,7 +153,7 @@
 .side .msgs p > span:last-child:not(.react) { background: var(--fill); }
 .side .phrases { margin: 0 -16px; padding: 0 16px; }
 [data-l=desk] .mid:has(.n2) { flex-direction: row; gap: 36px; }
-.tbl.show .boards { margin-top: 8px; }
+
 .tbl.show .n2 { gap: 12px; }
 @container (max-height: 720px) and (max-width: 500px) {
   .mid { gap: 7px; padding-block: 0; }
@@ -257,21 +257,9 @@
 [data-l=desk] .side .reacts { gap: 0; }
 [data-l=desk] .side .reacts button { flex: 1; min-width: 0; width: auto; }
 [data-l=desk] .side .reacts .em { font-size: 24px; }
-[data-l=desk] .tbl:has(.raise) .boards .card, [data-l=desk] .tbl:has(.raise) .boards .slot { --w: min(6cqw, 8.4cqh, 72px); }
-[data-l=desk] .tbl:has(.raise) .mid { gap: 6px; }
-[data-l=desk] .tbl:has(.raise) .acts { padding-block: 6px 12px; }
-@container (max-height: 720px) and (max-width: 500px) {
-  .tbl:has(.raise) .boards .card, .tbl:has(.raise) .boards .slot { --w: 38px; }
-  .tbl:has(.raise) .mid { gap: 5px; }
-  .tbl:has(.raise) .pot { display: flex; align-items: center; justify-content: center; gap: 8px; }
-  .tbl:has(.raise) .pot strong { font-size: 22px; }
-  .tbl:has(.raise) .raise { gap: 8px; padding-block: 8px; }
-  .tbl:has(.raise) .acts { gap: 8px; padding-top: 4px; }
-}
 .tbl { --glass-saturate: 1; }
 .chatbox .msgs p > span:last-child:not(.react) { background: var(--fill); }
 .sheet .phrases { margin: 0 -22px; padding: 0 22px; }
-@container (max-height: 720px) and (max-width: 500px) { .tbl:has(.raise) .rule-big { min-height: 0; } .tbl:has(.raise) .rule-big :is(p, .tile) { display: none; } .tbl:has(.raise) .rule-big h2 { margin: 0; } }
 .rule-big .tile svg { width: 26px; height: 26px; }
 @container (max-width: 1020px) and (min-width: 859px) { [data-l=desk] .side .reacts .em { font-size: 19px; } }
 
@@ -304,8 +292,7 @@
 
 .mine { grid-area: mine; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 2px 16px 16px; position: relative; }
 .mine .card { --w: min(88px, 11.4cqh); } .mine.h3 .card { --w: min(66px, 9.4cqh); } .mine.h4 .card { --w: min(50px, 8.4cqh); } .mine.h4 .hand { gap: 5px; }
-.hand { gap: 8px; } .hand.gone { transform: translateY(-220px); opacity: 0; transition: transform .34s ease-in, opacity .34s; }
-.pulltag { position: absolute; z-index: 4; left: 50%; bottom: calc(100% + 10px); translate: -50% 0; white-space: nowrap; padding: 9px 18px; border-radius: 99px; background: rgb(0 0 0 / .72); color: #fff; font-weight: 600; font-size: 15px; } .pulltag.on { background: #fff; color: #141416; }
+.hand { gap: 8px; }
 .self { min-width: 0; display: grid; justify-items: center; justify-self: end; min-width: 64px; gap: 8px; }
 .stack { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; letter-spacing: -.01em; line-height: 1.1; font-size: 17px; display: inline-flex; align-items: center; gap: 4px; } .stack.lng { font-size: 15px; } .self .d { position: static; width: 30px; line-height: 30px; font-size: 16px; box-shadow: inset 0 0 0 2px #fff6dc, 0 3px 10px rgb(0 0 0 / .4); }
 .emo-w { justify-self: start; min-width: 64px; display: grid; justify-items: center; gap: 5px; } .meb, .meb .head { display: block; border-radius: 50%; } .meb:active { transform: scale(.94); } .smi { position: absolute; right: -5px; bottom: -3px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--hot); color: var(--ht); box-shadow: 0 1px 4px rgb(0 0 0 / .3); } .meb .bub { top: auto; bottom: calc(100% - 6px); left: 0; transform: none; } .meb .bub.emo { left: 50%; bottom: 34%; }
@@ -325,28 +312,14 @@
 [data-l=desk] .mine { padding: 4px 20px 22px; } [data-l=desk] .mine .card { --w: min(92px, 11.6cqh); } [data-l=desk] .mine.h3 .card { --w: min(74px, 10cqh); } [data-l=desk] .mine.h4 .card { --w: min(64px, 9cqh); }
 [data-l=desk] .stack { font-size: 18px; } [data-l=desk] .hint { font-size: 15.5px; }
 [data-l=desk] .side { grid-area: side; display: flex; min-height: 0; margin: 0 16px 16px 0; border-radius: 22px; overflow: hidden; background: var(--panel); box-shadow: inset 0 0 0 .5px var(--line); }
-[data-l=desk] .tbl:has(.raise) .mine .card { --w: min(74px, 9.4cqh); }
 @container (max-height: 720px) and (max-width: 500px) {
   .acts { min-height: 88px; gap: 8px; padding: 4px 14px 10px; } .abtn { height: 44px; } .mine { padding: 0 14px 10px; } .mine .card { --w: 66px; } .mine.h3 .card { --w: 54px; } .mine.h4 .card { --w: 43px; }
   .stack { font-size: 16px; } .hint { font-size: 13.5px; }
-  .tbl:has(.raise) .hint { display: none; } .tbl:has(.raise) .mine .card { --w: 50px; } .tbl:has(.raise) .mine.h4 .card { --w: 40px; }
 }
-[data-l=land] .tbl:has(.raise) :is(.hint, .rule-big p) { display: none; } [data-l=land] .tbl:has(.raise) .boards .card, [data-l=land] .tbl:has(.raise) .boards .slot { --w: min(46px, 12cqh); }
 [data-l=desk] .mid { padding-bottom: 14px; } [data-l=desk] .timer { padding-top: 4px; }
 [data-l=land]:has(.tbl) .toasts { top: 60px; justify-items: start; }
-[data-l=desk] .tbl:has(.raise) .n2 :is(.card, .slot) { --w: min(5cqw, 6cqh); } [data-l=desk] .tbl:has(.raise) .hint { display: none; }
 .abtn.main:disabled { opacity: 1; background: color-mix(in srgb, var(--go) 22%, transparent); color: var(--ink); }
-@container (max-height: 720px) and (max-width: 500px) { .tbl:has(.raise) .boards.n2 :is(.card, .slot) { --w: 27px; } .tbl:has(.raise) .boards.n2 { gap: 5px; } .tbl.show:has(.n2) .hint { display: none; } }
-@container (min-height: 720.1px) and (max-width: 500px) {
-  .tbl:has(.raise) .pot { display: flex; align-items: center; justify-content: center; gap: 10px; }
-  .tbl:has(.raise) .hint { display: none; }
-  .tbl:has(.raise) .boards .card, .tbl:has(.raise) .boards .slot { --w: clamp(42px, calc(42px + (100cqh - 740px) * .25), 66px); }
-  .tbl:has(.raise) .boards.n2 :is(.card, .slot) { --w: clamp(28px, calc(28px + (100cqh - 740px) * .16), 46px); }
-  .tbl:has(.raise) .boards.m6 :is(.card, .slot) { --w: clamp(42px, calc(42px + (100cqh - 740px) * .25), 54px); }
-  .tbl:has(.raise) .mine .card { --w: clamp(56px, calc(56px + (100cqh - 740px) * .3), 88px); }
-  .tbl:has(.raise) .mine.h4 .card { --w: 48px; }
-}
-@container (max-height: 800px) and (max-width: 500px) { .tbl:has(.raise) .rule-big { min-height: 0; } .tbl:has(.raise) .rule-big :is(p, .tile) { display: none; } }
+@container (max-height: 720px) and (max-width: 500px) { .tbl.show:has(.n2) .hint { display: none; } }
 
 /* ---------- вид стола: тон режима и четыре оформления ---------- */
 .tone { --tone: #12704f; --deep: #041c14; --bk: #0b5a3f; --go: #35c78e; --gt: #04241a; --hot: #fff; --ht: #14161a; --late: #ffd23f; --panel: rgb(0 0 0 / .26); --dim: var(--ta); --ta: var(--tone); --tb: var(--deep); --felt: radial-gradient(115% 58% at 50% 41%, var(--ta), color-mix(in srgb, var(--ta) 45%, var(--tb)) 52%, var(--tb)); }
@@ -363,8 +336,7 @@
 /* стол с бортом */
 .rim { grid-column: 1; grid-row: ledger-start / mid-end; place-self: stretch; margin: 34px 8px 2px; border-radius: 120px; background: radial-gradient(90% 60% at 50% 45%, color-mix(in srgb, var(--tone) 88%, #fff), var(--tone) 55%, color-mix(in srgb, var(--tone) 62%, #000)); box-shadow: inset 0 0 0 9px #22262b, inset 0 0 0 10px rgb(255 255 255 / .16), inset 0 0 26px 10px rgb(0 0 0 / .45), 0 0 0 1px rgb(255 255 255 / .1), 0 18px 40px rgb(0 0 0 / .5); }
 .tbl > :not(.rim) { position: relative; } .tbl > .ledger, .tbl > .mine { z-index: 2; }
-[data-l=port] .tbl[data-b=oval] .seat { translate: 0 calc(var(--k) * var(--k) * 6px); } [data-l=port] .tbl[data-b=oval] .ledger { padding-bottom: 20px; } [data-l=port] .tbl[data-b=oval] .boards .card { --w: min(calc((100cqw - 92px) / 5), 8.2cqh, 66px); } [data-l=port] .tbl[data-b=oval] .boards.m6 .card { --w: min(calc((100cqw - 92px) / 6), 8.2cqh); } [data-l=port] .tbl[data-b=oval] .boards.n2 .card { --w: min(calc((100cqw - 110px) / 5), 5.6cqh); }
-[data-l=port] .tbl[data-b=oval]:has(.raise) .ledger { padding-bottom: 6px; } [data-l=port] .tbl[data-b=oval] .mid { padding-bottom: 18px; } [data-l=port] .tbl[data-b=oval]:has(.raise) .rim { border-radius: 90px; }
+[data-l=port] .tbl[data-b=oval] .seat { translate: 0 calc(var(--k) * var(--k) * 6px); } [data-l=port] .tbl[data-b=oval] .ledger { padding-bottom: 20px; } [data-l=port] .tbl[data-b=oval] .boards .card { --w: min(calc((100cqw - 92px) / 5), 8.2cqh, 66px); } [data-l=port] .tbl[data-b=oval] .boards.m6 .card { --w: min(calc((100cqw - 92px) / 6), 8.2cqh); } [data-l=port] .tbl[data-b=oval] .boards.n2 .card { --w: min(calc((100cqw - 110px) / 5), 5.6cqh); } [data-l=port] .tbl[data-b=oval] .mid { padding-bottom: 18px; }
 [data-l=desk] .rim { margin: 48px 22px 4px; border-radius: 999px; } [data-l=land] .rim { grid-column: 1 / -1; grid-row: mid; margin: 6px 14px 2px; border-radius: 999px; }
 
 /* ---------- карты лежат рубашкой вверх и переворачиваются ---------- */
@@ -401,3 +373,50 @@
 .tone[data-m=silly]:is([data-b=glow], [data-b=oval], :not([data-b])) { --bk: #cf4356; } .tone[data-m=short]:is([data-b=glow], [data-b=oval], :not([data-b])) { --bk: #5089e6; }
 .tone .seat.won .stk, .tone .mine.won .stack, .tone .pot.res strong.ours { color: var(--win, var(--go)); }
 .tv .rim { grid-area: auto; }
+
+/* ---------- движение: у каждой зоны постоянная высота, соседние блоки не прыгают ---------- */
+.fx { position: absolute !important; inset: 0; z-index: 3; pointer-events: none; }
+.fx .flip { opacity: 1; will-change: transform; } .flychip { width: 24px; height: 24px; background: url(./img/chip-s.webp) center / contain; box-shadow: none; will-change: transform; filter: drop-shadow(0 3px 4px rgb(0 0 0 / .4)); }
+.acts { height: 98px; min-height: 0; } .acts.idle { align-content: center; } .acts.two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.seat .under { height: 22px; min-height: 0; } .seat .minis { height: 33px; } .few .seat .minis { height: 42px; }
+.pot { min-height: 62px; align-content: center; } .tbl[data-m=silly] .pot { min-height: 98px; align-content: start; gap: 8px; } .potrow { display: flex; align-items: center; gap: 12px; text-align: left; min-height: 58px; } .pt { display: grid; } .pot .pt small { line-height: 1.25; } .pot.res .pt small { max-width: 230px; } .pot .pt strong { font-size: 30px; } .pot.res .pt strong { font-size: 23px; } .pot.res .pt strong.ours { font-size: 30px; }
+.heap { width: 58px; height: 58px; object-fit: contain; filter: drop-shadow(0 8px 10px rgb(0 0 0 / .38)); animation: heap .36s var(--ease); } @keyframes heap { from { transform: translateY(-10px) scale(.86); opacity: 0; } }
+.winrow .ava + .ava { margin-left: -14px; }
+.bw { min-height: calc(min(8.6cqh, 70px) * 1.4 + 34px); align-content: center; } .tbl[data-m=silly] .bw { min-height: 172px; }
+.hint { height: 18px; min-height: 0; white-space: nowrap; }
+.mid { transition: transform .32s var(--ease); }
+.tbl > .foot { z-index: 4; } .tbl > .mine { z-index: 5; } .tbl > .ledger { z-index: 2; }
+
+/* свои карты и Fold */
+.hand { will-change: transform; } .hand:not(.pull) { transition: none; }
+.pulltag { position: absolute; z-index: 6; left: 50%; bottom: calc(100% + 112px); translate: -50% 0; white-space: nowrap; padding: 10px 20px; border-radius: 99px; background: rgb(10 11 13 / .86); color: #fff; font-weight: 600; font-size: 15px; opacity: 0; transform: scale(.9); transition: opacity .14s, transform .2s var(--ease), background .14s, color .14s; pointer-events: none; } .pulltag[data-k=near], .pulltag[data-k=go] { opacity: 1; transform: none; } .pulltag[data-k=go] { background: #fff; color: #141416; }
+.hand[data-gone] { cursor: default; } .hand[data-gone] .flip { border-radius: 14px; box-shadow: inset 0 0 0 1.25px var(--line); animation: none; } .hand[data-gone] .in { visibility: hidden; } .hand[data-gone]:active .in { visibility: visible; opacity: .5; }
+.seat.gone .minis { opacity: 0 !important; transition: none !important; }
+.flip.burnt .card { animation: burnt .7s ease-out both; } @keyframes burnt { from { box-shadow: 0 0 0 2px #ffb25c, 0 0 38px 10px #ff6a00; filter: brightness(2.4); } }
+
+/* ставка с настоящей фишкой */
+.cb { width: 16px; height: 16px; margin: 0 1px 0 -4px; background: url(./img/chip-s.webp) center / contain; } .bet { background: rgb(0 0 0 / .42); color: #fff; min-height: 22px; border-radius: 99px; font-size: 12.5px; padding: 0 9px 0 7px; } .tbl[data-b=light] .bet { background: #fff; color: var(--ink); box-shadow: 0 0 0 .5px var(--line), 0 2px 8px rgb(30 40 55 / .12); } .self .bet { font-size: 14.5px; min-height: 26px; } .self .cb { width: 19px; height: 19px; }
+
+/* своя ставка лежит над кнопками и ничего не раздвигает */
+.raise { position: absolute; z-index: 5; left: 12px; right: 12px; bottom: calc(100% + 2px); background: var(--pop, color-mix(in srgb, var(--ta) 90%, #fff)); box-shadow: 0 0 0 .5px var(--line), 0 18px 44px rgb(0 0 0 / .42); animation: rise .26s var(--ease); border-radius: 24px; } .tbl[data-b=light] { --pop: #fff; } .tbl[data-b=oval] { --pop: #23272c; } @keyframes rise { from { transform: translateY(18px); opacity: 0; } }
+
+/* свет и фактура */
+.tbl::before { content: ''; position: absolute; inset: 0; background: url(./img/noise.png) 0 0 / 140px; pointer-events: none; opacity: .4; } .tbl[data-b=light]::before { opacity: .2; }
+.tone[data-b=graph] { --ta: #262b31; --tb: #0c0e10; --felt: radial-gradient(110% 56% at 50% 43%, #313840, #1d2126 52%, #0d0f11); }
+.tone[data-b=graph][data-m=silly] { --felt: radial-gradient(110% 56% at 50% 43%, #41303a, #211c22 52%, #0e0d10); } .tone[data-b=graph][data-m=short] { --felt: radial-gradient(110% 56% at 50% 43%, #2f3b51, #1b2029 52%, #0d0f13); }
+.tbl :is(.boards, .mine) .fc .card:not(.wild):not(.dim) { background-image: linear-gradient(165deg, rgb(255 255 255 / .5), transparent 40%, rgb(30 34 40 / .07)); }
+.tbl :is(.boards, .mine) .card { box-shadow: 0 0 0 .5px rgb(0 0 0 / .2), 0 2px 3px rgb(0 0 0 / .22), 0 14px 26px rgb(0 0 0 / .3); }
+.tbl :is(.boards, .mine) .card.hit { box-shadow: 0 0 0 2px var(--go), 0 0 26px color-mix(in srgb, var(--go) 60%, transparent); }
+.abtn { box-shadow: inset 0 1px 0 rgb(255 255 255 / .1); } .abtn.main { background: linear-gradient(color-mix(in srgb, var(--go) 88%, #fff), var(--go)); }
+.obj, .obj img { display: block; flex: none; object-fit: contain; } .tbl .rule-big .obj { width: auto; height: auto; background: none; border-radius: 0; filter: drop-shadow(0 10px 14px rgb(0 0 0 / .4)); } .rule-big { min-height: 0; } .rule-big h2 { margin-top: 6px; } .rule-tag { padding-left: 6px; }
+
+[data-l=land] .acts { height: 84px; } [data-l=land] .bw { min-height: 0; } [data-l=land] .tbl[data-m=silly] .bw { min-height: 0; } [data-l=land] .pot, [data-l=land] .tbl[data-m=silly] .pot { width: 236px; min-height: 0; } [data-l=land] .potrow { min-height: 0; } [data-l=land] .heap { width: 48px; height: 48px; } [data-l=land] .rule-big .obj { grid-row: 1 / 3; } [data-l=land] .seat .minis, [data-l=land] .few .seat .minis { height: auto; min-height: 30px; } [data-l=land] .seat .under { height: 20px; }
+[data-l=land] .raise { grid-template-columns: 200px minmax(0, 1fr); gap: 6px 14px; align-items: center; padding: 8px 12px; } [data-l=land] .raise .presets { grid-column: 1 / -1; } [data-l=land] .raise .slide { height: 34px; }
+[data-l=desk] .acts { height: 112px; min-height: 0; } [data-l=desk] .raise { left: 20px; right: 20px; padding: 16px; } [data-l=desk] .bw { min-height: calc(min(11.5cqh, 92px) * 1.4 + 34px); } [data-l=desk] .tbl[data-m=silly] .bw { min-height: 190px; } [data-l=desk] .heap { width: 72px; height: 72px; } [data-l=desk] .pot { min-height: 76px; } [data-l=desk] .tbl[data-m=silly] .pot { min-height: 116px; } [data-l=desk] .pot .pt strong { font-size: 36px; } [data-l=desk] .pot.res .pt strong { font-size: 26px; } [data-l=desk] .pot.res .pt strong.ours { font-size: 36px; } [data-l=desk] .seat .minis { height: 43px; }
+@container (max-height: 720px) and (max-width: 500px) { .acts { height: 88px; } .bw { min-height: 88px; } .tbl[data-m=silly] .bw { min-height: 142px; } .heap { width: 46px; height: 46px; } .potrow { min-height: 46px; } .pot { min-height: 48px; } .tbl[data-m=silly] .pot { min-height: 82px; gap: 5px; } .rule-big .obj img { width: 48px; height: 48px; } .few .seat .minis { height: 42px; } }
+@container (min-width: 859px) and (max-height: 620px) { [data-l=desk] .acts { height: 98px; } [data-l=desk] .bw, [data-l=desk] .tbl[data-m=silly] .bw { min-height: 0; } }
+
+.mid :is(.pot, .hint) { transition: opacity .2s; } [data-tight] .mid :is(.pot, .hint) { opacity: 0; } .rsum small i { display: none; } [data-tight] .rsum small i { display: inline; } [data-l=land] .rsum small, [data-l=desk] .rsum small { white-space: nowrap; }
+@container (max-height: 720px) and (max-width: 500px) { .raise { padding: 8px 12px 10px; gap: 4px; } .raise .slide, .raise .slide[data-glass] { height: 34px; } .presets button { height: 38px; } }
+@media (prefers-reduced-motion: reduce) { .flip, .flip.up > .in, .heap, .raise { animation-duration: .01s; animation-delay: 0s; } }
+[data-l=port]:has(.tbl) .toasts { top: auto; bottom: 30%; } /* не закрывает шапку и соперников */

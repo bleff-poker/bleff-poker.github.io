@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { Spade, Heart, Diamond, Club, X, ChevronRight, Check, Sparkle, Sort, Layers, Eye, EyeOff, Seven, Rows, Cut, Crown, SquarePlus, Lock, Repeat, Bomb, Fog, Art } from './icons.jsx';
+import { Spade, Heart, Diamond, Club, X, ChevronRight, Check, Sparkle, Sort, Layers, Eye, EyeOff, Seven, Rows, Cut, Crown, SquarePlus, Lock, Repeat, Bomb, Fog, Art, ArrowRight, Rotate, Flash, Moon, Sound, SunMoon, Minus } from './icons.jsx';
 import { S, set, fmt } from './store.js';
 
 // Живое стекло преломляет фон само только в Chrome и его родне. В Safari та же библиотека каждый раз заново
@@ -21,9 +21,9 @@ export function Card({ c, k = '', back = 'plain', dim, hit, wild, i = 0, note })
 }
 
 // Карта лежит рубашкой вверх и переворачивается, когда становится известна
-export function Flip({ c = -1, k = '', back, i = 0, d = 0, note, ...p }) {
+export function Flip({ c = -1, k = '', back, i = 0, d = 0, note, burnt, ...p }) {
   const up = c >= 0;
-  return <span class={`flip ${up ? 'up' : ''}`} style={{ '--i': i, '--d': `${d}ms` }}><span class="in"><span class="bk" aria-hidden={up}><Card c={-1} k={k} back={back} note={up ? '' : note} /></span>{up && <span class="fc"><Card c={c} k={k} {...p} /></span>}</span></span>;
+  return <span class={`flip ${up ? 'up' : ''} ${burnt ? 'burnt' : ''}`} style={{ '--i': i, '--d': `${d}ms` }}><span class="in"><span class="bk" aria-hidden={up}><Card c={-1} k={k} back={back} note={up ? '' : note} /></span>{up && <span class="fc"><Card c={c} k={k} {...p} /></span>}</span></span>;
 }
 
 // ---------- картинки и иконки ----------
@@ -37,15 +37,16 @@ export const Coin = ({ s = 16, c = 'r' }) => <svg class="coin" data-c={c} width=
 export const Sum = ({ v, sign }) => <span class="sum"><Num v={v} sign={sign} /></span>;
 export const Tile = ({ i: I, s = 24 }) => <span class="tile" aria-hidden="true"><I size={s} /></span>;
 
-const RULE = { wild: Sparkle, low: Sort, three: Layers, forehead: EyeOff, open: Eye, seven: Seven, boards: Rows, short: Cut, trump: Crown, six: SquarePlus, swap: Repeat, bomb: Bomb, fog: Fog };
-export const RuleTile = ({ id, s }) => <Tile i={RULE[id] || Sparkle} s={s} />;
+const RULE = { wild: Sparkle, low: Sort, three: Layers, forehead: EyeOff, open: Eye, seven: Seven, boards: Rows, short: Cut, trump: Crown, six: SquarePlus, swap: Repeat, bomb: Bomb, fog: Fog, pass: ArrowRight, carousel: Rotate, burn: Flash, blind: Moon, show: Sound, flip: SunMoon, extra: Minus, queen: Spade };
+// Крупно правило показано предметом. Мельче 28 пикселей тёмные предметы сливаются со столом, там линейная иконка
+export const RuleTile = ({ id, s = 32 }) => (s < 28 || !RULE[id] ? <Tile i={RULE[id] || Sparkle} s={s} /> : <span class="tile obj" aria-hidden="true"><img src={`./img/r-${id}.webp`} width={s} height={s} alt="" draggable={false} decoding="sync" /></span>);
 
 // Обычные эмодзи: каждая система рисует их по-своему, на iPhone и Mac это эмодзи Apple
 export const REACT = { ':ok:': ['👍', 'Класс'], ':ha:': ['😂', 'Смешно'], ':fire:': ['🔥', 'Огонь'], ':party:': ['🎉', 'Ура'], ':cool:': ['😎', 'Легко'], ':hmm:': ['🤔', 'Думаю'], ':sad:': ['😢', 'Жаль'], ':grr:': ['😡', 'Злюсь'] };
 export const Say = ({ t }) => { const r = REACT[t]; return r ? <span class="react" role="img" aria-label={r[1]}><span class="em">{r[0]}</span></span> : t; };
 
 // ---------- аватар с кольцом: прогресс уровня или время хода ----------
-// Люди выбирают зверя, у ботов предмет по имени
+// Люди выбирают портрет, у ботов предмет по имени
 export const AVAS = 12;
 
 export function Ava({ ava = 0, bot, on, s = 40, ring, timer, class: c = '' }) {

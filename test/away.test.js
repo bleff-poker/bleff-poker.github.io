@@ -1,7 +1,15 @@
 // Соседи закрыли игру: стол не должен замереть на «Ждём игроков», на их места приходят боты
 import WebSocket from 'ws';
 import assert from 'node:assert';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
 const PORT = process.env.TEST_PORT || 5001, sleep = (n) => new Promise((r) => setTimeout(r, n)), tag = Date.now() % 1e6;
+// Сервер уже запущен — берём его, иначе поднимаем свой на пустой базе
+if (!(await fetch(`http://127.0.0.1:${PORT}/api/health`).catch(() => null))) {
+  const DB = `/tmp/blef-away-${PORT}.db`; for (const x of ['', '-wal', '-shm']) fs.rmSync(DB + x, { force: true });
+  const srv = spawn(process.execPath, ['server/server.js'], { env: { ...process.env, DEV: '1', PORT, DB }, stdio: ['ignore', 'pipe', 'inherit'] });
+  process.on('exit', () => srv.kill()); await new Promise((r) => srv.stdout.once('data', r));
+}
 async function client(v) {
   const { token } = await fetch(`http://127.0.0.1:${PORT}/api/hello`, { method: 'POST', body: JSON.stringify({ visitor: v }) }).then((r) => r.json());
   const ws = new WebSocket(`ws://127.0.0.1:${PORT}/ws`), c = { ws, hands: new Set(), call: (t, d = {}) => ws.send(JSON.stringify({ t, d, id: ++c.id })), id: 0 };

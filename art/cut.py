@@ -1,0 +1,32 @@
+# Нарезка картинок: python3 cut.py <art> <client/img>. Свечение вокруг предметов срезается, белых каёмок не остаётся
+import sys, numpy as np
+from PIL import Image
+from scipy import ndimage as nd
+art, out = sys.argv[1:3]
+def cut(im, _):
+    a = np.asarray(im.convert('RGBA')).astype(float); al = a[..., 3]
+    # Альфа уже есть, вокруг предмета лишь слабое свечение: срезаем его, кромку красим цветом предмета
+    lb, n = nd.label(al > 128); sz = nd.sum(al > 128, lb, range(1, n + 1)); keep = np.isin(lb, 1 + np.flatnonzero(sz > sz.max() * .02))
+    al = np.where(nd.binary_dilation(keep, iterations=2), np.clip((al - 70) / 165, 0, 1), 0)
+    idx = nd.distance_transform_edt(al < .98, return_distances=False, return_indices=True)
+    rgb = a[..., :3][idx[0], idx[1]]
+    r = Image.fromarray(np.dstack([rgb, al * 255]).round().astype('uint8'), 'RGBA')
+    return r.crop(r.getchannel('A').point(lambda v: 255 * (v > 8)).getbbox())
+def sheet(f, cols, rows, names, holes, H):
+    im = Image.open(f'{art}/{f}'); w, h = im.width / cols, im.height / rows
+    for i, n in enumerate(names):
+        x, y = i % cols, i // cols
+        c = cut(im.crop((round(x * w), round(y * h), round((x + 1) * w), round((y + 1) * h))), holes); c.thumbnail(H, Image.LANCZOS)
+        c.save(f'{out}/{n}.webp', quality=84, method=6, alpha_quality=90); print(n, c.size)
+sheet('cups.png', 3, 2, ['cup-1', 'cup-2', 'cup-3', 'tickets', 'band'], 150, (400, 400))
+sheet('chips.png', 3, 2, ['chip-0', 'chip-1', 'chip-2', 'chip-3', 'chip-4', 'chip-5'], 0, (360, 360))
+# Портреты: центр лица и сторона квадрата в исходнике
+P = [(190,178,300),(577,172,300),(958,168,300),(192,596,330),(577,604,300),(960,597,300),(190,166,300),(577,164,300),(960,164,300),(192,592,262),(573,602,310),(960,604,320)]
+for i, (x, y, s) in enumerate(P):
+    im = Image.open(f'{art}/ava{i // 6 + 1}.png').convert('RGB'); y0 = max((i % 6) // 3 * 432, round(y - s / 2)); x0 = x - s // 2
+    im.crop((x0, y0, x0 + s, y0 + s)).resize((288, 288), Image.LANCZOS).save(f'{out}/a-{i}.webp', quality=82, method=6)
+# Высокий портрет для кабинета, 1:1,4 как у карты. У астронавта срез выше эмблемы и уже шеврона
+for i in range(12):
+    im = Image.open(f'{art}/ava{i // 6 + 1}.png').convert('RGB'); cx, cy = i % 3 * 384, (i % 6) // 3 * 432
+    x0, w, h = (50, 286, 400) if i == 9 else (P[i][0] - cx - 154, 308, 431)
+    x0 = min(max(x0, 0), 384 - w); im.crop((cx + x0, cy + 1, cx + x0 + w, cy + 1 + h)).resize((308, 431), Image.LANCZOS).save(f'{out}/p-{i}.webp', quality=82, method=6)
