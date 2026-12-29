@@ -47,6 +47,10 @@ try {
   await sleep(5200); // счётчик частоты запросов обнуляется раз в 5 с, при SPEED=60 он забит ходами
   await assert.rejects(a.call('gift', { id: b.me.id, amount: 500 })); await a.call('addFriend', { name: 'второй' }); await b.call('addFriend', { id: a.me.id });
   await assert.rejects(a.call('gift', { id: b.me.id, amount: -500 })); await a.call('gift', { id: b.me.id, amount: 500 });
+  // сброс карт: покупка списывает цену один раз, повторный выбор бесплатный, лишнего купить нельзя
+  await sleep(5200); const chips = (await a.call('sync')).me.chips, buy = async (id) => { await a.call('buy', { id }); return (await a.call('sync')).me; };
+  let m = await buy('toss:fan'); assert.deepEqual([m.chips, m.toss], [chips - 3000, 'fan']); m = await buy('toss:classic'); assert.deepEqual([m.chips, m.toss], [chips - 3000, 'classic']); m = await buy('toss:fan'); assert.deepEqual([m.chips, m.toss], [chips - 3000, 'fan']);
+  await assert.rejects(a.call('buy', { id: 'toss:нет' })); if (m.chips < 50000) await assert.rejects(a.call('buy', { id: 'toss:fire' }), /фишек/);
   console.log('ошибки сервера:', err || 'нет', 'ответов «слишком часто»:', limited); assert.equal(err, ''); console.log('OK');
 } finally { srv.kill(); }
 process.exit(0);

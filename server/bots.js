@@ -3,17 +3,17 @@ import { evalHand, makeDeck, QS } from './cards.js';
 // loose — готовность платить, aggr — готовность повышать, bluff — доля блефа
 export const BOTS = [
   { id: 'kamen', name: 'Камень', about: 'Ждёт сильную руку. Если повысил — верьте.', loose: -0.07, aggr: 0.45, bluff: 0.02 },
-  { id: 'vihr', name: 'Вихрь', about: 'Повышает часто и без причины.', loose: 0.05, aggr: 0.85, bluff: 0.2 },
+  { id: 'vihr', toss: 'whirl', name: 'Вихрь', about: 'Повышает часто и без причины.', loose: 0.05, aggr: 0.85, bluff: 0.2 },
   { id: 'lipa', name: 'Липа', about: 'Платит почти всегда. Блефовать против неё бесполезно.', loose: 0.12, aggr: 0.2, bluff: 0.02 },
   { id: 'schet', name: 'Счётчик', about: 'Считает шансы и редко ошибается.', loose: 0, aggr: 0.65, bluff: 0.08 },
   { id: 'lisa', name: 'Лиса', about: 'Любит притвориться слабой.', loose: 0.01, aggr: 0.5, bluff: 0.14, slow: 0.45 },
   { id: 'tih', name: 'Тихоня', about: 'Играет мало, но цепко.', loose: -0.03, aggr: 0.35, bluff: 0.05 },
-  { id: 'gvozd', name: 'Гвоздь', about: 'Давит крупными ставками.', loose: 0.02, aggr: 0.75, bluff: 0.12, big: 1.35 },
-  { id: 'shum', name: 'Шум', about: 'Никто не знает, что у него на уме. Он тоже.', loose: 0.06, aggr: 0.6, bluff: 0.16, noise: 0.1 },
+  { id: 'gvozd', toss: 'shards', name: 'Гвоздь', about: 'Давит крупными ставками.', loose: 0.02, aggr: 0.75, bluff: 0.12, big: 1.35 },
+  { id: 'shum', toss: 'fan', name: 'Шум', about: 'Никто не знает, что у него на уме. Он тоже.', loose: 0.06, aggr: 0.6, bluff: 0.16, noise: 0.1 },
   { id: 'baron', name: 'Барон', about: 'Терпеливый и расчётливый.', loose: -0.02, aggr: 0.6, bluff: 0.07 },
-  { id: 'iskra', name: 'Искра', about: 'Загорается от хорошего флопа.', loose: 0.04, aggr: 0.7, bluff: 0.1 },
-  { id: 'dym', name: 'Дым', about: 'Исчезает от любой серьёзной ставки.', loose: -0.09, aggr: 0.55, bluff: 0.13 },
-  { id: 'kometa', name: 'Комета', about: 'Либо всё, либо ничего.', loose: 0.03, aggr: 0.8, bluff: 0.12, big: 1.6 },
+  { id: 'iskra', toss: 'fire', name: 'Искра', about: 'Загорается от хорошего флопа.', loose: 0.04, aggr: 0.7, bluff: 0.1 },
+  { id: 'dym', toss: 'magic', name: 'Дым', about: 'Исчезает от любой серьёзной ставки.', loose: -0.09, aggr: 0.55, bluff: 0.13 },
+  { id: 'kometa', toss: 'plane', name: 'Комета', about: 'Либо всё, либо ничего.', loose: 0.03, aggr: 0.8, bluff: 0.12, big: 1.6 },
 ];
 
 const rnd = Math.random;

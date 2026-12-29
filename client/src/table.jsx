@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Door, Chat, Help, UserPlus, Check, Smile, Minus, Plus, ArrowUp, Tune, Timer as Clock } from './icons.jsx';
+import { Door, Chat, Help, UserPlus, Check, Smile, Minus, Plus, ArrowUp, ChevronUp, Timer as Clock } from './icons.jsx';
 import { useS, S, set, run, fmt, toast } from './store.js';
 import { Ava, Count, Flip, Num, tableOf, REACT, MOOD, warmFaces, RuleTile, Say, Slide, Suit, open, turned as isTurned } from './ui.jsx';
 import { calm, dealTime, fit, play, snap, tossMine } from './fx.js';
@@ -72,8 +72,8 @@ function Actions({ v, me }) {
   useEffect(() => { setBusy(false); setRaise(false); setSure(''); born.current = performance.now(); if (L) { setTo(L.minTo); if (pre) { set({ pre: 0 }); act(L.toCall ? 'fold' : 'check'); } } }, [turnKey]);
   const act = (a, t) => { if (a === 'fold') tossMine(v); setBusy(true); setRaise(false); setSure(''); run('act', { a, to: t, hand: v.hand }, null); setTimeout(() => setBusy(false), 1200); };
   // Кнопки появились только что: случайное нажатие не засчитываем. All-in просим подтвердить
-  const tap = (a, t, big) => { if (performance.now() - born.current < 450) return; if (big && sure !== a) { setSure(a); return; } act(a, t); };
-  useEffect(() => { if (!sure) return; const i = setTimeout(() => setSure(''), 3500); return () => clearTimeout(i); }, [sure]);
+  const tap = (a, t, big) => { if (performance.now() - born.current < 450) return; if (big && sure !== a) { setSure(a); born.current = performance.now() - 150; try { navigator.vibrate?.(18); } catch { /* не поддерживается */ } return; } act(a, t); };
+  useEffect(() => { if (!sure) return; const el = document.querySelector('.tbl'), i = setTimeout(() => setSure(''), 5000); el.dataset.sure = ''; return () => { clearTimeout(i); delete el.dataset.sure; }; }, [sure]);
   const potTo = (k) => L && Math.max(L.minTo, Math.min(L.maxTo, Math.round((v.seats.reduce((m, s) => Math.max(m, s?.bet || 0), 0) + (v.pot + L.toCall) * k) / v.sb) * v.sb));
   const put = (x) => { setSure(''); setTo(x); }, bump = (d) => { setSure(''); setTo((x) => { const n = x + d * v.bb; return n + v.sb > L.maxTo ? L.maxTo : Math.max(L.minTo, n); }); };
   const all = L && to >= L.maxTo, callAll = L && L.toCall >= me.stack;
@@ -94,20 +94,23 @@ function Actions({ v, me }) {
   const word = v.seats.some((s) => s?.bet > 0) ? 'Raise' : 'Bet', only = L.minTo >= L.maxTo;
   const opts = L.canRaise && [['Мин.', L.minTo], ['½ банка', potTo(0.5)], ['Банк', potTo(1)], ['All-in', L.maxTo]];
   const picker = L.canRaise && !only && <div class="raise">
-    <div class="rsum"><button type="button" class="ic" aria-label="Меньше" disabled={to <= L.minTo} onClick={() => bump(-1)}><Minus size={24} /></button><div><strong aria-live="polite">{fmt(to)}</strong><small>{all ? 'Все ваши фишки' : `Останется ${fmt(L.maxTo - to)}`}<i> · банк {fmt(v.pot)}</i></small></div><button type="button" class="ic" aria-label="Больше" disabled={all} onClick={() => bump(1)}><Plus size={24} /></button></div>
+    <div class="rsum"><button type="button" class="ic" aria-label="Меньше" disabled={to <= L.minTo} onClick={() => bump(-1)}><Minus size={24} /></button><div><strong><Count v={to} /></strong><small>{all ? 'Все ваши фишки' : <>Останется <Count v={L.maxTo - to} /></>}<i> · банк {fmt(v.pot)}</i></small></div><button type="button" class="ic" aria-label="Больше" disabled={all} onClick={() => bump(1)}><Plus size={24} /></button></div>
     <Slide label="Размер ставки" text={fmt(to)} pos={(to - L.minTo) / (L.maxTo - L.minTo || 1)} onPos={(f) => { const x = L.minTo + Math.round((f * (L.maxTo - L.minTo)) / v.sb) * v.sb; put(f > 0.995 || x > L.maxTo ? L.maxTo : x); }} onStep={bump} />
     <div class="presets">{opts.map(([t, n], i) => <button type="button" key={t} class={to === n && opts.findIndex((o) => o[1] === n) === i ? 'on' : ''} onClick={() => put(n)}><b>{t}</b><small>{fmt(n)}</small></button>)}</div>
   </div>;
-  const doRaise = <button type="button" class="abtn hot" disabled={busy} onClick={() => tap('raise', only ? L.maxTo : to, all || only)}><b>{sure === 'raise' ? (only ? 'Точно?' : 'Точно All-in?') : all || only ? 'All-in' : word === 'Bet' ? 'Bet' : 'Raise до'}</b><small>{fmt(only ? L.maxTo : to)}</small></button>;
+  const lng = (n) => (n >= 1e5 ? 'lng' : ''), sum = only ? L.maxTo : to;
+  const doRaise = <button type="button" class={`abtn up ${lng(sum)}`} disabled={busy} onClick={() => tap('raise', sum, all || only)}><b>{all || only ? 'All-in' : word}</b><span><Count v={sum} /></span></button>;
+  // All-in: ряд превращается в одну кнопку, сумма набегает, полоска показывает, сколько ждём ответа
+  const ask = sure && <div class="btns ask" key="ask"><button type="button" class="abtn" onClick={() => setSure('')}><b>Отмена</b></button><button type="button" class="abtn allin" disabled={busy} onClick={() => tap(sure, sure === 'raise' ? L.maxTo : 0, true)}><i class="drain" /><b>All-in</b><span><Count v={sure === 'raise' ? L.maxTo : Math.min(L.toCall, me.stack)} from={0} /></span></button></div>;
   return <div class={`acts turn ${raise ? 'raising' : ''}`}>
     <MyTimer v={v} />
     {raise && picker}
-    <div class="btns">{raise ? <><button type="button" class="abtn" onClick={() => setRaise(false)}><b>Назад</b></button>{doRaise}</> : <>
+    {ask || <div class="btns" key="btns">{raise ? <><button type="button" class="abtn" onClick={() => setRaise(false)}><b>Назад</b></button>{doRaise}</> : <>
       <button type="button" class="abtn fold" disabled={busy} onClick={() => tap('fold')}><b>Fold</b></button>
-      <button type="button" class="abtn main" disabled={busy} onClick={() => tap(L.toCall ? 'call' : 'check', 0, callAll)}><b>{sure === 'call' ? 'Точно?' : !L.toCall ? 'Check' : callAll ? 'All-in' : 'Call'}</b>{L.toCall > 0 && <small>{fmt(Math.min(L.toCall, me.stack))}</small>}</button>
-      {L.canRaise && (only ? doRaise : <><button type="button" class="abtn hot" disabled={busy} onClick={() => tap('raise', L.minTo)}><b>{word}</b><small>{word === 'Raise' ? 'до ' : ''}{fmt(L.minTo)}</small></button>
-        <button type="button" class="abtn own" aria-label="Своя ставка" disabled={busy} onClick={() => { if (performance.now() - born.current > 450) setRaise(true); }}><Tune size={26} /></button></>)}
-    </>}</div>
+      <button type="button" class={`abtn main ${lng(L.toCall)}`} disabled={busy} onClick={() => tap(L.toCall ? 'call' : 'check', 0, callAll)}><b>{!L.toCall ? 'Check' : callAll ? 'All-in' : 'Call'}</b>{L.toCall > 0 && <span>{fmt(Math.min(L.toCall, me.stack))}</span>}</button>
+      {L.canRaise && (only ? doRaise : <span class="bsplit"><button type="button" class={`abtn up ${lng(L.minTo)}`} disabled={busy} onClick={() => tap('raise', L.minTo)}><b>{word}</b><span>{fmt(L.minTo)}</span></button>
+        <button type="button" class="abtn own" aria-label="Своя ставка" disabled={busy} onClick={() => { if (performance.now() - born.current > 450) setRaise(true); }}><ChevronUp size={22} /></button></span>)}
+    </>}</div>}
   </div>;
 }
 function SwapActs({ v }) {

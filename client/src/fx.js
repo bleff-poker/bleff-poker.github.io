@@ -19,17 +19,68 @@ export function deal(el, v) {
   el.querySelectorAll('.boards .flip').forEach((f, i) => put(f, k * step + 80 + i * 34, -30));
 }
 
-// Карты уходят в центр рубашкой вверх и исчезают
+// ---------- сброс карт ----------
+// Каждый вид сброса сам создаёт копии карты в слое и возвращает свои анимации. Тем же кодом живёт витрина магазина
+const rnd = (a, b) => a + Math.random() * (b - a), T = (x, y, r = 0, z = 1, zx = z) => `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${r.toFixed(1)}deg) scale(${zx.toFixed(3)}, ${z.toFixed(3)})`;
+const PLANE = '<svg viewBox="0 0 64 40"><path d="M2 3 62 20 20 22z" fill="#fff"/><path d="M2 3 20 22 17 37z" fill="#b9bec6"/><path d="M20 22 62 20 17 37 24 26z" fill="#dfe2e7"/><path d="M20 22 62 20 24 26 17 37z" fill="#cfd3d9"/></svg>';
+export function foldFx(layer, f, { p, to, k = 0, n = 2, style = 'classic', from = '', end = 0.95, W = 390, w = f.offsetWidth, h = f.offsetHeight, twist = 0, stay, open }) {
+  const out = [], made = [], s = k - (n - 1) / 2, dx = to[0] - p[0], dy = to[1] - p[1], up = !open && f.classList.contains('up');
+  const add = (e, x = p[0] - w / 2, y = p[1] - h / 2) => { Object.assign(e.style, { position: 'absolute', left: `${x}px`, top: `${y}px`, margin: 0, visibility: '' }); layer.append(e); made.push(e); return e; };
+  const card = () => { const c = f.cloneNode(true); c.querySelectorAll('.card').forEach((x) => x.style.setProperty('--w', w + 'px')); c.style.animation = 'none'; c.firstChild.style.animation = 'none'; return add(c); };
+  const bit = (cls, css = {}) => { const e = document.createElement('i'); e.className = cls; Object.assign(e.style, css); return e; };
+  const go = (e, frames, o) => { const a = e.animate(frames, { fill: 'both', ...o }); out.push(a); return a; };
+  const hide = (c, ms = 240) => up && go(c.firstChild, [{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(0deg)' }], { duration: ms, easing: 'ease-out' });
+
+  if (style === 'fan') for (let j = 0; j < 4; j++) {
+    const c = card(), a = (j - 1.5) * 17 + s * 14; hide(c, 200); c.style.transformOrigin = '50% 125%';
+    go(c, [{ transform: from || 'none', opacity: 1, easing: 'cubic-bezier(.2,1.3,.4,1)' }, { transform: `translate(${-s * w * 0.9}px, ${dy > 0 ? 8 : -26}px) rotate(${a}deg)`, opacity: 1, offset: 0.42, easing: 'ease-in' }, { transform: `translate(${-s * w * 0.9}px, ${dy > 0 ? 10 : -30}px) rotate(${a * 1.12}deg)`, opacity: 1, offset: 0.58, easing: 'cubic-bezier(.5,0,.8,.4)' }, { opacity: 1, offset: 0.86 }, { transform: `translate(${dx}px, ${dy}px) rotate(${a * 0.2 + 180}deg) scale(${end * 0.7})`, opacity: 0 }], { duration: 820, delay: j * 16 });
+  } else if (style === 'whirl') {
+    const c = card(), R = Math.min(w * 1.15, 92), N = 26; hide(c, 200);
+    go(c, Array.from({ length: N + 1 }, (_, i) => { const t = i / N, e = t * t * (3 - 2 * t), a = t * Math.PI * 4.2 + (k % 2 ? 0 : Math.PI), r = R * Math.sin(Math.PI * t) * (1 - t * 0.35); return { transform: `${from && t < 0.05 ? from : ''} ${T(dx * e + Math.cos(a) * r, dy * e + Math.sin(a) * r * 0.75, e * 940, 1 + (end * 0.35 - 1) * e)}`, opacity: t > 0.9 ? (1 - t) * 10 : 1 }; }), { duration: 900 });
+  } else if (style === 'plane') {
+    const c = card(), pl = add(bit('plane', { width: `${w * 1.25}px`, height: `${w * 0.78}px` }), p[0] - w * 0.625, p[1] - w * 0.39), g = dx < -20 ? -1 : 1, N = 30, ex = dx + g * Math.min(W * 0.3, 130), ey = dy * 1.15, r = Math.min(w * 0.62, 46), delay = 210 + k * 120; pl.innerHTML = PLANE;
+    go(c, [{ transform: from || 'none', opacity: 1 }, { transform: `${from} scale(.72, .9) skewY(${g * 8}deg)`, opacity: 1, offset: 0.5 }, { transform: `${from} scale(.3, .42) rotate(${g * 32}deg)`, opacity: 0 }], { duration: 260, delay: k * 120, easing: 'ease-in' });
+    const at = (t) => { const e = t, l = Math.max(0, Math.min(1, (t - 0.3) / 0.36)), a = l * Math.PI * 2; return [ex * e + g * Math.sin(a) * r, ey * e - Math.sin(Math.PI * t) * 16 - (1 - Math.cos(a)) * r]; };
+    let last = 0; go(pl, Array.from({ length: N + 1 }, (_, i) => { const t = i / N, [x, y] = at(t), [x2, y2] = at(t + 0.012); let a = (Math.atan2(y2 - y, (x2 - x)) * 180) / Math.PI; while (i && a - last > 180) a -= 360; while (i && a - last < -180) a += 360; last = a; return { transform: `translate(${x}px, ${y}px) rotate(${a}deg) scale(${0.6 + Math.min(0.4, t * 4)}, ${g * (0.6 + Math.min(0.4, t * 4))})`, opacity: t < 0.06 ? t / 0.06 : t > 0.86 ? (1 - t) / 0.14 : 1 }; }), { duration: 1150, delay, easing: 'cubic-bezier(.35,.1,.5,.9)' });
+  } else if (style === 'magic') {
+    const c = card(), N = 24, y0 = dy > 0 ? 6 : -h * 0.55, mx = -s * w * 0.5, cx = p[0] + mx, cy = p[1] + y0;
+    go(c, Array.from({ length: N + 1 }, (_, i) => { const t = i / N, z = t < 0.55 ? 1 : 1 - ((t - 0.55) / 0.45) ** 2; return { transform: `${from && !i ? from : ''} ${T(mx * t, y0 * Math.sin((t * Math.PI) / 2), 0, Math.max(0.01, z), Math.max(0.01, z) * Math.cos(t * Math.PI * 6))}`, opacity: 1 }; }), { duration: 560 });
+    const ring = add(bit('puff', { width: `${w}px`, height: `${w}px` }), cx - w / 2, cy - w / 2); go(ring, [{ transform: 'scale(.1)', opacity: 0 }, { opacity: 0.95, offset: 0.12 }, { transform: 'scale(2)', opacity: 0 }], { duration: 430, delay: 470, easing: 'ease-out' });
+    for (let j = 0; j < 9; j++) { const e = bit(`spark s${j % 4}`, { fontSize: `${w * rnd(0.2, 0.36)}px` }); e.textContent = '♠♥♦♣'[j % 4] + '\uFE0E'; add(e, cx, cy); const a = (j / 9) * 6.283 + s, r = w * rnd(0.85, 1.6); go(e, [{ transform: 'translate(-50%, -50%) scale(.2)', opacity: 0 }, { opacity: 1, offset: 0.15 }, { transform: `translate(calc(-50% + ${Math.cos(a) * r}px), calc(-50% + ${Math.sin(a) * r}px)) rotate(${rnd(-90, 90)}deg) scale(1)`, opacity: 1, offset: 0.6 }, { transform: `translate(calc(-50% + ${Math.cos(a) * r * 1.15}px), calc(-50% + ${Math.sin(a) * r * 1.15 + 16}px)) rotate(${rnd(-160, 160)}deg) scale(.6)`, opacity: 0 }], { duration: 640, delay: 480, easing: 'cubic-bezier(.15,.8,.4,1)' }); }
+  } else if (style === 'shards') {
+    const X = 3, Y = 4, g = Array.from({ length: Y + 1 }, (_, y) => Array.from({ length: X + 1 }, (_, x) => [(x / X) * 100 + (x % X ? rnd(-9, 9) : 0), (y / Y) * 100 + (y % Y ? rnd(-6, 6) : 0)]));
+    for (let y = 0; y < Y; y++) for (let x = 0; x < X; x++) {
+      const c = card(), q = [g[y][x], g[y][x + 1], g[y + 1][x + 1], g[y + 1][x]], mx = (q[0][0] + q[2][0]) / 2, my = (q[0][1] + q[2][1]) / 2; c.style.clipPath = `polygon(${q.map((a) => a.map((v) => v + '%').join(' ')).join(',')})`; c.style.transformOrigin = `${mx}% ${my}%`;
+      const vx = ((mx - 50) / 50) * w * rnd(1.1, 1.9) + s * w * 0.5, vy = ((my - 50) / 50) * h * rnd(0.5, 0.9) - h * rnd(0.35, 0.75), turn = rnd(-260, 260), N = 8;
+      go(c, [{ transform: from || 'none', opacity: 1, offset: 0 }, { transform: `${from} translateX(${x % 2 ? 2 : -2}px) scale(1.03)`, opacity: 1, offset: 0.1 }, ...Array.from({ length: N }, (_, i) => { const t = (i + 1) / N; return { transform: `${from} ${T(vx * t, vy * t + h * 1.5 * t * t, turn * t, 1 - t * 0.25)}`, opacity: t > 0.65 ? (1 - t) / 0.35 : 1, offset: 0.1 + 0.9 * t }; })], { duration: 820, delay: k * 60 });
+    }
+  } else if (style === 'fire') {
+    const N = 14, P = 11, delay = k * 90, edge = (lv) => Array.from({ length: P }, (_, j) => [(1 - j / (P - 1)) * 100, lv + (j % 2 ? 5 : -4) + rnd(-4, 4)]), L = Array.from({ length: N + 1 }, (_, i) => edge(112 - (i / N) * 132));
+    const poly = (l, d) => `polygon(0% -4%, 100% -4%, ${l.map(([x, y]) => `${x}% ${Math.max(-4, y + d)}%`).join(', ')})`, burn = (e, d) => go(e, L.map((l, i) => ({ clipPath: poly(l, d), opacity: i > N - 3 ? (N - i) / 3 : 1 })), { duration: 860, delay }), rise = (e) => go(e, [{ transform: from || 'none' }, { transform: `${from} translateY(${dy > 0 ? 4 : -14}px) rotate(${s * 5}deg)` }], { duration: 860, delay });
+    for (const [cls, d] of [['flame', 13], ['char', 4]]) { const e = add(bit(cls, { width: `${w}px`, height: `${h}px` })); burn(e, d); rise(e); }
+    const c = card(); burn(c, 0); rise(c);
+    for (let j = 0; j < 12; j++) { const x = rnd(-0.5, 0.5) * w, y = h * (0.5 - (j / 12) * 0.95), e = add(bit('ember'), p[0] + x, p[1] + y), z = rnd(0.6, 1.4); go(e, [{ transform: `scale(${z})`, opacity: 0 }, { opacity: 1, offset: 0.12 }, { transform: `translate(${rnd(-14, 14)}px, ${-h * rnd(0.35, 0.6)}px) scale(${z})`, opacity: 1, offset: 0.55 }, { transform: `translate(${rnd(-26, 26)}px, ${-h * rnd(0.7, 1.15)}px) scale(.2)`, opacity: 0 }], { duration: rnd(560, 820), delay: delay + (j / 12) * 640, easing: 'ease-out' }); }
+  } else {
+    const c = card(), r = (k ? 1 : -1) * (24 + k * 9) + twist; hide(c, 260);
+    go(c, [{ transform: from || 'none', opacity: 1 }, { opacity: 1, offset: 0.68 }, { transform: `translate(${dx + (k ? 12 : -12)}px, ${dy}px) rotate(${r}deg) scale(${end})`, opacity: 0 }], { duration: 460, delay: k * 36, easing: FLY });
+  }
+  if (!stay) Promise.allSettled(out.map((a) => a.finished)).then(() => made.forEach((e) => e.remove()));
+  return out;
+}
 export function toss(el, v, i, from = '') {
-  const o = spot('.pot', el), layer = el.querySelector('.fx'); if (!o || !layer) return;
-  cardsOf(el, v, i).forEach((f, k) => {
-    const p = spot(f, el), w = f.offsetWidth, h = f.offsetHeight, c = f.cloneNode(true), r = (k ? 1 : -1) * (24 + k * 9) + (i % 3) * 14, end = i === v.you ? 0.5 : 0.95;
-    c.querySelectorAll('.card').forEach((x) => x.style.setProperty('--w', w + 'px'));
-    Object.assign(c.style, { position: 'absolute', left: `${p[0] - w / 2}px`, top: `${p[1] - h / 2}px`, animation: 'none', margin: 0 }); c.firstChild.style.animation = 'none'; layer.append(c);
-    const dx = o[0] - p[0] + (k ? 12 : -12), dy = o[1] - p[1];
-    if (f.classList.contains('up')) c.firstChild.animate([{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(0deg)' }], { duration: 260, easing: 'ease-out', fill: 'forwards' });
-    c.animate([{ transform: from || 'none', opacity: 1 }, { opacity: 1, offset: 0.68 }, { transform: `translate(${dx}px, ${dy}px) rotate(${r}deg) scale(${end})`, opacity: 0 }], { duration: 460, delay: k * 36, easing: FLY, fill: 'both' }).onfinish = () => c.remove();
-  });
+  const to = spot('.pot', el), layer = el.querySelector('.fx'); if (!to || !layer) return;
+  const l = cardsOf(el, v, i); l.forEach((f, k) => foldFx(layer, f, { p: spot(f, el), to, k, n: l.length, from, style: v.seats[i].toss, end: i === v.you ? 0.5 : 0.95, W: el.offsetWidth, twist: (i % 3) * 14 }));
+}
+// All-in: удар волны от игрока, фишки сыплются в банк, слово влетает и держится секунду
+function allin(el, v, i) {
+  const layer = el.querySelector('.fx'), a = face(el, v, i), o = spot('.pot', el), m = el.querySelector('.mid'), s = v.seats[i]; if (!layer || !a || !m) return;
+  const put = (cls, html, x, y) => { const e = document.createElement('div'); e.className = cls; e.innerHTML = html; Object.assign(e.style, { left: `${x}px`, top: `${y}px` }); layer.append(e); return e; };
+  for (let k = 0; k < 2; k++) { const w = put('wave', '', a[0], a[1]); w.animate([{ transform: 'translate(-50%, -50%) scale(.2)', opacity: 0.9 }, { transform: 'translate(-50%, -50%) scale(1)', opacity: 0 }], { duration: 760, delay: k * 130, easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'both' }).onfinish = () => w.remove(); }
+  chips(el, a, o, 16, 60, 26);
+  const c = spot(m, el), w = put('allw', '<b>ALL-IN</b><small></small>', c[0], c[1]); w.lastChild.textContent = i === v.you ? 'Вы ставите всё' : s.name;
+  w.animate([{ transform: 'translate(-50%, -50%) scale(2.6)', opacity: 0 }, { transform: 'translate(-50%, -50%) scale(.94)', opacity: 1, offset: 0.16 }, { transform: 'translate(-50%, -50%) scale(1)', opacity: 1, offset: 0.24 }, { transform: 'translate(-50%, -50%) scale(1.03)', opacity: 1, offset: 0.8 }, { transform: 'translate(-50%, -64%) scale(1.05)', opacity: 0 }], { duration: 1350, easing: 'ease-out', fill: 'both' }).onfinish = () => w.remove();
+  m.animate([{ opacity: 1 }, { opacity: 0.12, offset: 0.12 }, { opacity: 0.12, offset: 0.78 }, { opacity: 1 }], { duration: 1350 });
+  for (const n of el.querySelectorAll('.ledger, .mine')) n.animate([0, 5, -4, 3, -2, 0].map((y) => ({ translate: `0 ${y}px` })), { duration: 340, delay: 190 });
 }
 // Свои карты сбрасываем один раз за раздачу: сразу от нажатия или свайпа, не дожидаясь сервера
 export function tossMine(v, from, still) {
@@ -66,10 +117,11 @@ export function play(el, p, v) {
     if (bets[i] > p.bets[i] && !over) { const b = seatOf(el, v, i)?.querySelector('.bet'); chips(el, face(el, v, i), spot(b, el), bets[i] > p.bets[i] + v.bb * 4 ? 4 : 2, 0, 5); }
   });
   if (p.bets.some(Boolean) && (!bets.some(Boolean) || over)) { p.bets.forEach((b, i) => b && chips(el, face(el, v, i), spot('.pot', el), 4)); pop(el.querySelector('.pot'), 1.1, 420); }
+  v.seats.forEach((s, i) => { if (s?.allin && p.allin[i] === false) allin(el, v, i); });
   if (over) v.result?.winners.forEach((w) => { chips(el, spot('.pot', el), face(el, v, w.i), 9, 900, 18); pop(seatOf(el, v, w.i)?.querySelector('.ava'), 1.16, 1350); });
   if (/^(pass|carousel)$/.test(v.rule?.id) && v.seats[v.you] && p.key !== v.seats[v.you].cards.join() && v.phase !== 'show') shift(el, v, v.rule.id === 'pass');
 }
-export const snap = (v) => ({ id: v.id, hand: v.hand, phase: v.phase, key: v.seats[v.you]?.cards.join(), bets: v.seats.map((s) => s?.bet || 0), folded: v.seats.map((s) => !!s?.folded) });
+export const snap = (v) => ({ id: v.id, hand: v.hand, phase: v.phase, key: v.seats[v.you]?.cards.join(), bets: v.seats.map((s) => s?.bet || 0), folded: v.seats.map((s) => !!s?.folded), allin: v.seats.map((s) => !!s?.allin) });
 
 // Открыта своя ставка: стол над панелью сжимается ровно настолько, чтобы всё было видно
 export function fit(on) {

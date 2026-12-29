@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Spade, Heart, Diamond, Club, X, ChevronRight, Check, Sparkle, Sort, Layers, Eye, EyeOff, Seven, Rows, Cut, Crown, SquarePlus, Lock, Repeat, Bomb, Fog, Art, ArrowRight, Rotate, Flash, Moon, Sound, SunMoon, Minus } from './icons.jsx';
-import { S, set, fmt, useShown } from './store.js';
+import { S, set, fmt } from './store.js';
 
 // Живое стекло преломляет фон само только в Chrome и его родне. В Safari та же библиотека каждый раз заново
 // фотографирует страницу, и переход замирает на полсекунды. Поэтому там матовое стекло средствами самого браузера
@@ -27,9 +27,9 @@ export function Flip({ c = -1, k = '', back, i = 0, d = 0, note, burnt, ...p }) 
 }
 
 // ---------- картинки и иконки ----------
-// Режим показан своими картами: две на руках, сплошные вопросы, колода с шестёрки
-const FACES = { classic: [48, 45], silly: ['?', '?', '?'], short: [16, 21, 27] };
-export const Pic = ({ id }) => (FACES[id] ? <span class={`pic-m q${FACES[id].length}`} aria-hidden="true">{FACES[id].map((c, i) => <i key={i} style={{ '--t': i - (FACES[id].length - 1) / 2 }}><Card c={c} k="pc" /></i>)}</span> : null);
+// Режим показан своими картами: две на руках, колода с шестёрки. У «Дурацкого» шут
+const FACES = { classic: [48, 45], short: [16, 21, 27] };
+export const Pic = ({ id }) => (id === 'silly' ? <img class="sillyb" src="./img/silly.webp" alt="" draggable={false} decoding="async" /> : FACES[id] ? <span class={`pic-m q${FACES[id].length}`} aria-hidden="true">{FACES[id].map((c, i) => <i key={i} style={{ '--t': i - (FACES[id].length - 1) / 2 }}><Card c={c} k="pc" /></i>)}</span> : null);
 const FAN = { classic: [48, 45], silly: ['?', 26, 45], short: [18, 23, 48], duel: [44, 41] };
 export const Fan = ({ id, cards, k = 'fan' }) => { const l = cards || FAN[id]; return <span class={`fanw q${l.length} fan-${id || 'x'}`} aria-hidden="true">{l.map((c, i) => <i style={{ '--t': i - (l.length - 1) / 2 }}><Card c={c} k={k} /></i>)}</span>; };
 // Фишка сверху. Мелкую рисуем проще: насечки в 16 пикселей превращаются в грязь
@@ -42,7 +42,7 @@ const RULE = { wild: Sparkle, low: Sort, three: Layers, forehead: EyeOff, open: 
 export const RuleTile = ({ id, s = 32 }) => (s < 28 || !RULE[id] ? <Tile i={RULE[id] || Sparkle} s={s} /> : <span class="tile obj" aria-hidden="true"><img src={`./img/r-${id}.webp`} width={s} height={s} alt="" draggable={false} decoding="sync" /></span>);
 
 // Обычные эмодзи: каждая система рисует их по-своему, на iPhone и Mac это эмодзи Apple
-export const REACT = { ':ok:': ['👍', 'Класс'], ':ha:': ['😂', 'Смешно'], ':fire:': ['🔥', 'Огонь'], ':party:': ['🎉', 'Ура'], ':cool:': ['😎', 'Легко'], ':hmm:': ['🤔', 'Думаю'], ':sad:': ['😢', 'Жаль'], ':grr:': ['😡', 'Злюсь'] };
+export const REACT = { ':ok:': ['👍', 'Класс'], ':clap:': ['👏', 'Браво'], ':ha:': ['😂', 'Смешно'], ':fire:': ['🔥', 'Огонь'], ':cool:': ['😎', 'Легко'], ':sly:': ['😏', 'Ну-ну'], ':hmm:': ['🤔', 'Думаю'], ':party:': ['🎉', 'Ура'], ':wow:': ['😱', 'Ничего себе'], ':boom:': ['🤯', 'Не может быть'], ':sad:': ['😭', 'Жаль'], ':grr:': ['😡', 'Злюсь'], ':clown:': ['🤡', 'Клоун'], ':dead:': ['💀', 'Всё пропало'], ':pray:': ['🙏', 'Пожалуйста'], ':luck:': ['🍀', 'На удачу'] };
 export const Say = ({ t }) => { const r = REACT[t]; return r ? <span class="react" role="img" aria-label={r[1]}><span class="em">{r[0]}</span></span> : t; };
 
 // ---------- аватар: персонаж с четырьмя выражениями лица ----------
@@ -52,7 +52,7 @@ const botN = (id) => Math.max(0, S.info?.bots.findIndex((b) => b.id === id));
 const face = (ava, bot, m, big) => `./img/${bot ? (big ? 'q' : 'b') : big ? 'p' : 'a'}-${bot ? botN(bot) : ava % AVAS}-${m}.webp`;
 const seen = new Set();
 export const warmFaces = (ava, bot, big) => { for (let m = 0; m < 4; m++) { const u = face(ava, bot, m, big); if (!seen.has(u)) { seen.add(u); const i = new Image(); i.src = u; i.decode?.().catch(() => {}); } } };
-export const MOOD = { ':ok:': 3, ':ha:': 1, ':fire:': 3, ':party:': 1, ':cool:': 3, ':hmm:': 0, ':sad:': 2, ':grr:': 2 };
+export const MOOD = { ':ok:': 3, ':ha:': 1, ':fire:': 3, ':party:': 1, ':cool:': 3, ':hmm:': 0, ':sad:': 2, ':grr:': 2, ':clap:': 1, ':sly:': 3, ':wow:': 2, ':boom:': 2, ':clown:': 1, ':dead:': 2, ':pray:': 0, ':luck:': 1 };
 
 export function Ava({ ava = 0, bot, on, s = 40, ring, timer, mood = 0, class: c = '' }) {
   const box = { x: 2, y: 2, width: 96, height: 96, rx: 30, pathLength: 100 };
@@ -62,16 +62,8 @@ export function Ava({ ava = 0, bot, on, s = 40, ring, timer, mood = 0, class: c 
     {on && <i class="on" />}
   </span>;
 }
-// Крупный портрет живёт: поворачивается за пальцем, сам меняет выражение, на нажатие отвечает новым
-export function Hero({ ava = 0, bot, on, onTap, label = 'Сменить выражение лица', class: c = '', mood: fixed }) {
-  const el = useRef(), box = useShown(), [m, setM] = useState(0), hold = useRef(0);
-  useEffect(() => { warmFaces(ava, bot, true); }, [ava, bot]);
-  useEffect(() => { if (fixed === undefined) return; setM(fixed); hold.current = performance.now() + 1600; }, [fixed, ava]);
-  useEffect(() => { let t; const idle = () => { t = setTimeout(() => { if (box.on && !document.hidden && performance.now() > hold.current) setM((x) => (x ? 0 : Math.random() < 0.7 ? 3 : 1)); idle(); }, 2600 + Math.random() * 2600); }; idle(); return () => clearTimeout(t); }, []);
-  const tilt = (e) => { const r = el.current.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5; if (turned()) [x, y] = [y, -x]; el.current.style.setProperty('--x', Math.max(-0.6, Math.min(0.6, x))); el.current.style.setProperty('--y', Math.max(-0.6, Math.min(0.6, y))); }, rest = () => { el.current.style.setProperty('--x', 0); el.current.style.setProperty('--y', 0); };
-  const tap = () => { hold.current = performance.now() + 2600; setM((x) => (x + 1) % 4); el.current.firstChild.animate([{ scale: 1 }, { scale: 0.94, offset: 0.25 }, { scale: 1.04, offset: 0.6 }, { scale: 1 }], { duration: 380, easing: 'ease-out' }); onTap?.(); };
-  return <button type="button" class={`heroa ${c}`} ref={el} aria-label={label} onClick={tap} onPointerDown={tilt} onPointerMove={tilt} onPointerLeave={rest} onPointerUp={(e) => e.pointerType !== 'mouse' && rest()} onPointerCancel={rest}><span class="hf"><img src={face(ava, bot, 0, true)} alt="" draggable={false} decoding="sync" />{m > 0 && <img class="mood" key={`${ava}-${m}`} src={face(ava, bot, m, true)} alt="" draggable={false} />}<i class="gloss" /></span>{on && <i class="on" />}</button>;
-}
+// Крупный портрет: просто картинка, без слежения и без смены лиц
+export const Hero = ({ ava = 0, bot, on, class: c = '' }) => <span class={`heroa ${c}`} aria-hidden="true"><img src={face(ava, bot, 0, true)} alt="" draggable={false} decoding="sync" />{on && <i class="on" />}</span>;
 export const Ring = ({ v, s = 64, children }) => { const R = 42, L = 2 * Math.PI * R; return <span class="donut" style={{ width: s + 'px', height: s + 'px' }}><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r={R} /><circle cx="50" cy="50" r={R} style={{ strokeDasharray: L, strokeDashoffset: L * (1 - v) }} /></svg><b>{children}</b></span>; };
 // Последняя F перевёрнута: это и есть блеф
 export const Logo = () => <strong class="wm" aria-label="BLEFF">BLEF<i>F</i></strong>;
@@ -114,11 +106,11 @@ export function Stakes({ value, onChange, list, chips, buy }) {
   const i = affordable(list, value, chips, buy), x = list[i], ok = list.filter((y) => chips >= buy(y)), top = Math.max(0, ok.length - 1), next = list[top + 1], part = top ? i / top : 1;
   return <div class="take" role="group" aria-label="Сколько беру за стол">
     <small>Беру за стол</small>
-    <strong>{fmt(buy(x))}</strong>
-    <p>Блайнды {fmt(x.sb)} / {fmt(x.bb)}</p>
+    <strong><Count v={buy(x)} /></strong>
+    <p>Блайнды <Count v={x.sb} /> / <Count v={x.bb} /></p>
     <Slide label="Сколько беру за стол" text={`${fmt(buy(x))}, блайнды ${x.sb} и ${x.bb}`} pos={part} disabled={!top} onPos={(f) => { const k = Math.round(f * top); if (k !== i) onChange(list[k].id); }} onStep={(d) => { const y = list[i + d]; if (y && i + d <= top) onChange(y.id); }} />
     <span class="ends"><i>{fmt(buy(list[0]))}</i>{top > 0 && <i>{fmt(buy(list[top]))}</i>}</span>
-    {next && <small class="nxt"><Lock size={14} />{fmt(next.sb)} / {fmt(next.bb)} откроется с {fmt(buy(next))}</small>}
+    {next && <small class="nxt"><Lock size={14} /><Count v={next.sb} /> / <Count v={next.bb} /> откроется с <Count v={buy(next)} /></small>}
   </div>;
 }
 export const short = (n) => (n >= 1e6 ? +(n / 1e6).toFixed(1) + 'M' : n >= 1000 && n % 100 === 0 ? n / 1000 + 'K' : fmt(n)).toString().replace('.', ',');
@@ -160,22 +152,19 @@ export function useDrag(ref, end) {
   }, []);
 }
 
-// Число докручивается до нового значения
-export function Count({ v }) {
-  const [n, setN] = useState(v), from = useRef(v);
-  useEffect(() => {
-    const a = from.current; if (a === v) return; if (matchMedia('(prefers-reduced-motion: reduce)').matches) { from.current = v; setN(v); return; }
-    const t0 = performance.now(); let id; const f = (t) => { const k = Math.min(1, Math.max(0, (t - t0) / 450)), x = Math.round(a + (v - a) * (1 - (1 - k) ** 3)); from.current = x; setN(x); if (k < 1) id = requestAnimationFrame(f); };
-    id = requestAnimationFrame(f); return () => cancelAnimationFrame(id);
-  }, [v]);
-  return <>{fmt(n)}</>;
+// Цифры перелистываются, как на механическом счётчике: у каждого разряда своя лента от 0 до 9.
+// Разряды считаем справа, поэтому при 990 → 1 000 старые остаются на местах, а новый выезжает
+const TEN = '0\n1\n2\n3\n4\n5\n6\n7\n8\n9';
+const Dg = ({ c, k, fresh }) => { const [nw] = useState(fresh); return <span class={nw ? 'dg nw' : 'dg'} aria-hidden="true"><i style={{ '--n': c, '--k': k }}>{TEN}</i></span>; };
+export function Count({ v, from }) {
+  const [n, setN] = useState(from ?? v), was = useRef(from === undefined ? 99 : 0), ref = useRef(), t = [...fmt(n)], had = was.current;
+  useLayoutEffect(() => { was.current = t.length; if (n !== v) { ref.current.offsetWidth; setN(v); } });
+  return <span class="roll" ref={ref} role="text" aria-label={fmt(v)}>{t.map((c, i) => { const k = t.length - i; return /\d/.test(c) ? <Dg key={k} c={c} k={k} fresh={k > had} /> : <span key={k} aria-hidden="true">{c}</span>; })}</span>;
 }
 export const Burst = () => <div class="burst" aria-hidden="true">{Array.from({ length: 18 }, (_, i) => { const a = (i / 18) * Math.PI * 2, r = 110 + ((i * 53) % 90); return <i style={{ '--x': `${Math.cos(a) * r}px`, '--y': `${Math.sin(a) * r - 40}px`, '--r': `${(i % 2 ? 1 : -1) * (40 + i * 9)}deg`, '--d': `${(i % 4) * 40}ms` }}><Suit s={i % 4} size={14 + (i % 3) * 6} /></i>; })}</div>;
 
-// Карта игрока: лицо, имя и масть
-export const suitOf = (me) => +(me.prefs.suit || 's0').slice(1) || 0;
-export const PCard = ({ ava, name, suit, children, onFace }) => { const c = <span class={`corner s${suit}`}><b>{(name.trim()[0] || 'A').toUpperCase()}</b><Suit s={suit} size={22} /></span>; return <div class="pcard">{c}<Hero ava={ava} onTap={onFace} label="Сменить лицо" mood={3} class="pic" />{children}{c}</div>; };
-export const SuitPick = ({ value, onChange }) => <div class="seg suits" style={{ '--n': 4, '--at': value }} role="radiogroup" aria-label="Масть"><i class="thumb" />{SUITS.map((I, i) => <button type="button" role="radio" aria-checked={i === value} aria-label={['Пики', 'Черви', 'Бубны', 'Трефы'][i]} onClick={() => onChange(i)}><I size={22} /></button>)}</div>;
+// Карта игрока: лицо и имя
+export const PCard = ({ ava, name, children, onFace }) => { const c = <span class="corner s0"><b>{(name.trim()[0] || 'A').toUpperCase()}</b><Suit s={0} size={22} /></span>; return <div class="pcard">{c}<button type="button" class="pic" aria-label="Сменить лицо" onClick={onFace}><Hero ava={ava} key={ava} /></button>{children}{c}</div>; };
 
 // ---------- вид стола ----------
 export const TABLES = [['graph', 'Графит'], ['oval', 'Овал'], ['glow', 'Свет'], ['light', 'Светлый']];

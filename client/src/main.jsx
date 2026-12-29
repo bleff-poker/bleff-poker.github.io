@@ -1,5 +1,5 @@
 import { render } from 'preact';
-import { auto } from '../vendor/liquid-glass/liquid-glass.mjs';
+import { auto, glass as lib } from '../vendor/liquid-glass/liquid-glass.mjs';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { SpadeLine, Trophy, Users, User, Storefront, Monitor, Smartphone, Rotate, ChevronLeft, PlusS, Pencil, Signal, Wifi, Battery, Check, Warn, Dots, SquarePlus, Hash, BookOpen, UserPlus, Art } from './icons.jsx';
 import { useS, S, set, start, Shown, warm } from './store.js';
@@ -29,7 +29,15 @@ function Head({ s }) {
 }
 // В Chrome панель целиком из репозитория: стекло и капля-линза, её можно взять и тащить
 const bits = (id, me) => (id === 'friends' ? me.unread + me.requests : id === 'me' ? me.ach.filter((a) => a.n >= a.need && !a.got).length : id === 'shop' ? claims(me) : 0);
-const GlassNav = ({ s }) => <nav class="tabs lens" data-glass="tabs" aria-label="Разделы">{TABS.map(([id, t, I]) => { const on = s.tab === id, n = bits(id, s.me); return <button type="button" key={id} data-t={id} aria-current={on ? 'page' : undefined} onClick={() => go(id)}><I size={25} on={on} /><span>{t}</span>{n > 0 && <i class="badge">{n}</i>}</button>; })}</nav>;
+// Панель стоит на месте: библиотека раздувает её при касании, и на глаз это выглядит как дрожь. Капля при этом остаётся живой.
+// Контурный и залитый значок лежат рядом, выбранный показывает css, поэтому вкладка загорается в момент нажатия
+const Two = ({ I, s }) => <span class="two"><I size={s} /><I size={s} on /></span>;
+const STILL = { to() {}, destroy() {} };
+function GlassNav({ s }) {
+  const el = useRef();
+  useLayoutEffect(() => { const t = lib.get(el.current) || lib(el.current); if (t?.give) { t.give.destroy(); t.give = STILL; } }, []);
+  return <nav class="tabs lens" ref={el} data-glass="tabs" aria-label="Разделы">{TABS.map(([id, t, I]) => { const on = s.tab === id, n = bits(id, s.me); return <button type="button" key={id} data-t={id} aria-current={on ? 'page' : undefined} onClick={() => go(id)}><Two I={I} s={25} /><span>{t}</span>{n > 0 && <i class="badge">{n}</i>}</button>; })}</nav>;
+}
 // В Safari и на компьютере своя панель. На телефоне «Играть» в середине, на компьютере первой строкой. Капля: идёт за пальцем без перерисовки,
 // значок загорается сразу. Стекло лежит отдельным слоем под подписями и не искажает их
 function Nav({ s }) {
@@ -39,7 +47,7 @@ function Nav({ s }) {
   const mark = (i) => nav.current.querySelectorAll('button').forEach((b, k) => { if (k === i) b.dataset.hot = ''; else delete b.dataset.hot; });
   const move = (e) => { const d = drag.current; if (!d) return; if (!d.on) { if (Math.abs(idx(e) - d.x) < 0.14) return; d.on = true; nav.current.dataset.drag = ''; try { nav.current.setPointerCapture(e.pointerId); } catch { /* указатель уже отпущен */ } } const x = Math.max(0, Math.min(4, idx(e))); d.to = Math.round(x); th.current.style.transform = `translate3d(${x * 100}%, 0, 0) scale(1.07, 1.05)`; mark(d.to); };
   const end = (e) => { const d = drag.current; drag.current = null; if (!d?.on) return; delete nav.current.dataset.drag; th.current.style.transform = ''; mark(-1); if (e.type === 'pointerup') { skip.current = true; setTimeout(() => { skip.current = false; }, 60); go(list[d.to][0]); } };
-  return <nav class="tabs" ref={nav} style={{ '--at': at }} aria-label="Разделы" onPointerDown={(e) => { if (port && !e.button) drag.current = { x: idx(e), on: false, to: at }; }} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>{s.layout !== 'desk' && <i class="gl" key={LIVE && !turned() ? 'live' : 'flat'} {...(LIVE && !turned() ? { 'data-glass': 'panel' } : { 'data-flat': 'tabs' })} />}<i class="thumb" ref={th} />{list.map(([id, t, I]) => { const on = s.tab === id, n = bits(id, me); return <button type="button" key={id} data-t={id} aria-current={on ? 'page' : undefined} onClick={() => { if (!skip.current) go(id); }}><I size={24} on={on} /><span>{t}</span>{n > 0 && <i class="badge">{n}</i>}</button>; })}</nav>;
+  return <nav class="tabs" ref={nav} style={{ '--at': at }} aria-label="Разделы" onPointerDown={(e) => { if (port && !e.button) drag.current = { x: idx(e), on: false, to: at }; }} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>{s.layout !== 'desk' && <i class="gl" key={LIVE && !turned() ? 'live' : 'flat'} {...(LIVE && !turned() ? { 'data-glass': 'panel' } : { 'data-flat': 'tabs' })} />}<i class="thumb" ref={th} />{list.map(([id, t, I]) => { const on = s.tab === id, n = bits(id, me); return <button type="button" key={id} data-t={id} aria-current={on ? 'page' : undefined} onClick={() => { if (!skip.current) go(id); }}><Two I={I} s={24} /><span>{t}</span>{n > 0 && <i class="badge">{n}</i>}</button>; })}</nav>;
 }
 // Раздел собирается один раз и дальше только прячется: возврат мгновенный, прокрутка на месте
 function Keep({ on, C, under }) {
@@ -90,8 +98,9 @@ function App() {
   if (big) {
     if (s.view === 'auto') layout = 'desk';
     else {
-      framed = true; layout = s.view; const H = h - BAR - 28, port = layout === 'port', fw = port ? 390 : 844, fh = port ? Math.max(720, Math.min(844, H)) : 390, k = Math.min(1.25, port ? H / fh : (w - 40) / fw, port ? 1 : H / fh);
-      box = { width: fw, height: fh, position: 'absolute', left: '50%', top: BAR + (h - BAR) / 2, transform: `translate(-50%, -50%) scale(${k})` };
+      framed = true; layout = s.view; const H = h - BAR - 28, port = layout === 'port', fw = port ? 390 : 844, fh = port ? Math.max(720, Math.min(844, Math.floor(H))) : 390, k = Math.min(1.25, port ? H / fh : (w - 40) / fw, port ? 1 : H / fh);
+      // Целые пиксели: иначе рамка стоит на половинке и стекло в ней подрагивает
+      box = { width: fw, height: fh, position: 'absolute', left: Math.round((w - fw * k) / 2), top: Math.round(BAR + (h - BAR - fh * k) / 2), transform: k === 1 ? undefined : `scale(${k})`, transformOrigin: '0 0' };
     }
   } else {
     const tall = h >= w; layout = tall !== s.rot ? 'port' : 'land';

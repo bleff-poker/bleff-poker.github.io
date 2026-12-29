@@ -82,6 +82,7 @@ const ACH = {
 };
 const SHOP = {
   'back:plain': { name: 'Гладкая', price: 0 }, 'back:lines': { name: 'Линейка', price: 3000 }, 'back:dots': { name: 'Точки', price: 6000 }, 'back:grid': { name: 'Клетка', price: 12000 }, 'back:diag': { name: 'Диагональ', price: 25000 }, 'back:rings': { name: 'Круги', price: 60000 }, 'back:gold': { name: 'Золотая', price: 0, plus: true }, 'back:bleff': { name: 'BLEFF', price: 0, plus: true },
+  'toss:classic': { name: 'Классика', price: 0 }, 'toss:fan': { name: 'Веер', price: 3000 }, 'toss:whirl': { name: 'Вихрь', price: 6000 }, 'toss:plane': { name: 'Самолётик', price: 12000 }, 'toss:magic': { name: 'Фокус', price: 20000 }, 'toss:shards': { name: 'Осколки', price: 35000 }, 'toss:fire': { name: 'Огонь', price: 50000 },
   'face:classic': { name: 'Обычные', price: 0 }, 'face:bold': { name: 'Крупные', price: 8000 }, 'face:ink': { name: 'Чернильные', price: 20000 },
 };
 const day = (t = Date.now()) => Math.floor((t + 5 * 3600e3) / 86400e3);
@@ -93,11 +94,12 @@ const xpAt = (l) => 50 * l * (l - 1);
 
 // ---------- пользователи ----------
 const cache = new Map(), rt = new Map();
-const blank = () => ({ xp: 0, ava: randomInt(12), streak: 0, daily: 0, refill: 0, stats: { hands: 0, wins: 0, bluff: 0, shows: 0, showWins: 0, bigpot: 0, tours: 0, tourWins: 0, net: 0, best: null, rules: [] }, items: ['back:plain', 'face:classic'], back: 'plain', face: 'classic', prefs: {}, q: null, ach: {}, gift: { d: 0, s: 0 }, week: { k: 0, n: 0 }, fresh: true });
+const blank = () => ({ xp: 0, ava: randomInt(12), streak: 0, daily: 0, refill: 0, stats: { hands: 0, wins: 0, bluff: 0, shows: 0, showWins: 0, bigpot: 0, tours: 0, tourWins: 0, net: 0, best: null, rules: [] }, items: ['back:plain', 'face:classic', 'toss:classic'], back: 'plain', face: 'classic', toss: 'classic', prefs: {}, q: null, ach: {}, gift: { d: 0, s: 0 }, week: { k: 0, n: 0 }, fresh: true });
 function getUser(id) {
   if (cache.has(id)) return cache.get(id);
   const r = Q.user.get(id); if (!r) return null;
   const u = { ...r, data: { ...blank(), ...JSON.parse(r.data) } };
+  if (!u.data.items.includes('toss:classic')) u.data.items.push('toss:classic'); // сброс появился позже остальных товаров
   cache.set(id, u); return u;
 }
 const save = (u) => Q.save.run(u.name, u.key, u.pass, u.chips, u.escrow, u.entry, JSON.stringify(u.data), Date.now(), u.id);
@@ -142,7 +144,7 @@ function meView(u) {
   if (u.chips + u.escrow >= 100000) ach(u, 'rich', u.chips + u.escrow);
   const r = R(u.id);
   return {
-    id: u.id, name: u.name, chips: u.chips, onTable: u.escrow, hasPass: !!u.pass, links: Q.links.all(u.id).map((x) => x.provider), fresh: D.fresh, ava: D.ava, back: D.back, face: D.face, items: D.items, prefs: D.prefs, stats: { ...D.stats, rules: D.stats.rules.length, sec: Math.round((D.stats.ms || 0) / 1000), avgPot: D.stats.potN ? Math.round(D.stats.potSum / D.stats.potN) : 0, run: D.stats.run || 0, runMax: D.stats.runMax || 0 },
+    id: u.id, name: u.name, chips: u.chips, onTable: u.escrow, hasPass: !!u.pass, links: Q.links.all(u.id).map((x) => x.provider), fresh: D.fresh, ava: D.ava, back: D.back, face: D.face, toss: D.toss, items: D.items, prefs: D.prefs, stats: { ...D.stats, rules: D.stats.rules.length, sec: Math.round((D.stats.ms || 0) / 1000), avgPot: D.stats.potN ? Math.round(D.stats.potSum / D.stats.potN) : 0, run: D.stats.run || 0, runMax: D.stats.runMax || 0 },
     level: l, xp: D.xp - xpAt(l), xpNeed: xpAt(l + 1) - xpAt(l), lvlPrize: (l + 1) * 500,
     daily: { ready: D.daily < d, streak: D.daily >= d - 1 ? D.streak : 0, list: DAILY.map((x) => x * (isPlus(u) ? 2 : 1)) }, refill: { ok: u.chips + u.escrow + u.entry < 1000, inMs: Math.max(0, D.refill - Date.now()) },
     quests: quests(u).map((q) => ({ ...q, text: QUESTS[q.id].text, need: QUESTS[q.id].need, prize: QUESTS[q.id].prize })),
@@ -227,7 +229,7 @@ function sitDown(u, t) {
   if (t.free() < 0) { const b = t.seats.find((s) => s?.bot && !(t.live() && s.inHand)) || t.seats.find((s) => s?.bot); if (!b) fail('За столом нет мест'); t.leave(b.id); if (t.closed) fail('Стол закрылся'); }
   if (r.table) leaveCash(u);
   u.chips -= t.buy; u.escrow = t.buy; save(u);
-  t.sit({ id: u.id, name: u.name, ava: u.data.ava, back: u.data.back, stack: t.buy });
+  t.sit({ id: u.id, name: u.name, ava: u.data.ava, back: u.data.back, toss: u.data.toss, stack: t.buy });
   r.table = t; fillBots(t); t.changed(); t.kick();
 }
 function leaveCash(u, note) {
@@ -284,7 +286,7 @@ function register(u, t) {
   if (r.tour) fail(r.tour.status === 'run' ? 'Вы уже играете турнир' : 'Вы уже записаны на турнир');
   if (t.status !== 'open') fail('Турнир уже начался');
   if (u.chips < t.buy) fail(`Для взноса нужно ${t.buy} фишек`);
-  if (!t.add({ id: u.id, name: u.name, ava: u.data.ava, back: u.data.back })) fail('Мест не осталось');
+  if (!t.add({ id: u.id, name: u.name, ava: u.data.ava, back: u.data.back, toss: u.data.toss })) fail('Мест не осталось');
   u.chips -= t.buy; u.entry = t.buy; r.tour = t; save(u);
   if (t.kind === 'quick' && !t.startAt) t.startAt = Date.now() + 12000 / Number(process.env.SPEED || 1);
   if (t.kind === 'quick' && t.players.size === t.size) t.startAt = Date.now();
@@ -372,7 +374,7 @@ const API = {
   refill: (u) => { if (u.chips + u.escrow + u.entry >= 1000) fail('Подъёмные доступны, когда осталось меньше 1000 фишек'); if (u.data.refill > Date.now()) fail('Подъёмные ещё не готовы'); u.data.refill = Date.now() + 3600e3; u.chips += 2000; move(u, 'Помощь новичку', 2000); save(u); pushMe(u); return { got: 2000 }; },
   quest: (u, { id }) => { const q = quests(u).find((x) => x.id === id); if (!q || q.got || q.n < QUESTS[id].need) fail('Задание ещё не выполнено'); q.got = true; u.chips += QUESTS[id].prize; move(u, 'Задание', QUESTS[id].prize); save(u); pushMe(u); return { got: QUESTS[id].prize }; },
   achieve: (u, { id }) => { const a = Object.hasOwn(ACH, id) && u.data.ach[id]; if (!a || a.got || a.n < ACH[id].need) fail('Награда ещё не открыта'); a.got = true; u.chips += ACH[id].prize; move(u, `Награда «${ACH[id].name}»`, ACH[id].prize); save(u); pushMe(u); return { got: ACH[id].prize }; },
-  buy: (u, { id }) => { const it = Object.hasOwn(SHOP, id) && SHOP[id]; if (!it) fail('Нет такого товара'); if (it.plus) { if (!isPlus(u)) fail('Эта рубашка входит в BLEFF Plus'); } else if (!u.data.items.includes(id)) { if (u.chips < it.price) fail('Не хватает фишек'); u.chips -= it.price; u.data.items.push(id); if (it.price) move(u, id.startsWith('back') ? `Рубашка «${it.name}»` : `Вид карт «${it.name}»`, -it.price); } const [k, v] = id.split(':'); u.data[k] = v; save(u); const t = R(u.id).table; if (t && k === 'back') { t.seats[t.seatOf(u.id)].back = v; t.changed(); } pushMe(u); },
+  buy: (u, { id }) => { const it = Object.hasOwn(SHOP, id) && SHOP[id]; if (!it) fail('Нет такого товара'); if (it.plus) { if (!isPlus(u)) fail('Эта рубашка входит в BLEFF Plus'); } else if (!u.data.items.includes(id)) { if (u.chips < it.price) fail('Не хватает фишек'); u.chips -= it.price; u.data.items.push(id); if (it.price) move(u, `${{ back: 'Рубашка', face: 'Вид карт', toss: 'Сброс карт' }[id.split(':')[0]]} «${it.name}»`, -it.price); } const [k, v] = id.split(':'); u.data[k] = v; save(u); const t = R(u.id).table; if (t && k !== 'face') { t.seats[t.seatOf(u.id)][k] = v; t.changed(); } pushMe(u); },
   trial: (u) => { if (u.data.plus) fail('Пробный период уже был'); if (u.data.fresh) fail('Сначала выберите имя'); u.data.plus = { till: Date.now() + PLUS.trial * 86400e3 }; save(u); pushMe(u); return { till: u.data.plus.till }; },
   wallet: walletList,
   history: (u) => Q.hists.all(u.id).map((h) => ({ ...h, cards: JSON.parse(h.cards) })),

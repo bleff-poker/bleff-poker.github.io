@@ -389,7 +389,7 @@ export class Table {
       swap: this.phase === 'swap' && me >= 0 && this.swapWait.has(me), pick: R.pass ? 'give' : R.extra ? 'drop' : '',
       hint, result: show ? this.result : null, log: this.log.slice(-40),
       seats: this.seats.map((s, i) => s && {
-        i, id: s.bot ? null : s.id, bot: s.bot ? s.bot.id : null, name: s.name, ava: s.ava || 0, back: s.back || 'plain', stack: s.stack, bet: s.bet, inHand: s.inHand, folded: s.folded, allin: s.allin,
+        i, id: s.bot ? null : s.id, bot: s.bot ? s.bot.id : null, name: s.name, ava: s.ava || 0, back: s.back || 'plain', toss: (s.bot ? s.bot.toss : s.toss) || 'classic', stack: s.stack, bet: s.bet, inHand: s.inHand, folded: s.folded, allin: s.allin,
         away: !!s.away, offline: !!s.offline, last: s.last, win: s.win || 0, combo: show ? s.combo : '', best: show ? s.best : null, cards: cardsOf(s, i),
       }),
       tour: this.tour ? this.tour.brief(id) : null,
