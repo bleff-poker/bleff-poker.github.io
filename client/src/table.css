@@ -144,9 +144,9 @@
 @container (max-height: 720px) and (max-width: 500px) {
   .mid { gap: 7px; padding-block: 0; }
   .pot strong { font-size: 25px; }
-  .boards .card, .boards .slot { --w: 48px; }
-  .boards.n2 .card, .boards.n2 .slot { --w: 37px; }
-  .boards.m6 .card, .boards.m6 .slot { --w: 46px; }
+  .boards .card, .boards .slot { --w: min(calc((100cqw - 56px) / 5), 10.4cqh, 70px); }
+  .boards.n2 .card, .boards.n2 .slot { --w: min(calc((100cqw - 56px) / 5), 7cqh); }
+  .boards.m6 .card, .boards.m6 .slot { --w: min(calc((100cqw - 57px) / 6), 9cqh); }
   .rule-big h2 { margin-top: 6px; font-size: 19px; }
   .rule-big p { font-size: 13.5px; }
   .raising { gap: 6px; }
@@ -490,7 +490,7 @@
 .mid:has(.rule-now) .sumrow { display: flex; align-items: baseline; gap: 9px; } .mid:has(.rule-now) .sumrow small { font-size: 16px; } .mid:has(.rule-now) .sumrow strong { font-size: 32px !important; } .tbl[data-m=silly] .mid:has(.rule-now) .pot:not(.res) { min-height: 38px !important; }
 @container (max-height: 720px) and (max-width: 500px) { .mid:has(.rule-now) { gap: 6px; padding-top: 2px !important; } .mid:has(.rule-now) .sumrow strong { font-size: 25px !important; } .tbl[data-m=silly] .mid:has(.rule-now) .pot:not(.res) { min-height: 28px !important; } .tbl .boards.n2 .card, .tbl .boards.n2 .slot { --w: 33px; } .mid:has(.rule-now) .bw { gap: 5px; min-height: 0 !important; } }
 [data-l=port] .tbl.show .rule-now small, [data-l=desk] .tbl.show .mid:not(:has(.n2)) .rule-now small { display: none; } [data-l=port] .tbl.show .rule-now, [data-l=desk] .tbl.show .mid:not(:has(.n2)) .rule-now { width: auto; min-height: 44px; padding-block: 5px; } :is([data-l=port], [data-l=desk]) .tbl.show .rule-now > .obj { width: 34px; height: 34px; }
-@container (max-height: 650px) and (max-width: 500px) { .tbl .boards.n2 .card, .tbl .boards.n2 .slot { --w: 29px; } .mid:has(.rule-now) { gap: 4px; } }
+@container (max-height: 650px) and (max-width: 500px) { .tbl .boards.n2 .card, .tbl .boards.n2 .slot { --w: 38px; } .mid:has(.rule-now) { gap: 4px; } }
 @container (max-height: 720px) and (max-width: 500px) { .mid:has(.n2) .hint { font-size: 12.5px; line-height: 1.1; min-height: 0; } .mid:has(.rule-now):has(.n2) { gap: 3px; padding-top: 0 !important; } .tbl .boards.n2 { gap: 4px; } }
 @container (min-width: 859px) and (max-height: 760px) { [data-l=desk] .mid:has(.rule-now) { gap: 6px; padding: 14px 16px 6px; } [data-l=desk] .mid:has(.rule-now) .bw { gap: 5px; min-height: 0 !important; } [data-l=desk] .rule-now { min-height: 52px; padding-block: 5px; } [data-l=desk] .tbl .mid:has(.rule-now) .boards.m6 :is(.card, .slot) { --w: 58px; } }
 [data-l=desk] .tbl .mid:has(.n2) { gap: 30px; }

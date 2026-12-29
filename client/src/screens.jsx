@@ -172,8 +172,8 @@ function Dm() {
 
 // Показ сброса: та же анимация, что за столом. В витрине это застывший кадр, в окне товара она идёт по кругу
 const FREEZE = { classic: 0.5, fan: 0.5, whirl: 0.42, plane: 0.44, magic: 0.62, shards: 0.42, fire: 0.5 };
-export function TossDemo({ id, live, play }) {
-  const el = useRef(), been = useRef(false), w = live ? 74 : 36, h = Math.round(w * 1.4), W = live ? 300 : 92, H = live ? 250 : 92;
+export function TossDemo({ id, live }) {
+  const el = useRef(), w = live ? 74 : 36, h = Math.round(w * 1.4), W = live ? 300 : 92, H = live ? 250 : 92;
   useEffect(() => {
     let off = false, all = [], t; const box = el.current, layer = box.lastChild, cards = [...box.querySelectorAll('.flip')];
     const at = (k) => (live ? [W / 2 + (k ? 1 : -1) * (w / 2 + 4), H - h / 2 - 14] : [W / 2 + (k ? 1 : -1) * (w / 2 + 2), H - h / 2 - 5]), to = live ? [W / 2, id === 'plane' ? 104 : 40] : [W / 2, 22];
@@ -182,10 +182,15 @@ export function TossDemo({ id, live, play }) {
       layer.replaceChildren(); all = cards.flatMap((f, k) => foldFx(layer, f, { p: at(k), to, k, style: id, w, h, W, end: 0.6, stay: stop, open: true })); cards.forEach((c) => { c.style.visibility = 'hidden'; });
       if (stop) { const t0 = end() * FREEZE[id]; all.forEach((a) => { a.pause(); a.currentTime = t0; }); }
     };
-    const loop = () => { if (off) return; if (document.hidden) { t = setTimeout(loop, 600); return; } go(); t = setTimeout(() => { cards.forEach((c, k) => { c.style.visibility = ''; c.animate([{ transform: 'translateY(26px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, delay: k * 70, easing: 'cubic-bezier(.2,.75,.25,1)', fill: 'backwards' }); }); t = setTimeout(loop, 1000); }, end() + 180); };
-    if (calm.matches) return go(true); if (live) t = setTimeout(loop, 450); else if (play && been.current) { go(); t = setTimeout(() => go(true), end() + 60); } else go(true);
-    been.current = true; return () => { off = true; clearTimeout(t); };
-  }, [id, live, play]);
+    const whole = () => { layer.replaceChildren(); cards.forEach((c, k) => { c.style.visibility = ''; c.animate([{ transform: 'translateY(16px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, delay: k * 70, easing: 'cubic-bezier(.2,.75,.25,1)', fill: 'backwards' }); }); };
+    // Целые карты, бросок, пауза и заново: по кругу видно, что именно покупаешь
+    const loop = () => { if (off) return; if (document.hidden) { t = setTimeout(loop, 600); return; } go(); t = setTimeout(() => { whole(); t = setTimeout(loop, live ? 1000 : 1500); }, end() + 180); };
+    if (calm.matches) { go(true); return () => { off = true; }; }
+    if (live) { t = setTimeout(loop, 450); return () => { off = true; clearTimeout(t); }; }
+    // В списке крутятся только видимые плитки и со сдвигом, чтобы не стартовать разом
+    const io = new IntersectionObserver(([e]) => { clearTimeout(t); if (e.isIntersecting) t = setTimeout(loop, 250 + Object.keys(FREEZE).indexOf(id) * 230); else whole(); }, { threshold: 0.6 });
+    io.observe(box); return () => { off = true; io.disconnect(); clearTimeout(t); };
+  }, [id, live]);
   return <span class={`tossd ${live ? 'live' : ''}`} ref={el} style={{ '--w': `${w}px`, width: `${W}px`, height: `${H}px` }} aria-hidden="true"><span class="two-c">{[48, 45].map((c) => <span class="flip up" key={c}><span class="in"><span class="bk"><Card c={-1} back={S.me.back} /></span><span class="fc"><Card c={c} /></span></span></span>)}</span><span class="fxl" /></span>;
 }
 
@@ -255,7 +260,7 @@ function AchCard({ id }) {
   return <Sheet title={a.name} cta={a.got ? null : <button type="button" class="btn pri big" disabled={!ok} onClick={() => run('achieve', { id }, (r) => { won(r); close(); })}>{ok ? 'Забрать' : 'Приз'} {fmt(a.prize)}</button>}><div class="center achc"><Medal id={id} s={120} /><p>{a.text}</p>{a.got ? <Done /> : a.need > 1 && <><Bar v={a.n} n={a.need} /><small class="mut">{fmt(a.n)} из {fmt(a.need)}</small></>}</div></Sheet>;
 }
 const FC = { classic: 48, line: 45, bold: 41, press: 44, pop: 46, ink: 40, pixel: 49, giant: 45, deco: 48 };
-const good = (id, big) => { const [k, v] = id.split(':'); return k === 'toss' ? <TossDemo id={v} live={big} play={S.me.toss === v} /> : k === 'back' ? <Card c={-1} back={v} k={big ? 'xl' : 'md'} /> : big ? <span class="trio">{[48, 45, 34].map((c) => <Card key={c} c={c} face={v} k="xl" />)}</span> : <Card c={FC[v] ?? 41} face={v} k="md" />; };
+const good = (id, big) => { const [k, v] = id.split(':'); return k === 'toss' ? <TossDemo id={v} live={big} /> : k === 'back' ? <Card c={-1} back={v} k={big ? 'xl' : 'md'} /> : big ? <span class="trio">{[48, 45, 34].map((c) => <Card key={c} c={c} face={v} k="xl" />)}</span> : <Card c={FC[v] ?? 41} face={v} k="md" />; };
 function Item({ id }) { const s = useS(), it = s.info.shop[id], no = s.me.chips < it.price; return <Sheet title={it.name} cta={<button type="button" class="btn pri big" disabled={no} onClick={() => run('buy', { id }, () => { close(); party(); })}>{no ? `Нужно ${fmt(it.price)} фишек` : `Купить за ${fmt(it.price)}`}</button>}><div class={`center show ${id.startsWith('toss') ? 'wide' : ''}`}>{good(id, true)}</div></Sheet>; }
 // В турнире вместо карт кубок за призовое место, без приза билет
 const cupOf = (x) => { const m = x.delta > 0 && /^([1-3]) место/.exec(x.note); return m && `cup-${m[1]}`; };

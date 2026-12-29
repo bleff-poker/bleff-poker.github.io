@@ -2,9 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Spade, Heart, Diamond, Club, X, ChevronRight, Check, Sparkle, Sort, Layers, Eye, EyeOff, Seven, Rows, Cut, Crown, SquarePlus, Lock, Repeat, Bomb, Fog, Art, ArrowRight, Rotate, Flash, Moon, Sound, SunMoon, Minus } from './icons.jsx';
 import { S, set, fmt } from './store.js';
 
-// Живое стекло преломляет фон само только в Chrome и его родне. В Safari та же библиотека каждый раз заново
-// фотографирует страницу, и переход замирает на полсекунды. Поэтому там матовое стекло средствами самого браузера
-export const LIVE = /Chrom(e|ium)\//.test(navigator.userAgent) && CSS.supports('backdrop-filter', 'url(#a)');
+// Стекло из библиотеки включено везде. Chrome гнёт живой фон. Safari и все браузеры iPhone так не умеют: там та же
+// библиотека рисует матовое стекло с бликом и каплей. Фон по имени (data-glass-source) не называем: копия страницы тормозит
+export const LIVE = true;
+if (!/Chrom(e|ium)\//.test(navigator.userAgent)) document.documentElement.dataset.wk = '';
 export const turned = () => S.rot && !S.big;
 export const glass = (k) => (LIVE && !turned() ? { 'data-glass': k } : { 'data-flat': k });
 
