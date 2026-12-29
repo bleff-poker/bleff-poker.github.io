@@ -91,3 +91,7 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+
+Card faces use small subsets of these fonts, also under the SIL Open Font License 1.1 (https://openfontlicense.org):
+card-press: Abril Fatface; card-deco: Limelight; card-pixel: Silkscreen; card-block: Dela Gothic One.
