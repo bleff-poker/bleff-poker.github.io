@@ -42,8 +42,8 @@ export function tossMine(v, from, still) {
 export function chips(el, a, b, n = 3, delay = 0, spread = 10) {
   const layer = el.querySelector('.fx'); if (!a || !b || !layer) return;
   for (let k = 0; k < n; k++) {
-    const c = document.createElement('i'), dx = ((k * 37) % 21 - 10) / 10 * spread, dy = ((k * 53) % 17 - 8) / 8 * spread * 0.6; c.className = 'flychip'; layer.append(c);
-    const t = (x, y, z, r) => `translate(${x - 12}px, ${y - 12}px) rotate(${r}deg) scale(${z})`, lift = Math.min(46, Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.18);
+    const c = document.createElement('i'), dx = ((k * 37) % 21 - 10) / 10 * spread, dy = ((k * 53) % 17 - 8) / 8 * spread * 0.6; c.className = 'flychip'; c.innerHTML = '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="currentColor"/><circle cx="20" cy="20" r="12.5" fill="none" stroke="#fff" stroke-width="2.8"/></svg>'; layer.append(c);
+    const t = (x, y, z, r) => `translate(${x - 8}px, ${y - 8}px) rotate(${r}deg) scale(${z})`, lift = Math.min(46, Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.18);
     c.animate([{ transform: t(a[0] + dx, a[1] + dy, 0.8, 0), opacity: 0 }, { opacity: 1, offset: 0.1 }, { transform: t((a[0] + b[0]) / 2 + dx, (a[1] + b[1]) / 2 - lift, 1.05, 130), offset: 0.5 }, { opacity: 1, offset: 0.88 }, { transform: t(b[0] + dx * 0.5, b[1] + dy * 0.5, 0.85, 240), opacity: 0 }], { duration: 520, delay: delay + k * 42, easing: DROP, fill: 'both' }).onfinish = () => c.remove();
   }
 }
@@ -66,7 +66,7 @@ export function play(el, p, v) {
     if (bets[i] > p.bets[i] && !over) { const b = seatOf(el, v, i)?.querySelector('.bet'); chips(el, face(el, v, i), spot(b, el), bets[i] > p.bets[i] + v.bb * 4 ? 4 : 2, 0, 5); }
   });
   if (p.bets.some(Boolean) && (!bets.some(Boolean) || over)) { p.bets.forEach((b, i) => b && chips(el, face(el, v, i), spot('.pot', el), 4)); pop(el.querySelector('.pot'), 1.1, 420); }
-  if (over) v.result?.winners.forEach((w) => { chips(el, spot('.pot', el), face(el, v, w.i), 12, 900, 22); pop(seatOf(el, v, w.i)?.querySelector('.ava'), 1.16, 1350); });
+  if (over) v.result?.winners.forEach((w) => { chips(el, spot('.pot', el), face(el, v, w.i), 9, 900, 18); pop(seatOf(el, v, w.i)?.querySelector('.ava'), 1.16, 1350); });
   if (/^(pass|carousel)$/.test(v.rule?.id) && v.seats[v.you] && p.key !== v.seats[v.you].cards.join() && v.phase !== 'show') shift(el, v, v.rule.id === 'pass');
 }
 export const snap = (v) => ({ id: v.id, hand: v.hand, phase: v.phase, key: v.seats[v.you]?.cards.join(), bets: v.seats.map((s) => s?.bet || 0), folded: v.seats.map((s) => !!s?.folded) });

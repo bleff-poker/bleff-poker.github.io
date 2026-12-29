@@ -1,13 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Door, Chat, Help, UserPlus, Check, Smile, Minus, Plus, ArrowUp, Timer as Clock } from './icons.jsx';
+import { Door, Chat, Help, UserPlus, Check, Smile, Minus, Plus, ArrowUp, Tune, Timer as Clock } from './icons.jsx';
 import { useS, S, set, run, fmt, toast } from './store.js';
-import { Ava, Coin, Count, Flip, Num, tableOf, REACT, RuleTile, Say, Slide, Suit, open, turned as isTurned } from './ui.jsx';
+import { Ava, Count, Flip, Num, tableOf, REACT, MOOD, warmFaces, RuleTile, Say, Slide, Suit, open, turned as isTurned } from './ui.jsx';
 import { calm, dealTime, fit, play, snap, tossMine } from './fx.js';
 
 const LAST = { sb: 'SB', bb: 'BB', fold: 'Fold', check: 'Check', call: 'Call', bet: 'Bet', raise: 'Raise', allin: 'All-in', swap1: 'сменил 1', swap2: 'сменил 2', keep: 'оставил', pick: 'выбрал' };
-const Bet = ({ n, ...p }) => <span class="bet" {...p}><i class="cb" />{fmt(n)}</span>;
-// Стопка растёт вместе с банком
-const heap = (v) => { const k = v.pot / v.bb; return k < 5 ? 1 : k < 16 ? 2 : k < 50 ? 3 : 4; };
+const Bet = ({ n, ...p }) => <span class="bet" {...p}>{fmt(n)}</span>;
+// Лицо отвечает на игру: смайлик важнее, потом исход раздачи, потом последняя ставка
+const moodOf = (s, v, b) => { if (b && MOOD[b.text] !== undefined) return MOOD[b.text]; if (s.win) return 1; if (!s.inHand) return s.stack ? 0 : 2; if (s.folded) return 0; if (v.phase === 'show') return v.result?.kind === 'show' && v.result.winners.length ? 2 : 0; return s.allin || s.last === 'raise' || s.last === 'bet' || s.last === 'allin' ? 3 : 0; };
 const TONE = { fold: 'mutd', raise: 'hot', bet: 'hot', allin: 'hot' };
 
 // у соседей хватает названия комбинации: «Две пары: тузы и шестёрки» → «Две пары»
@@ -19,8 +19,8 @@ function Seat({ s, v, big, k }) {
   const show = v.phase === 'show', idle = s.offline ? 'нет связи' : s.away ? 'отошёл' : !s.inHand ? (s.stack ? 'ждёт' : 'без фишек') : '';
   const tag = s.combo && !s.folded ? [short(s.combo), 'combo'] : idle ? [idle, 'mutd'] : s.allin ? ['All-in', 'hot'] : s.last ? [LAST[s.last], TONE[s.last] || ''] : null;
   return <button type="button" data-i={s.i} class={`seat ${turn ? 'turn' : ''} ${s.folded || !s.inHand ? 'out' : ''} ${s.win ? 'won' : ''} ${s.folded && s.cards.every((c) => c < 0) ? 'gone' : ''} h${v.hole}`} style={{ '--k': Math.abs(k) }} onClick={() => open('player', { id: s.id, bot: s.bot })} aria-label={`${s.name}, ${fmt(s.stack)} фишек${tag ? ', ' + tag[0] : ''}`}>
-    <span class="head"><Ava key={key} ava={s.ava} bot={s.bot} s={big} timer={st || undefined} />{v.button === s.i && <i class="d" title="Дилер">D</i>}{b && <span class={`bub ${REACT[b.text] ? 'emo' : ''}`} key={b.ts}><Say t={b.text} /></span>}</span>
-    <span class="minis">{s.cards.map((c, i) => <Flip key={`${v.hand}-${i}`} c={c} d={i * 110} k="xs" back={s.back} i={i} wild={v.rule?.wild} dim={!s.win && s.best && c >= 0 && !s.best.includes(c) && !v.result?.winners.length} />)}</span>
+    <span class="head"><Ava key={key} ava={s.ava} bot={s.bot} s={big} timer={st || undefined} mood={moodOf(s, v, b)} />{v.button === s.i && <i class="d" title="Дилер">D</i>}{b && <span class={`bub ${REACT[b.text] ? 'emo' : ''}`} key={b.ts}><Say t={b.text} /></span>}</span>
+    <span class="minis">{s.cards.map((c, i) => <Flip key={`${v.hand}-${i}`} c={c} d={i * 110} k="xs" back={s.back} i={i} wild={v.rule?.wild} hit={s.win > 0 && (!s.best || s.best.includes(c))} dim={s.best && c >= 0 && !s.best.includes(c) && (s.win > 0 || !v.result?.winners.length)} />)}</span>
     <span class="who"><b>{s.name}</b><span class="stk">{s.win ? <Num v={s.win} sign /> : <Count v={s.stack} />}</span></span>
     <span class="under">{s.bet > 0 && !show ? <Bet n={s.bet} /> : tag && <span class={`tag ${tag[1]}`}>{tag[0]}</span>}</span>
   </button>;
@@ -35,11 +35,10 @@ function Board({ v }) {
 function Pot({ v }) {
   if (v.phase === 'show' && v.result?.winners.length) {
     const w = v.result.winners, me = w.find((x) => x.i === v.you), foldWin = v.result.kind === 'fold';
-    return <div class="pot res" key="res" aria-live="polite"><span class="potrow"><span class="winrow">{w.slice(0, 3).map((x) => { const p = v.seats[x.i]; return p && <Ava key={x.i} ava={p.ava} bot={p.bot} s={46} />; })}</span><span class="pt"><strong class={me ? 'ours' : ''}>{me ? `+${fmt(me.amount)}` : w.length > 2 ? `${w[0].name} и ещё ${w.length - 1}` : w.map((x) => x.name).join(' и ')}</strong><small>{foldWin ? (me ? 'Все сбросили карты' : `Забирает ${fmt(w[0].amount)}`) : me?.combo || w[0].combo}</small></span></span></div>;
+    return <div class="pot res" key="res" aria-live="polite"><span class="potrow"><span class="winrow">{w.slice(0, 3).map((x) => { const p = v.seats[x.i]; return p && <Ava key={x.i} ava={p.ava} bot={p.bot} s={50} mood={1} />; })}</span><span class="pt"><strong class={me ? 'ours' : ''}>{me ? `+${fmt(me.amount)}` : w.length > 2 ? `${w[0].name} и ещё ${w.length - 1}` : w.map((x) => x.name).join(' и ')}</strong><small>{foldWin ? (me ? 'Все сбросили карты' : `Забирает ${fmt(w[0].amount)}`) : me?.combo || w[0].combo}</small></span></span></div>;
   }
   if (v.phase === 'idle') return <div class="pot" key="idle"><small>{v.tour ? 'Турнир начинается' : 'Ждём игроков'}</small>{v.code && <button type="button" class="btn sm" onClick={() => open('invite')}><UserPlus size={20} />Позвать</button>}</div>;
-  const n = heap(v);
-  return <div class="pot" key="pot"><span class="potrow"><img class="heap" key={n} src={`./img/ch-${n}.webp`} alt="" draggable={false} /><span class="pt"><small>Банк</small><strong><Count v={v.pot} /></strong></span></span>{v.rule && v.boards[0].length > 0 && <button type="button" class="rule-tag" onClick={() => toast(v.rule.text)}><RuleTile id={v.rule.id} s={22} />{v.rule.name}{v.rule.trump !== undefined && <Suit s={v.rule.trump} size={13} />}</button>}</div>;
+  return <div class="pot" key="pot"><span class="sumrow"><small>Банк</small><strong><Count v={v.pot} /></strong></span>{v.rule && v.boards[0].length > 0 && <button type="button" class="rule-tag" onClick={() => toast(v.rule.text)}><RuleTile id={v.rule.id} s={22} />{v.rule.name}{v.rule.trump !== undefined && <Suit s={v.rule.trump} size={13} />}</button>}</div>;
 }
 
 // Время хода: секунды цифрой и толстая полоса
@@ -107,7 +106,7 @@ function Actions({ v, me }) {
       <button type="button" class="abtn fold" disabled={busy} onClick={() => tap('fold')}><b>Fold</b></button>
       <button type="button" class="abtn main" disabled={busy} onClick={() => tap(L.toCall ? 'call' : 'check', 0, callAll)}><b>{sure === 'call' ? 'Точно?' : !L.toCall ? 'Check' : callAll ? 'All-in' : 'Call'}</b>{L.toCall > 0 && <small>{fmt(Math.min(L.toCall, me.stack))}</small>}</button>
       {L.canRaise && (only ? doRaise : <><button type="button" class="abtn hot" disabled={busy} onClick={() => tap('raise', L.minTo)}><b>{word}</b><small>{word === 'Raise' ? 'до ' : ''}{fmt(L.minTo)}</small></button>
-        <button type="button" class="abtn own" disabled={busy} onClick={() => { if (performance.now() - born.current > 450) setRaise(true); }}><b>Своя</b><small>ставка</small></button></>)}
+        <button type="button" class="abtn own" aria-label="Своя ставка" disabled={busy} onClick={() => { if (performance.now() - born.current > 450) setRaise(true); }}><Tune size={26} /></button></>)}
     </>}</div>
   </div>;
 }
@@ -138,6 +137,7 @@ export function TableScreen() {
   const s = useS(), v = s.table, me = v.you >= 0 ? v.seats[v.you] : null, picked = s.picked || [], [emo, setEmo] = useState(false);
   useEffect(() => { if (picked.length) set({ picked: [] }); }, [v.hand, v.swap]);
   useEffect(() => { if (!emo) return; const f = (e) => { if (!e.target.closest('.emo-w')) setEmo(false); }; addEventListener('pointerdown', f); return () => removeEventListener('pointerdown', f); }, [emo]);
+  useEffect(() => { v.seats.forEach((x) => x && warmFaces(x.ava, x.bot)); }, [v.seats.map((x) => x && `${x.bot || x.ava}`).join()]);
   const root = useRef(), dt = dealTime(v), wait = Math.round(dt.n * dt.step + 260); useFly(root, v);
   const n = v.seats.length, others = Array.from({ length: n - 1 }, (_, k) => v.seats[(v.you + 1 + k) % n]).filter(Boolean), t = v.tour, few = others.length < 3, L = s.layout;
   const [, tick] = useState(0); useEffect(() => { if (!t) return; const i = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(i); }, [!!t]);
@@ -153,13 +153,17 @@ export function TableScreen() {
       <button type="button" class="ic chatbtn" data-flat="button" aria-label={`Чат${s.unreadChat ? `, новых: ${s.unreadChat}` : ''}`} onClick={() => { set({ unreadChat: 0 }); open('chat'); }}><Chat size={24} />{s.unreadChat > 0 && <i class="badge">{Math.min(9, s.unreadChat)}</i>}</button>
     </header>
     {look === 'oval' && <i class="rim" aria-hidden="true" />}
-    <section class={`ledger c${others.length}`} aria-label="Соперники"><div class="lgl">{others.map((x, k) => <Seat k={k - (others.length - 1) / 2} key={x.id || x.bot + x.i} s={x} v={v} big={L === 'desk' ? 58 : L === 'land' ? 36 : few ? 58 : 46} />)}</div></section>
+    <section class={`ledger c${others.length}`} aria-label="Соперники"><div class="lgl">{others.map((x, k) => <Seat k={k - (others.length - 1) / 2} key={x.id || x.bot + x.i} s={x} v={v} big={L === 'desk' ? 76 : L === 'land' ? 40 : few ? 84 : others.length < 5 ? 68 : 58} />)}</div></section>
     <section class="mid"><Pot v={v} /><div class="bw"><Board v={v} />{me && <p class="hint">{hint}</p>}</div></section>
     <section class="foot"><Actions v={v} me={me} /></section>
-    {me && <section class={`mine ${v.turn === v.you ? 'turn' : ''} ${me.folded && me.inHand ? 'out' : ''} ${me.win ? 'won' : ''} h${v.hole}`} aria-label="Ваши карты">
-      <div class="emo-w">{emo && <Reacts onPick={() => setEmo(false)} />}<button type="button" class="meb" aria-label="Отправить реакцию" aria-expanded={emo} onClick={() => setEmo(!emo)}><span class="head"><Ava ava={me.ava} s={L === 'land' ? 38 : 46} /><i class="smi"><Smile size={16} /></i>{mb && <span class={`bub ${REACT[mb.text] ? 'emo' : ''}`} key={mb.ts}><Say t={mb.text} /></span>}</span></button><strong class={`stack ${me.stack > 9999 ? 'lng' : ''}`} aria-label={`У вас ${fmt(me.stack)} фишек`}><Coin s={15} /><Count v={me.stack} /></strong></div>
-      <Hand2 v={v} me={me}>{me.cards.map((c, i) => { const card = <Flip key={v.pick === 'drop' ? `${v.hand}-${c}` : `${v.hand}-${i}-${v.rule?.swap ? c : ''}`} c={c} k="lg" back={me.back} i={i} d={v.phase === 'show' || v.boards[0].length ? 0 : wait + i * 130} wild={v.rule?.wild} hit={me.win > 0} note={c < 0 ? (v.rule?.id !== 'blind' ? 'видят все, кроме вас' : i ? 'откроется на тёрне' : 'откроется на флопе') : ''} />; return v.swap ? <button type="button" class={`pick ${picked.includes(i) ? 'on' : ''}`} aria-pressed={picked.includes(i)} aria-label={`Карта ${i + 1}: ${v.pick === 'give' ? 'отдать' : v.pick ? 'выбросить' : 'поменять'}`} onClick={() => set({ picked: picked.includes(i) ? picked.filter((x) => x !== i) : v.pick ? [i] : [...picked, i] })}>{card}</button> : card; })}</Hand2>
-      <div class="self">{v.button === v.you && <i class="d" title="Дилер">D</i>}{me.bet > 0 && <Bet n={me.bet} aria-label={`Ваша ставка ${fmt(me.bet)}`} />}</div>
+    {me && <section class={`mine ${v.turn === v.you ? 'turn' : ''} ${me.folded && me.inHand ? 'out' : ''} ${me.win ? 'won' : ''} h${v.hole}`} aria-label="Ваше место">
+      <Hand2 v={v} me={me}>{me.cards.map((c, i) => { const card = <Flip key={v.pick === 'drop' ? `${v.hand}-${c}` : `${v.hand}-${i}-${v.rule?.swap ? c : ''}`} c={c} k="lg" back={me.back} i={i} d={v.phase === 'show' || v.boards[0].length ? 0 : wait + i * 130} wild={v.rule?.wild} hit={me.win > 0 && (!me.best || me.best.includes(c))} dim={me.win > 0 && me.best && c >= 0 && !me.best.includes(c)} note={c < 0 ? (v.rule?.id !== 'blind' ? 'видят все, кроме вас' : i ? 'откроется на тёрне' : 'откроется на флопе') : ''} />; return v.swap ? <button type="button" class={`pick ${picked.includes(i) ? 'on' : ''}`} aria-pressed={picked.includes(i)} aria-label={`Карта ${i + 1}: ${v.pick === 'give' ? 'отдать' : v.pick ? 'выбросить' : 'поменять'}`} onClick={() => set({ picked: picked.includes(i) ? picked.filter((x) => x !== i) : v.pick ? [i] : [...picked, i] })}>{card}</button> : card; })}</Hand2>
+      <div class="plate">
+        <span class="meb"><Ava ava={me.ava} s={L === 'land' ? 42 : 46} mood={moodOf(me, v, mb)} />{mb && <span class={`bub ${REACT[mb.text] ? 'emo' : ''}`} key={mb.ts}><Say t={mb.text} /></span>}</span>
+        <span class="pn"><small>{me.name}{v.button === v.you && <i class="d" title="Дилер">D</i>}</small><strong class="stack" aria-label={`У вас ${fmt(me.stack)} фишек`}><Count v={me.stack} /></strong></span>
+        {me.bet > 0 && <span class="myb" aria-label={`Ваша ставка ${fmt(me.bet)}`}><small>Ставка</small><b>{fmt(me.bet)}</b></span>}
+        <div class="emo-w">{emo && <Reacts onPick={() => setEmo(false)} />}<button type="button" class="smb" aria-label="Отправить реакцию" aria-expanded={emo} onClick={() => setEmo(!emo)}><Smile size={24} /></button></div>
+      </div>
     </section>}
     <div class="fx" aria-hidden="true" />
     <aside class="side"><ChatBox log /></aside>

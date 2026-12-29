@@ -293,7 +293,6 @@
 .mine { grid-area: mine; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 2px 16px 16px; position: relative; }
 .mine .card { --w: min(88px, 11.4cqh); } .mine.h3 .card { --w: min(66px, 9.4cqh); } .mine.h4 .card { --w: min(50px, 8.4cqh); } .mine.h4 .hand { gap: 5px; }
 .hand { gap: 8px; }
-.self { min-width: 0; display: grid; justify-items: center; justify-self: end; min-width: 64px; gap: 8px; }
 .stack { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; letter-spacing: -.01em; line-height: 1.1; font-size: 17px; display: inline-flex; align-items: center; gap: 4px; } .stack.lng { font-size: 15px; } .self .d { position: static; width: 30px; line-height: 30px; font-size: 16px; box-shadow: inset 0 0 0 2px #fff6dc, 0 3px 10px rgb(0 0 0 / .4); }
 .emo-w { justify-self: start; min-width: 64px; display: grid; justify-items: center; gap: 5px; } .meb, .meb .head { display: block; border-radius: 50%; } .meb:active { transform: scale(.94); } .smi { position: absolute; right: -5px; bottom: -3px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--hot); color: var(--ht); box-shadow: 0 1px 4px rgb(0 0 0 / .3); } .meb .bub { top: auto; bottom: calc(100% - 6px); left: 0; transform: none; } .meb .bub.emo { left: 50%; bottom: 34%; }
 .emo-w .reacts { position: absolute; z-index: 6; left: 0; bottom: calc(100% + 6px); background: var(--sur); box-shadow: 0 0 0 .5px var(--line), 0 6px 20px rgb(0 0 0 / .2); border-radius: 99px; animation: pop .3s var(--ease); transform-origin: left bottom; padding: 5px 8px; gap: 0; }
@@ -301,7 +300,7 @@
 
 [data-l=land] .tbl { grid-template: "head ledger" auto "mid mid" 1fr "mine foot" auto / minmax(300px, 40%) minmax(0, 1fr); }
 [data-l=land] .mine { grid-template-columns: auto auto minmax(0, 1fr); padding: 2px 0 10px 14px; align-self: end; } [data-l=land] .mine .card { --w: min(62px, 16cqh); } [data-l=land] .mine.h3 .card { --w: 48px; } [data-l=land] .mine.h4 .card { --w: 38px; }
-[data-l=land] .self { justify-self: start; min-width: 34px; } [data-l=land] .stack { font-size: 15px; }
+[data-l=land] .stack { font-size: 15px; }
 [data-l=land] .foot { align-self: end; } [data-l=land] .acts { min-height: 56px; gap: 6px; padding: 4px 14px 10px; } [data-l=land] .abtn { height: 42px; }
 [data-l=land] .raise { padding: 7px 10px; gap: 5px; border-radius: 22px; } [data-l=land] .presets button { height: 38px; border-radius: 14px; } [data-l=land] .rsum small { font-size: 12px; } [data-l=land] .rsum .ic { width: 36px; height: 36px; }
 [data-l=land] .bw { display: grid; gap: 6px; } [data-l=land] .hint { font-size: 13px; }
@@ -350,7 +349,7 @@
 .tbl.show:has(.won) .seat:not(.won) :is(.head, .minis, .who, .under), .tbl.show:has(.won) .mine:not(.won) .hand > * { opacity: .42; transition-delay: .7s; }
 .tbl.show .card { transition: background .5s .7s, box-shadow .5s .7s; } .tbl.show .card > * { transition: opacity .5s .7s; }
 .tbl.show .boards .flip:not(.up) { opacity: .4; }
-.seat.won .minis { transform: translateY(-3px) scale(1.2); transform-origin: 50% 100%; transition-delay: .7s; } .seat.won .minis .card { box-shadow: 0 0 0 1.75px var(--go), 0 0 16px var(--go); }
+.seat.won .minis { transform: translateY(-3px) scale(1.2); transform-origin: 50% 100%; transition-delay: .7s; } .seat.won .minis .card:not(.dim) { box-shadow: 0 0 0 1.75px var(--go), 0 0 16px var(--go); }
 .seat.won .who b { color: var(--ink); font-weight: 600; } .seat.won .stk { color: var(--go); font-size: 15px; } .mine.won .stack { color: var(--go); }
 .mine.won .face { box-shadow: 0 0 0 2px var(--tb), 0 0 0 4.5px var(--go), 0 0 24px var(--go); }
 
@@ -363,7 +362,7 @@
 .tbl.show .bub:not(.emo) { top: calc(100% + 74px); }
 [data-l=land] .tbl.show .bub:not(.emo) { top: calc(100% + 12px); }
 [data-l=land] .seat.won .minis { transform: none; }
-[data-l=land] .seat.won .minis .card { box-shadow: 0 0 0 1.5px var(--go), 0 0 8px var(--go); }
+[data-l=land] .seat.won .minis .card:not(.dim) { box-shadow: 0 0 0 1.5px var(--go), 0 0 8px var(--go); }
 /* На компьютере готовые размеры ставки идут отдельной строкой */
 [data-l=desk] .raise .rsum { grid-row: 1; }
 [data-l=desk] .acts .raise .presets { grid-column: 1 / -1; }
@@ -376,11 +375,11 @@
 
 /* ---------- движение: у каждой зоны постоянная высота, соседние блоки не прыгают ---------- */
 .fx { position: absolute !important; inset: 0; z-index: 3; pointer-events: none; }
-.fx .flip { opacity: 1; will-change: transform; } .flychip { width: 24px; height: 24px; background: url(./img/chip-s.webp) center / contain; box-shadow: none; will-change: transform; filter: drop-shadow(0 3px 4px rgb(0 0 0 / .4)); }
+.fx .flip { opacity: 1; will-change: transform; } .flychip { width: 24px; height: 24px; box-shadow: none; will-change: transform; filter: drop-shadow(0 3px 4px rgb(0 0 0 / .4)); }
 .acts { height: 98px; min-height: 0; } .acts.idle { align-content: center; } .acts.two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .seat .under { height: 22px; min-height: 0; } .seat .minis { height: 33px; } .few .seat .minis { height: 42px; }
 .pot { min-height: 62px; align-content: center; } .tbl[data-m=silly] .pot { min-height: 98px; align-content: start; gap: 8px; } .potrow { display: flex; align-items: center; gap: 12px; text-align: left; min-height: 58px; } .pt { display: grid; } .pot .pt small { line-height: 1.25; } .pot.res .pt small { max-width: 230px; } .pot .pt strong { font-size: 30px; } .pot.res .pt strong { font-size: 23px; } .pot.res .pt strong.ours { font-size: 30px; }
-.heap { width: 58px; height: 58px; object-fit: contain; filter: drop-shadow(0 8px 10px rgb(0 0 0 / .38)); animation: heap .36s var(--ease); } @keyframes heap { from { transform: translateY(-10px) scale(.86); opacity: 0; } }
+@keyframes heap { from { transform: translateY(-10px) scale(.86); opacity: 0; } }
 .winrow .ava + .ava { margin-left: -14px; }
 .bw { min-height: calc(min(8.6cqh, 70px) * 1.4 + 34px); align-content: center; } .tbl[data-m=silly] .bw { min-height: 172px; }
 .hint { height: 18px; min-height: 0; white-space: nowrap; }
@@ -395,7 +394,7 @@
 .flip.burnt .card { animation: burnt .7s ease-out both; } @keyframes burnt { from { box-shadow: 0 0 0 2px #ffb25c, 0 0 38px 10px #ff6a00; filter: brightness(2.4); } }
 
 /* ставка с настоящей фишкой */
-.cb { width: 16px; height: 16px; margin: 0 1px 0 -4px; background: url(./img/chip-s.webp) center / contain; } .bet { background: rgb(0 0 0 / .42); color: #fff; min-height: 22px; border-radius: 99px; font-size: 12.5px; padding: 0 9px 0 7px; } .tbl[data-b=light] .bet { background: #fff; color: var(--ink); box-shadow: 0 0 0 .5px var(--line), 0 2px 8px rgb(30 40 55 / .12); } .self .bet { font-size: 14.5px; min-height: 26px; } .self .cb { width: 19px; height: 19px; }
+.bet { background: rgb(0 0 0 / .42); color: #fff; min-height: 22px; border-radius: 99px; font-size: 12.5px; padding: 0 9px 0 7px; } .tbl[data-b=light] .bet { background: #fff; color: var(--ink); box-shadow: 0 0 0 .5px var(--line), 0 2px 8px rgb(30 40 55 / .12); } .self .bet { font-size: 14.5px; min-height: 26px; } .self .cb { width: 19px; height: 19px; }
 
 /* своя ставка лежит над кнопками и ничего не раздвигает */
 .raise { position: absolute; z-index: 5; left: 12px; right: 12px; bottom: calc(100% + 2px); background: var(--pop, color-mix(in srgb, var(--ta) 90%, #fff)); box-shadow: 0 0 0 .5px var(--line), 0 18px 44px rgb(0 0 0 / .42); animation: rise .26s var(--ease); border-radius: 24px; } .tbl[data-b=light] { --pop: #fff; } .tbl[data-b=oval] { --pop: #23272c; } @keyframes rise { from { transform: translateY(18px); opacity: 0; } }
@@ -410,9 +409,9 @@
 .abtn { box-shadow: inset 0 1px 0 rgb(255 255 255 / .1); } .abtn.main { background: linear-gradient(color-mix(in srgb, var(--go) 88%, #fff), var(--go)); }
 .obj, .obj img { display: block; flex: none; object-fit: contain; } .tbl .rule-big .obj { width: auto; height: auto; background: none; border-radius: 0; filter: drop-shadow(0 10px 14px rgb(0 0 0 / .4)); } .rule-big { min-height: 0; } .rule-big h2 { margin-top: 6px; } .rule-tag { padding-left: 6px; }
 
-[data-l=land] .acts { height: 84px; } [data-l=land] .bw { min-height: 0; } [data-l=land] .tbl[data-m=silly] .bw { min-height: 0; } [data-l=land] .pot, [data-l=land] .tbl[data-m=silly] .pot { width: 236px; min-height: 0; } [data-l=land] .potrow { min-height: 0; } [data-l=land] .heap { width: 48px; height: 48px; } [data-l=land] .rule-big .obj { grid-row: 1 / 3; } [data-l=land] .seat .minis, [data-l=land] .few .seat .minis { height: auto; min-height: 30px; } [data-l=land] .seat .under { height: 20px; }
+[data-l=land] .acts { height: 84px; } [data-l=land] .bw { min-height: 0; } [data-l=land] .tbl[data-m=silly] .bw { min-height: 0; } [data-l=land] .pot, [data-l=land] .tbl[data-m=silly] .pot { width: 236px; min-height: 0; } [data-l=land] .potrow { min-height: 0; } [data-l=land] .rule-big .obj { grid-row: 1 / 3; } [data-l=land] .seat .minis, [data-l=land] .few .seat .minis { height: auto; min-height: 30px; } [data-l=land] .seat .under { height: 20px; }
 [data-l=land] .raise { grid-template-columns: 200px minmax(0, 1fr); gap: 6px 14px; align-items: center; padding: 8px 12px; } [data-l=land] .raise .presets { grid-column: 1 / -1; } [data-l=land] .raise .slide { height: 34px; }
-[data-l=desk] .acts { height: 112px; min-height: 0; } [data-l=desk] .raise { left: 20px; right: 20px; padding: 16px; } [data-l=desk] .bw { min-height: calc(min(11.5cqh, 92px) * 1.4 + 34px); } [data-l=desk] .tbl[data-m=silly] .bw { min-height: 190px; } [data-l=desk] .heap { width: 72px; height: 72px; } [data-l=desk] .pot { min-height: 76px; } [data-l=desk] .tbl[data-m=silly] .pot { min-height: 116px; } [data-l=desk] .pot .pt strong { font-size: 36px; } [data-l=desk] .pot.res .pt strong { font-size: 26px; } [data-l=desk] .pot.res .pt strong.ours { font-size: 36px; } [data-l=desk] .seat .minis { height: 43px; }
+[data-l=desk] .acts { height: 112px; min-height: 0; } [data-l=desk] .raise { left: 20px; right: 20px; padding: 16px; } [data-l=desk] .bw { min-height: calc(min(11.5cqh, 92px) * 1.4 + 34px); } [data-l=desk] .tbl[data-m=silly] .bw { min-height: 190px; } [data-l=desk] .pot { min-height: 76px; } [data-l=desk] .tbl[data-m=silly] .pot { min-height: 116px; } [data-l=desk] .pot .pt strong { font-size: 36px; } [data-l=desk] .pot.res .pt strong { font-size: 26px; } [data-l=desk] .pot.res .pt strong.ours { font-size: 36px; } [data-l=desk] .seat .minis { height: 43px; }
 @container (max-height: 720px) and (max-width: 500px) { .acts { height: 88px; } .bw { min-height: 88px; } .tbl[data-m=silly] .bw { min-height: 142px; } .heap { width: 46px; height: 46px; } .potrow { min-height: 46px; } .pot { min-height: 48px; } .tbl[data-m=silly] .pot { min-height: 82px; gap: 5px; } .rule-big .obj img { width: 48px; height: 48px; } .few .seat .minis { height: 42px; } }
 @container (min-width: 859px) and (max-height: 620px) { [data-l=desk] .acts { height: 98px; } [data-l=desk] .bw, [data-l=desk] .tbl[data-m=silly] .bw { min-height: 0; } }
 
@@ -420,3 +419,51 @@
 @container (max-height: 720px) and (max-width: 500px) { .raise { padding: 8px 12px 10px; gap: 4px; } .raise .slide, .raise .slide[data-glass] { height: 34px; } .presets button { height: 38px; } }
 @media (prefers-reduced-motion: reduce) { .flip, .flip.up > .in, .heap, .raise { animation-duration: .01s; animation-delay: 0s; } }
 [data-l=port]:has(.tbl) .toasts { top: auto; bottom: 30%; } /* не закрывает шапку и соперников */
+
+/* ---------- своё место: карты стоят в держателе, на нём имя, фишки и ставка ---------- */
+.mine { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 0; padding: 0 12px 12px; }
+.mine .hand { gap: 0; z-index: 1; } .mine .card { --w: min(108px, 13cqh); } .mine.h3 .card { --w: min(88px, 11cqh); } .mine.h4 .card { --w: min(76px, 9.6cqh); }
+.mine .hand > * { transform-origin: 50% 120%; } .mine.h2 .hand > :first-child { rotate: -3deg; } .mine.h2 .hand > :last-child { rotate: 3deg; } .mine.h3 .hand > :first-child, .mine.h4 .hand > :first-child { rotate: -5deg; translate: 0 5px; } .mine.h3 .hand > :last-child, .mine.h4 .hand > :last-child { rotate: 5deg; translate: 0 5px; } .mine.h4 .hand > :nth-child(2) { rotate: -1.6deg; } .mine.h4 .hand > :nth-child(3) { rotate: 1.6deg; }
+.mine .card b { font-weight: 600; }
+.plate { position: relative; z-index: 2; margin-top: -10px; width: 100%; height: 62px; border-radius: 20px; display: flex; align-items: center; gap: 12px; padding: 0 8px; background: var(--plate, linear-gradient(#343b44, #262b32)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 0 0 .5px rgb(255 255 255 / .08), 0 -8px 20px rgb(0 0 0 / .34), 0 6px 18px rgb(0 0 0 / .3); transition: box-shadow .25s; }
+.mine.turn .plate { box-shadow: inset 0 0 0 1.75px var(--go), 0 -8px 20px rgb(0 0 0 / .34), 0 0 26px color-mix(in srgb, var(--go) 26%, transparent); } .mine.won .plate { box-shadow: inset 0 0 0 1.75px var(--go), 0 -8px 20px rgb(0 0 0 / .3), 0 0 34px color-mix(in srgb, var(--go) 55%, transparent); }
+.tone { --plate: linear-gradient(color-mix(in srgb, var(--ta) 78%, #fff), color-mix(in srgb, var(--ta) 92%, #fff)); } .tone[data-b=graph] { --plate: linear-gradient(#363d46, #282d34); } .tone[data-b=oval] { --plate: linear-gradient(#2b3036, #1e2226); } .tone[data-b=light] { --plate: #fff; } .tbl[data-b=light] .plate { box-shadow: 0 0 0 .5px var(--line), 0 -6px 18px rgb(30 40 55 / .1), 0 6px 18px rgb(30 40 55 / .08); } .tbl[data-b=light] .mine:is(.turn, .won) .plate { box-shadow: 0 0 0 2px var(--go), 0 6px 18px rgb(30 40 55 / .1); }
+.meb, .meb .head { border-radius: 0; } .meb { position: relative; flex: none; } .meb .bub { top: auto; left: 0; bottom: calc(100% + 8px); transform: none; } .meb .bub.emo { left: 26px; bottom: 20px; }
+.pn { min-width: 0; flex: 1; display: grid; line-height: 1.2; } .pn small { color: var(--mut); font-size: 13px; display: flex; align-items: center; gap: 6px; white-space: nowrap; } .stack { font-size: 20px; font-weight: 600; letter-spacing: -.015em; display: block; }
+.myb { display: grid; justify-items: end; line-height: 1.2; font-variant-numeric: tabular-nums; animation: pop .3s var(--ease); } .myb small { font-size: 12.5px; color: var(--mut); } .myb b { font-size: 17px; font-weight: 600; }
+.plate .emo-w { min-width: 0; display: block; align-self: center; } .smb { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: var(--fill); transition: transform .15s; } .smb:active { transform: scale(.92); } .emo-w .reacts { left: auto; right: -2px; bottom: calc(100% + 14px); transform-origin: right bottom; border-radius: 18px; }
+.d, .plate .d { border-radius: 5px; background: #fff; color: #15171a; box-shadow: 0 1px 4px rgb(0 0 0 / .4); font-size: 11.5px; width: 18px; line-height: 18px; } .plate .d { position: static; display: inline-block; width: 17px; line-height: 17px; font-size: 11px; } .seat .d { left: -5px; top: -5px; } .tbl[data-b=light] .d { background: #15171a; color: #fff; }
+
+/* кнопки: главные шире, своя ставка значком */
+.acts .btns { grid-auto-columns: auto; grid-template-columns: minmax(0, .82fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 54px; gap: 8px; } .acts .btns:not(:has(.own)) { grid-template-columns: none; grid-auto-columns: minmax(0, 1fr); } .acts.raising .btns { grid-template-columns: 1fr 1.7fr; }
+.abtn { height: 54px; border-radius: 16px; } .abtn.own { display: grid; place-items: center; padding: 0; } .acts { height: 94px; }
+
+/* соперники: карты лежат на нижнем крае портрета */
+.seat .minis { margin-top: -9px; z-index: 1; position: relative; } .winrow .ava + .ava { margin-left: -12px; } .winrow .face { box-shadow: 0 0 0 2.5px var(--tb); }
+.seat.won .face, .mine.won .face { box-shadow: 0 0 0 2px var(--tb), 0 0 0 4px var(--go), 0 0 22px var(--go); } .mine.won .face { box-shadow: none; }
+
+/* банк: только число */
+.sumrow { display: grid; justify-items: center; line-height: 1.1; } .sumrow small { font-size: 14px; color: var(--mut); } .sumrow strong { font-size: 36px; letter-spacing: -.025em; font-weight: 600; } .pot { min-height: 58px; } .tbl[data-m=silly] .pot { min-height: 96px; }
+.flychip { width: 16px; height: 16px; background: none; color: var(--go); filter: none; border-radius: 50%; } .flychip svg { display: block; } .bet { padding: 0 9px; }
+
+[data-l=land] .mine { grid-template-columns: auto minmax(0, 1fr); align-items: end; column-gap: 10px; padding: 0 0 10px 14px; } [data-l=land] .mine .card { --w: min(66px, 17cqh); } [data-l=land] .mine.h3 .card { --w: 50px; } [data-l=land] .mine.h4 .card { --w: 40px; } [data-l=land] .plate { margin: 0; height: 58px; gap: 9px; } [data-l=land] .stack { font-size: 17px; } [data-l=land] .myb { display: none; } [data-l=land] .abtn { height: 46px; } [data-l=land] .acts { height: 82px; } [data-l=land] .smb { width: 40px; height: 40px; } [data-l=land] .emo-w .reacts { right: auto; left: -120px; } [data-l=land] .seat .minis { margin: 0 0 -8px; }
+[data-l=land] .sumrow { justify-items: start; } [data-l=land] .sumrow strong { font-size: 32px; }
+[data-l=desk] .mine { padding: 0 20px 20px; } [data-l=desk] .mine .card { --w: min(112px, 12.4cqh); } [data-l=desk] .mine.h3 .card { --w: min(92px, 11cqh); } [data-l=desk] .mine.h4 .card { --w: min(80px, 9.6cqh); } [data-l=desk] .stack { font-size: 21px; } [data-l=desk] .sumrow strong { font-size: 42px; }
+@container (max-height: 720px) and (max-width: 500px) { .mine { padding: 0 10px 8px; } .mine .card { --w: 80px; } .mine.h3 .card { --w: 66px; } .mine.h4 .card { --w: 56px; } .plate { height: 54px; margin-top: -8px; border-radius: 18px; } .plate .ava { --s: 40px !important; } .smb { width: 40px; height: 40px; } .stack { font-size: 18px; } .acts { height: 82px; } .abtn { height: 48px; } .sumrow strong { font-size: 28px; } .sumrow small { font-size: 13px; } .pot { min-height: 46px; } .tbl[data-m=silly] .pot { min-height: 80px; } }
+
+/* лица крупно, чтобы читались эмоции; карты прикрывают только шею */
+.seat .minis { margin-top: -13px; } .seat { padding-inline: 0; } .tbl.show:has(.won) .seat:not(.won) .head { opacity: .86; } .seat.out .head { opacity: .42; } .tbl.show:has(.won) .seat.out:not(.won) .head { opacity: .42; }
+@container (max-height: 720px) and (max-width: 500px) { .seat .ava { --s: 52px !important; } .few .seat .ava { --s: 62px !important; } .winrow .ava { --s: 38px !important; } }
+
+[data-l=land] .pn small { display: block; } [data-l=land] .plate .pn { overflow: hidden; } [data-l=land] .pn small { overflow: hidden; text-overflow: ellipsis; } [data-l=land] .plate .d { float: right; margin-left: 4px; }
+[data-l=land] .seat { grid-template-columns: 44px minmax(0, 1fr); } [data-l=land] .seat .minis { margin-bottom: -13px; } [data-l=land] .seat .minis .card { --w: 20px; }
+@container (max-height: 720px) and (max-width: 500px) { .seat .minis { margin-top: -9px; } }
+.seat.won .minis { transform: translateY(2px) scale(1.12); transform-origin: 50% 0; }
+/* компьютер: соперники поднимаются в строку шапки, центр просторнее */
+@container (min-width: 1180px) { [data-l=desk] .ledger { grid-row: 1 / 3; grid-column: 1; margin-inline: 150px; justify-content: center; } [data-l=desk] .thead { grid-row: 1; grid-column: 1 / -1; } }
+[data-l=desk] .raise .slide { min-width: 0; } [data-l=desk] .raise .rsum { min-width: 0; } [data-l=desk] .acts .raise { grid-template-columns: 236px minmax(0, 1fr); column-gap: 22px; }
+[data-l=desk] .acts { height: 96px; } [data-l=desk] .pot { min-height: 62px; }
+.seat.won .minis, [data-l=port] .seat.won .minis { transform: none; }
+[data-l=land] .plate .d { float: none; margin: 0; position: absolute; left: 3px; top: 3px; z-index: 2; }
+[data-l=desk] .tbl[data-m=silly] .bw { min-height: 146px; } [data-l=desk] .tbl[data-m=silly] .pot { min-height: 92px; } [data-l=desk] .mid { gap: 12px; padding-top: 10px; }
+@container (max-height: 720px) and (max-width: 500px) { .tbl[data-m=silly] .bw { min-height: 112px; } .tbl[data-m=silly] .pot { min-height: 74px; } .tbl[data-m=silly] .mid { padding-top: 8px; } }

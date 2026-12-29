@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Spade, Heart, Diamond, Club, X, ChevronRight, Check, Sparkle, Sort, Layers, Eye, EyeOff, Seven, Rows, Cut, Crown, SquarePlus, Lock, Repeat, Bomb, Fog, Art, ArrowRight, Rotate, Flash, Moon, Sound, SunMoon, Minus } from './icons.jsx';
-import { S, set, fmt } from './store.js';
+import { S, set, fmt, useShown } from './store.js';
 
 // Живое стекло преломляет фон само только в Chrome и его родне. В Safari та же библиотека каждый раз заново
 // фотографирует страницу, и переход замирает на полсекунды. Поэтому там матовое стекло средствами самого браузера
@@ -45,17 +45,32 @@ export const RuleTile = ({ id, s = 32 }) => (s < 28 || !RULE[id] ? <Tile i={RULE
 export const REACT = { ':ok:': ['👍', 'Класс'], ':ha:': ['😂', 'Смешно'], ':fire:': ['🔥', 'Огонь'], ':party:': ['🎉', 'Ура'], ':cool:': ['😎', 'Легко'], ':hmm:': ['🤔', 'Думаю'], ':sad:': ['😢', 'Жаль'], ':grr:': ['😡', 'Злюсь'] };
 export const Say = ({ t }) => { const r = REACT[t]; return r ? <span class="react" role="img" aria-label={r[1]}><span class="em">{r[0]}</span></span> : t; };
 
-// ---------- аватар с кольцом: прогресс уровня или время хода ----------
-// Люди выбирают портрет, у ботов предмет по имени
+// ---------- аватар: персонаж с четырьмя выражениями лица ----------
+// 0 спокоен, 1 торжествует, 2 потрясён, 3 хитрит. Люди выбирают героя, у ботов он свой по имени
 export const AVAS = 12;
+const botN = (id) => Math.max(0, S.info?.bots.findIndex((b) => b.id === id));
+const face = (ava, bot, m, big) => `./img/${bot ? (big ? 'q' : 'b') : big ? 'p' : 'a'}-${bot ? botN(bot) : ava % AVAS}-${m}.webp`;
+const seen = new Set();
+export const warmFaces = (ava, bot, big) => { for (let m = 0; m < 4; m++) { const u = face(ava, bot, m, big); if (!seen.has(u)) { seen.add(u); const i = new Image(); i.src = u; i.decode?.().catch(() => {}); } } };
+export const MOOD = { ':ok:': 3, ':ha:': 1, ':fire:': 3, ':party:': 1, ':cool:': 3, ':hmm:': 0, ':sad:': 2, ':grr:': 2 };
 
-export function Ava({ ava = 0, bot, on, s = 40, ring, timer, class: c = '' }) {
-  const R = 48, L = 2 * Math.PI * R;
+export function Ava({ ava = 0, bot, on, s = 40, ring, timer, mood = 0, class: c = '' }) {
+  const box = { x: 2, y: 2, width: 96, height: 96, rx: 30, pathLength: 100 };
   return <span class={`ava ${bot ? 'bot' : ''} ${c}`} style={{ '--s': `${s}px` }} aria-hidden="true">
-    <span class="face"><img src={bot ? `./img/b-${Math.max(0, S.info?.bots.findIndex((b) => b.id === bot))}.webp` : `./img/a-${ava % AVAS}.webp`} alt="" draggable={false} decoding="sync" /></span>
-    {(ring !== undefined || timer) && <svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r={R} /><circle class={timer ? 'run' : ''} cx="50" cy="50" r={R} style={timer ? { '--L': L, strokeDasharray: L, ...timer } : { strokeDasharray: L, strokeDashoffset: L * (1 - Math.min(1, ring)) }} /></svg>}
+    <span class="face"><img src={face(ava, bot, 0)} alt="" draggable={false} decoding="sync" />{mood > 0 && <img class="mood" key={mood} src={face(ava, bot, mood)} alt="" draggable={false} decoding="sync" />}</span>
+    {(ring !== undefined || timer) && <svg class="ring" viewBox="0 0 100 100"><rect {...box} /><rect {...box} class={timer ? 'run' : ''} style={timer || { strokeDashoffset: 100 * (1 - Math.min(1, ring)) }} /></svg>}
     {on && <i class="on" />}
   </span>;
+}
+// Крупный портрет живёт: поворачивается за пальцем, сам меняет выражение, на нажатие отвечает новым
+export function Hero({ ava = 0, bot, on, onTap, label = 'Сменить выражение лица', class: c = '', mood: fixed }) {
+  const el = useRef(), box = useShown(), [m, setM] = useState(0), hold = useRef(0);
+  useEffect(() => { warmFaces(ava, bot, true); }, [ava, bot]);
+  useEffect(() => { if (fixed === undefined) return; setM(fixed); hold.current = performance.now() + 1600; }, [fixed, ava]);
+  useEffect(() => { let t; const idle = () => { t = setTimeout(() => { if (box.on && !document.hidden && performance.now() > hold.current) setM((x) => (x ? 0 : Math.random() < 0.7 ? 3 : 1)); idle(); }, 2600 + Math.random() * 2600); }; idle(); return () => clearTimeout(t); }, []);
+  const tilt = (e) => { const r = el.current.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5; if (turned()) [x, y] = [y, -x]; el.current.style.setProperty('--x', Math.max(-0.6, Math.min(0.6, x))); el.current.style.setProperty('--y', Math.max(-0.6, Math.min(0.6, y))); }, rest = () => { el.current.style.setProperty('--x', 0); el.current.style.setProperty('--y', 0); };
+  const tap = () => { hold.current = performance.now() + 2600; setM((x) => (x + 1) % 4); el.current.firstChild.animate([{ scale: 1 }, { scale: 0.94, offset: 0.25 }, { scale: 1.04, offset: 0.6 }, { scale: 1 }], { duration: 380, easing: 'ease-out' }); onTap?.(); };
+  return <button type="button" class={`heroa ${c}`} ref={el} aria-label={label} onClick={tap} onPointerDown={tilt} onPointerMove={tilt} onPointerLeave={rest} onPointerUp={(e) => e.pointerType !== 'mouse' && rest()} onPointerCancel={rest}><span class="hf"><img src={face(ava, bot, 0, true)} alt="" draggable={false} decoding="sync" />{m > 0 && <img class="mood" key={`${ava}-${m}`} src={face(ava, bot, m, true)} alt="" draggable={false} />}<i class="gloss" /></span>{on && <i class="on" />}</button>;
 }
 export const Ring = ({ v, s = 64, children }) => { const R = 42, L = 2 * Math.PI * R; return <span class="donut" style={{ width: s + 'px', height: s + 'px' }}><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r={R} /><circle cx="50" cy="50" r={R} style={{ strokeDasharray: L, strokeDashoffset: L * (1 - v) }} /></svg><b>{children}</b></span>; };
 // Последняя F перевёрнута: это и есть блеф
@@ -159,7 +174,7 @@ export const Burst = () => <div class="burst" aria-hidden="true">{Array.from({ l
 
 // Карта игрока: лицо, имя и масть
 export const suitOf = (me) => +(me.prefs.suit || 's0').slice(1) || 0;
-export const PCard = ({ ava, name, suit, children, onFace, s = 112 }) => { const c = <span class={`corner s${suit}`}><b>{(name.trim()[0] || 'A').toUpperCase()}</b><Suit s={suit} size={22} /></span>; return <div class="pcard">{c}<button type="button" class="pic" aria-label="Сменить лицо" onClick={onFace}><Ava key={ava} ava={ava} s={s} /></button>{children}{c}</div>; };
+export const PCard = ({ ava, name, suit, children, onFace }) => { const c = <span class={`corner s${suit}`}><b>{(name.trim()[0] || 'A').toUpperCase()}</b><Suit s={suit} size={22} /></span>; return <div class="pcard">{c}<Hero ava={ava} onTap={onFace} label="Сменить лицо" mood={3} class="pic" />{children}{c}</div>; };
 export const SuitPick = ({ value, onChange }) => <div class="seg suits" style={{ '--n': 4, '--at': value }} role="radiogroup" aria-label="Масть"><i class="thumb" />{SUITS.map((I, i) => <button type="button" role="radio" aria-checked={i === value} aria-label={['Пики', 'Черви', 'Бубны', 'Трефы'][i]} onClick={() => onChange(i)}><I size={22} /></button>)}</div>;
 
 // ---------- вид стола ----------

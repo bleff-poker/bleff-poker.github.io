@@ -27,7 +27,10 @@ function Head({ s }) {
     <Bal me={me} />
     {/play|tours/.test(s.tab) ? <More s={s} /> : s.tab === 'friends' ? <button type="button" class="ic" {...glass('button')} aria-label="Добавить друга" onClick={() => open('add')}><UserPlus size={24} /></button> : s.tab === 'me' ? <button type="button" class="ic" {...glass('button')} aria-label="Изменить имя и аватар" onClick={() => open('name')}><Pencil size={22} /></button> : null}</header>;
 }
-// На телефоне «Играть» в середине, на компьютере первой строкой. Капля своя: идёт за пальцем без перерисовки,
+// В Chrome панель целиком из репозитория: стекло и капля-линза, её можно взять и тащить
+const bits = (id, me) => (id === 'friends' ? me.unread + me.requests : id === 'me' ? me.ach.filter((a) => a.n >= a.need && !a.got).length : id === 'shop' ? claims(me) : 0);
+const GlassNav = ({ s }) => <nav class="tabs lens" data-glass="tabs" aria-label="Разделы">{TABS.map(([id, t, I]) => { const on = s.tab === id, n = bits(id, s.me); return <button type="button" key={id} data-t={id} aria-current={on ? 'page' : undefined} onClick={() => go(id)}><I size={25} on={on} /><span>{t}</span>{n > 0 && <i class="badge">{n}</i>}</button>; })}</nav>;
+// В Safari и на компьютере своя панель. На телефоне «Играть» в середине, на компьютере первой строкой. Капля: идёт за пальцем без перерисовки,
 // значок загорается сразу. Стекло лежит отдельным слоем под подписями и не искажает их
 function Nav({ s }) {
   const me = s.me, port = s.layout === 'port', list = port ? TABS : [TABS[2], TABS[0], TABS[1], TABS[3], TABS[4]], at = list.findIndex((t) => t[0] === s.tab);
@@ -36,7 +39,7 @@ function Nav({ s }) {
   const mark = (i) => nav.current.querySelectorAll('button').forEach((b, k) => { if (k === i) b.dataset.hot = ''; else delete b.dataset.hot; });
   const move = (e) => { const d = drag.current; if (!d) return; if (!d.on) { if (Math.abs(idx(e) - d.x) < 0.14) return; d.on = true; nav.current.dataset.drag = ''; try { nav.current.setPointerCapture(e.pointerId); } catch { /* указатель уже отпущен */ } } const x = Math.max(0, Math.min(4, idx(e))); d.to = Math.round(x); th.current.style.transform = `translate3d(${x * 100}%, 0, 0) scale(1.07, 1.05)`; mark(d.to); };
   const end = (e) => { const d = drag.current; drag.current = null; if (!d?.on) return; delete nav.current.dataset.drag; th.current.style.transform = ''; mark(-1); if (e.type === 'pointerup') { skip.current = true; setTimeout(() => { skip.current = false; }, 60); go(list[d.to][0]); } };
-  return <nav class="tabs" ref={nav} style={{ '--at': at }} aria-label="Разделы" onPointerDown={(e) => { if (port && !e.button) drag.current = { x: idx(e), on: false, to: at }; }} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>{s.layout !== 'desk' && <i class="gl" key={LIVE && !turned() ? 'live' : 'flat'} {...(LIVE && !turned() ? { 'data-glass': 'panel' } : { 'data-flat': 'tabs' })} />}<i class="thumb" ref={th} />{list.map(([id, t, I]) => { const on = s.tab === id, n = id === 'friends' ? me.unread + me.requests : id === 'me' ? me.ach.filter((a) => a.n >= a.need && !a.got).length : id === 'shop' ? claims(me) : 0; return <button type="button" key={id} data-t={id} aria-current={on ? 'page' : undefined} onClick={() => { if (!skip.current) go(id); }}><I size={24} on={on} /><span>{t}</span>{n > 0 && <i class="badge">{n}</i>}</button>; })}</nav>;
+  return <nav class="tabs" ref={nav} style={{ '--at': at }} aria-label="Разделы" onPointerDown={(e) => { if (port && !e.button) drag.current = { x: idx(e), on: false, to: at }; }} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>{s.layout !== 'desk' && <i class="gl" key={LIVE && !turned() ? 'live' : 'flat'} {...(LIVE && !turned() ? { 'data-glass': 'panel' } : { 'data-flat': 'tabs' })} />}<i class="thumb" ref={th} />{list.map(([id, t, I]) => { const on = s.tab === id, n = bits(id, me); return <button type="button" key={id} data-t={id} aria-current={on ? 'page' : undefined} onClick={() => { if (!skip.current) go(id); }}><I size={24} on={on} /><span>{t}</span>{n > 0 && <i class="badge">{n}</i>}</button>; })}</nav>;
 }
 // Раздел собирается один раз и дальше только прячется: возврат мгновенный, прокрутка на месте
 function Keep({ on, C, under }) {
@@ -70,12 +73,12 @@ const NOTE = { coin: () => <Coin s={20} />, good: () => <Check size={20} />, bad
 let boot = document.getElementById('boot');
 function leaveBoot() {
   if (!boot) return; const b = boot; boot = null;
-  const img = new Image(); img.src = `./img/a-${S.me.ava % AVAS}.webp`;
+  const img = new Image(); img.src = `./img/a-${S.me.ava % AVAS}-0.webp`;
   Promise.race([Promise.all([document.fonts?.ready, img.decode?.().catch(() => {})]), new Promise((r) => setTimeout(r, 500))]).then(() => requestAnimationFrame(() => requestAnimationFrame(() => {
     b.classList.add('bye'); setTimeout(() => b.remove(), 260); window.__shown = performance.now();
     // Впрок: рейтинг, история и лица друзей
     warm('top:friends', 'top', { scope: 'friends' }); warm('top:all', 'top', { scope: 'all' }); warm('history', 'history', {});
-    for (const f of S.friends?.list || []) { const i = new Image(); i.src = `./img/a-${f.ava % AVAS}.webp`; i.decode?.().catch(() => {}); }
+    for (const f of S.friends?.list || []) { const i = new Image(); i.src = `./img/a-${f.ava % AVAS}-0.webp`; i.decode?.().catch(() => {}); }
   })));
 }
 
@@ -98,6 +101,7 @@ function App() {
   S.layout = layout; S.big = big;
   const dark = p.theme === 'dark' || (p.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches), tbl = s.ready && s.table && !s.me.fresh;
   useLayoutEffect(() => { const el = document.documentElement; el.dataset.swap = ''; el.dataset.theme = dark ? 'dark' : 'light';
+    document.querySelectorAll('[data-glass=tabs]').forEach((e) => { const c = getComputedStyle(e); for (const [k, v] of [['--lg-idle', '--mut'], ['--lg-accent', '--pri']]) if (e.style.getPropertyValue(k)) e.style.setProperty(k, c.getPropertyValue(v).trim()); });
     const t = setTimeout(() => delete el.dataset.swap, 260); return () => clearTimeout(t); }, [dark]);
   // Полоска над страницей в браузере телефона того же цвета, что и экран под ней
   useEffect(() => { if (!s.ready) return; const c = getComputedStyle(document.querySelector('.tbl') || document.documentElement).getPropertyValue(tbl ? '--tb' : '--bg').trim(); document.querySelector('meta[name=theme-color]').content = c; }, [s.ready, dark, tbl, s.table?.mode, p.bg]);
@@ -116,7 +120,7 @@ function App() {
         <Views s={s} />
         <Head s={s} />
         {s.tab === 'me' && layout !== 'desk' && <Layer s={s} />}
-        <Nav s={s} />
+        {LIVE && layout === 'port' && !turned() ? <GlassNav s={s} key="lens" /> : <Nav s={s} key="own" />}
       </div>}
       {s.burst > 0 && <Burst key={s.burst} />}
       {s.ready && <Sheets />}
