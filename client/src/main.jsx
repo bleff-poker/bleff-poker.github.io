@@ -96,7 +96,7 @@ function App() {
     document.querySelectorAll('[data-glass=tabs]').forEach((e) => { const c = getComputedStyle(e); for (const [k, v] of [['--lg-idle', '--mut'], ['--lg-accent', '--pri']]) if (e.style.getPropertyValue(k)) e.style.setProperty(k, c.getPropertyValue(v).trim()); });
     const t = setTimeout(() => delete el.dataset.swap, 260); return () => clearTimeout(t); }, [dark]);
   // Полоска над страницей в браузере телефона того же цвета, что и экран под ней
-  useEffect(() => { if (!s.ready) return; const c = getComputedStyle(document.querySelector('.tbl') || document.documentElement).getPropertyValue(tbl ? '--tb' : '--bg').trim(); document.querySelector('meta[name=theme-color]').content = c; }, [s.ready, dark, tbl, s.table?.mode]);
+  useEffect(() => { if (!s.ready) return; const c = getComputedStyle(document.querySelector('.tbl') || document.documentElement).getPropertyValue(tbl ? '--tb' : '--bg').trim(); document.querySelector('meta[name=theme-color]').content = c; }, [s.ready, dark, tbl, s.table?.mode, p.bg]);
   useEffect(() => setSound(p.sound !== false), [p.sound]);
   useEffect(() => { if (s.ready) leaveBoot(); else if (boot) boot.dataset.net = s.net; }, [s.ready, s.net]);
   return <div class={`host ${framed ? 'framed' : ''} ${big ? 'big' : ''}`}>

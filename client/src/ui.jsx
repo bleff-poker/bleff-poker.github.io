@@ -20,6 +20,12 @@ export function Card({ c, k = '', back = 'plain', dim, hit, wild, i = 0, note })
   return <span class={`card ${k} s${s} ${dim ? 'dim' : ''} ${hit ? 'hit' : ''} ${wild === r ? 'wild' : ''}`} style={{ '--i': i }} role="img" aria-label={`${RN[r]} ${SN[s]}`}><b class={r === 8 ? 'ten' : ''}>{RK[r]}</b><Suit s={s} /></span>;
 }
 
+// Карта лежит рубашкой вверх и переворачивается, когда становится известна
+export function Flip({ c = -1, k = '', back, i = 0, d = 0, note, ...p }) {
+  const up = c >= 0;
+  return <span class={`flip ${up ? 'up' : ''}`} style={{ '--i': i, '--d': `${d}ms` }}><span class="in"><span class="bk" aria-hidden={up}><Card c={-1} k={k} back={back} note={up ? '' : note} /></span>{up && <span class="fc"><Card c={c} k={k} {...p} /></span>}</span></span>;
+}
+
 // ---------- картинки и иконки ----------
 // Режим показан своими картами: две на руках, сплошные вопросы, колода с шестёрки
 const FACES = { classic: [48, 45], silly: ['?', '?', '?'], short: [16, 21, 27] };
@@ -154,3 +160,8 @@ export const Burst = () => <div class="burst" aria-hidden="true">{Array.from({ l
 export const suitOf = (me) => +(me.prefs.suit || 's0').slice(1) || 0;
 export const PCard = ({ ava, name, suit, children, onFace, s = 112 }) => { const c = <span class={`corner s${suit}`}><b>{(name.trim()[0] || 'A').toUpperCase()}</b><Suit s={suit} size={22} /></span>; return <div class="pcard">{c}<button type="button" class="pic" aria-label="Сменить лицо" onClick={onFace}><Ava key={ava} ava={ava} s={s} /></button>{children}{c}</div>; };
 export const SuitPick = ({ value, onChange }) => <div class="seg suits" style={{ '--n': 4, '--at': value }} role="radiogroup" aria-label="Масть"><i class="thumb" />{SUITS.map((I, i) => <button type="button" role="radio" aria-checked={i === value} aria-label={['Пики', 'Черви', 'Бубны', 'Трефы'][i]} onClick={() => onChange(i)}><I size={22} /></button>)}</div>;
+
+// ---------- вид стола ----------
+export const TABLES = [['glow', 'Свет'], ['oval', 'Овал'], ['graph', 'Графит'], ['light', 'Светлый']];
+export const tableOf = (me) => (TABLES.some(([k]) => k === me?.prefs.bg) ? me.prefs.bg : 'glow');
+export const TablePick = ({ value, onChange, mode = 'classic' }) => <div class="tpick" role="radiogroup" aria-label="Вид стола">{TABLES.map(([k, t]) => <button type="button" role="radio" key={k} aria-checked={value === k} onClick={() => onChange(k)}><span class="tv tone" data-b={k} data-m={mode} aria-hidden="true">{k === 'oval' && <i class="rim" />}<span><i /><i /><i /></span><u /></span><b>{t}</b></button>)}</div>;
