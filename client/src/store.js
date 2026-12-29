@@ -1,6 +1,10 @@
 import { createContext } from 'preact';
 import { useContext, useEffect, useReducer } from 'preact/hooks';
 import { playFor, beep } from './sound.js';
+import * as solo from './solo.js';
+
+// SOLO подставляет сборка: версия для GitHub Pages, где игра идёт с ботами прямо в браузере
+export const LOCAL = SOLO;
 
 export const S = { ready: false, net: 'connecting', me: null, table: null, tours: null, friends: null, info: null, tab: 'play', sheet: null, toasts: [], chat: [], bubbles: {}, tourEnd: null, invite: null, dm: null, view: 'auto', rot: false, unreadChat: 0, sub: null, dir: '', stake: 1, pre: 0, burst: 0 };
 const subs = new Set();
@@ -48,15 +52,15 @@ async function hello() {
   try {
     // Первый запрос страница отправила ещё до загрузки программы, см. index.html
     const first = window.__hello; window.__hello = null;
-    const r = (await first) || (await post('api/hello', { visitor: new URLSearchParams(location.search).get('v') || '' }));
+    const r = LOCAL ? await solo.hello() : (await first) || (await post('api/hello', { visitor: new URLSearchParams(location.search).get('v') || '' }));
     token = r.token; connect(); if (r.s && !S.ready) set({ ...r.s, ready: true, table: stamp(r.s.table) });
   } catch { set({ net: 'offline' }); setTimeout(hello, 2500); }
 }
 function connect() {
   if (mode === 'poll') return poll();
   let opened = false, w;
-  try { w = ws = new WebSocket(wsUrl()); } catch { mode = 'poll'; return poll(); }
-  const guard = setTimeout(() => { if (!opened && ws === w) { ws = null; try { w.close(); } catch {} mode = 'poll'; poll(); } }, 4000);
+  try { w = ws = LOCAL ? new solo.Sock() : new WebSocket(wsUrl()); } catch { mode = 'poll'; return poll(); }
+  const guard = setTimeout(() => { if (!LOCAL && !opened && ws === w) { ws = null; try { w.close(); } catch {} mode = 'poll'; poll(); } }, 4000);
   w.onopen = () => w.send(JSON.stringify({ t: 'auth', token }));
   w.onmessage = (e) => {
     const m = JSON.parse(e.data);

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Door, Chat, Help, UserPlus, Check, Smile, Minus, Plus, ArrowUp, ChevronUp, Timer as Clock } from './icons.jsx';
-import { useS, S, set, run, fmt, toast } from './store.js';
+import { useS, S, set, run, fmt, toast, LOCAL } from './store.js';
 import { Ava, Count, Flip, Num, tableOf, REACT, MOOD, warmFaces, RuleTile, Say, Slide, Suit, open, turned as isTurned } from './ui.jsx';
 import { calm, dealTime, fit, play, snap, tossMine } from './fx.js';
 
@@ -37,7 +37,7 @@ function Pot({ v }) {
     const w = v.result.winners, me = w.find((x) => x.i === v.you), foldWin = v.result.kind === 'fold';
     return <div class="pot res" key="res" aria-live="polite"><span class="potrow"><span class="winrow">{w.slice(0, 3).map((x) => { const p = v.seats[x.i]; return p && <Ava key={x.i} ava={p.ava} bot={p.bot} s={50} mood={1} />; })}</span><span class="pt"><strong class={me ? 'ours' : ''}>{me ? `+${fmt(me.amount)}` : w.length > 2 ? `${w[0].name} и ещё ${w.length - 1}` : w.map((x) => x.name).join(' и ')}</strong><small>{foldWin ? (me ? 'Все сбросили карты' : `Забирает ${fmt(w[0].amount)}`) : me?.combo || w[0].combo}</small></span></span></div>;
   }
-  if (v.phase === 'idle') return <div class="pot" key="idle"><small>{v.tour ? 'Турнир начинается' : 'Ждём игроков'}</small>{v.code && <button type="button" class="btn sm" onClick={() => open('invite')}><UserPlus size={20} />Позвать</button>}</div>;
+  if (v.phase === 'idle') return <div class="pot" key="idle"><small>{v.tour ? 'Турнир начинается' : 'Ждём игроков'}</small>{v.code && !LOCAL && <button type="button" class="btn sm" onClick={() => open('invite')}><UserPlus size={20} />Позвать</button>}</div>;
   return <div class="pot" key="pot"><span class="sumrow"><small>Банк</small><strong><Count v={v.pot} /></strong></span>{v.rule && v.boards[0].length > 0 && <button type="button" class="rule-tag" onClick={() => toast(v.rule.text)}><RuleTile id={v.rule.id} s={22} />{v.rule.name}{v.rule.trump !== undefined && <Suit s={v.rule.trump} size={13} />}</button>}</div>;
 }
 
@@ -151,7 +151,7 @@ export function TableScreen() {
     <header class="thead">
       <button type="button" class="ic" data-flat="button" aria-label="Выйти из-за стола" onClick={() => (t || (me?.inHand && !me.folded && v.phase !== 'show' && v.phase !== 'idle') ? open('exit') : run('leave'))}><Door size={24} /></button>
       <div class="tinfo"><h1>{t ? t.name : v.modeName}</h1><small>{t && <><b>{t.rank}</b> из {t.left}<i /></>}{fmt(v.sb)}/{fmt(v.bb)}{t && <><i /><Clock size={14} />{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</>}</small></div>
-      {v.code && <button type="button" class="ic" data-flat="button" onClick={() => open('invite')} aria-label={`Код стола ${v.code}, пригласить`}><UserPlus size={24} /></button>}
+      {v.code && !LOCAL && <button type="button" class="ic" data-flat="button" onClick={() => open('invite')} aria-label={`Код стола ${v.code}, пригласить`}><UserPlus size={24} /></button>}
       <button type="button" class="ic" data-flat="button" aria-label="Правила и комбинации" onClick={() => open('help')}><Help size={24} /></button>
       <button type="button" class="ic chatbtn" data-flat="button" aria-label={`Чат${s.unreadChat ? `, новых: ${s.unreadChat}` : ''}`} onClick={() => { set({ unreadChat: 0 }); open('chat'); }}><Chat size={24} />{s.unreadChat > 0 && <i class="badge">{Math.min(9, s.unreadChat)}</i>}</button>
     </header>

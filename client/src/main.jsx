@@ -2,7 +2,7 @@ import { render } from 'preact';
 import { auto, glass as lib } from '../vendor/liquid-glass/liquid-glass.mjs';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { SpadeLine, Trophy, Users, User, Storefront, Monitor, Smartphone, Rotate, ChevronLeft, PlusS, Pencil, Signal, Wifi, Battery, Check, Warn, Dots, SquarePlus, Hash, BookOpen, UserPlus, Art } from './icons.jsx';
-import { useS, S, set, start, Shown, warm } from './store.js';
+import { useS, S, set, start, Shown, warm, LOCAL } from './store.js';
 import { setSound, unlock } from './sound.js';
 import { TableScreen } from './table.jsx';
 import { Play, Tours, Friends, Cabinet, Shop, Sheets, Welcome, SUBS, SubPage } from './screens.jsx';
@@ -13,7 +13,7 @@ const claims = (me) => (me.daily.ready ? 1 : 0) + (me.refill.ok && !me.refill.in
 const go = (id) => set({ tab: id, sub: null });
 
 const Bal = ({ me }) => <button type="button" class="bal" {...glass('button')} onClick={() => open('wallet')} aria-haspopup="dialog" aria-label={`Фишек: ${me.chips}. Открыть кошелёк`}><Coin s={18} /><b><Count v={me.chips} /></b><PlusS size={18} /></button>;
-const MENU = [[SquarePlus, 'Свой стол', () => open('create')], [Hash, 'Войти по коду', () => open('join')], [Trophy, 'Новый турнир', () => open('tourCreate')], [BookOpen, 'Правила', () => open('rules')]];
+const MENU = [[SquarePlus, 'Свой стол', () => open('create')], ...(LOCAL ? [] : [[Hash, 'Войти по коду', () => open('join')]]), [Trophy, 'Новый турнир', () => open('tourCreate')], [BookOpen, 'Правила', () => open('rules')]];
 function More({ s }) {
   const [on, setOn] = useState(false), live = LIVE && !turned(), list = s.big ? MENU : [...MENU, [Rotate, 'Повернуть экран', () => set({ rot: !s.rot })]];
   const items = list.map(([I, t, f]) => <button type="button" key={t} onClick={() => { setOn(false); f(); }}><I size={24} />{t}</button>);
@@ -25,7 +25,7 @@ function Head({ s }) {
   const me = s.me, port = s.layout === 'port';
   return <header class="bar-top">{s.tab === 'play' && port ? <button type="button" class="hello" aria-label="Кабинет" onClick={() => go('me')}><Ava ava={me.ava} s={40} /><span><b>{me.name}{me.plus > 0 && <PlusTag />}</b><small>Уровень {me.level}</small></span></button> : <h1>{TABS.find((t) => t[0] === s.tab)[1]}</h1>}
     <Bal me={me} />
-    {/play|tours/.test(s.tab) ? <More s={s} /> : s.tab === 'friends' ? <button type="button" class="ic" {...glass('button')} aria-label="Добавить друга" onClick={() => open('add')}><UserPlus size={24} /></button> : s.tab === 'me' ? <button type="button" class="ic" {...glass('button')} aria-label="Изменить имя и аватар" onClick={() => open('name')}><Pencil size={22} /></button> : null}</header>;
+    {/play|tours/.test(s.tab) ? <More s={s} /> : s.tab === 'friends' && !LOCAL ? <button type="button" class="ic" {...glass('button')} aria-label="Добавить друга" onClick={() => open('add')}><UserPlus size={24} /></button> : s.tab === 'me' ? <button type="button" class="ic" {...glass('button')} aria-label="Изменить имя и аватар" onClick={() => open('name')}><Pencil size={22} /></button> : null}</header>;
 }
 // В Chrome панель целиком из репозитория: стекло и капля-линза, её можно взять и тащить
 const bits = (id, me) => (id === 'friends' ? me.unread + me.requests : id === 'me' ? me.ach.filter((a) => a.n >= a.need && !a.got).length : id === 'shop' ? claims(me) : 0);

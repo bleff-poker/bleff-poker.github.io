@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Hash, UserPlus, Check, Timer, SpadeLine, ChevronLeft, ChevronRight, Copy, Pencil, Sun, Moon, SunMoon, Sound, Bulb, Palette, Key, Swap, LogOut, Monitor, Smartphone, Rotate, Lock, LockS, User, ArrowUp, X, Bot, PlusS, Chat, Gift, UserMinus, Flash, Apple, Art } from './icons.jsx';
-import { useS, useData, useShown, S, set, run, call, fmt, toast, plural, sync, party, away } from './store.js';
+import { useS, useData, useShown, S, set, run, call, fmt, toast, plural, sync, party, away, LOCAL } from './store.js';
 import { calm, foldFx } from './fx.js';
 import { TablePick, tableOf, affordable, Ava, AVAS, Hero, Ring, Bar, Card, Coin, Count, Done, Fan, Li, Num, Row, RuleTile, Seg, Sheet, PCard, Pic, Plus2, REACT, Stakes, Sum, Switch, Logo, open, close, short } from './ui.jsx';
 import { ChatBox, copy } from './table.jsx';
@@ -106,8 +106,8 @@ export function Tours() {
     <section class="grp"><header class="hd"><h2>Быстрые</h2><small>6 игроков, старт сразу</small></header><div class="fast">{T.quick.map((c, i) => <div key={c.id} data-on={c.in || undefined}><Img n={['chip-1', 'chip-2', 'chip-3'][i] || 'chip-3'} />
       <dl>{c.prizes.slice(0, 2).map((p, k) => <div key={k}><dt>{k + 1} место</dt><dd>{fmt(p)}</dd></div>)}</dl>
       <p>{c.in ? <span class="go">{c.startIn ? <>Старт <Left c={c} /></> : 'Ждём начала'}</span> : c.people ? <Faces c={c} n={3} s={22} /> : null}</p>{act(c)}</div>)}</div></section>
-    <section class="mytour"><Img n="tickets" /><div><h2>Турнир с друзьями</h2><small>Создайте свой и отправьте друзьям код</small></div><div class="pair">{!my && <button type="button" class="btn pri" onClick={() => open('tourCreate')}>Создать</button>}<button type="button" class="btn" onClick={() => open('join')}><Hash size={20} />Ввести код</button></div>
-      {T.own.length > 0 && <div class="list">{T.own.map((c) => <div class="own1" key={c.id}><div class="li"><span class="lt"><b>{c.name}</b><small>{c.modeName}, {c.count} из {c.size}{c.prizes[0] > 0 && `, приз\u00a0${fmt(c.prizes[0])}`}</small></span><Faces c={c} n={3} s={28} />{act(c)}</div>{c.in && <div class="pair"><button type="button" class="btn" onClick={() => copy(c.code)} aria-label={`Скопировать код ${c.code}`}><Copy size={18} />{c.code}</button><button type="button" class="btn" onClick={() => open('invite')}>Позвать</button>{c.host && <button type="button" class="btn pri" onClick={() => run('tourStart')}>Начать</button>}</div>}</div>)}</div>}</section>
+    <section class="mytour"><Img n="tickets" /><div><h2>{LOCAL ? 'Свой турнир' : 'Турнир с друзьями'}</h2><small>{LOCAL ? 'Режим, взнос и число игроков выбираете вы' : 'Создайте свой и отправьте друзьям код'}</small></div><div class="pair">{!my && <button type="button" class="btn pri" onClick={() => open('tourCreate')}>Создать</button>}{!LOCAL && <button type="button" class="btn" onClick={() => open('join')}><Hash size={20} />Ввести код</button>}</div>
+      {T.own.length > 0 && <div class="list">{T.own.map((c) => <div class="own1" key={c.id}><div class="li"><span class="lt"><b>{c.name}</b><small>{c.modeName}, {c.count} из {c.size}{c.prizes[0] > 0 && `, приз\u00a0${fmt(c.prizes[0])}`}</small></span><Faces c={c} n={3} s={28} />{act(c)}</div>{c.in && <div class="pair">{!LOCAL && <><button type="button" class="btn" onClick={() => copy(c.code)} aria-label={`Скопировать код ${c.code}`}><Copy size={18} />{c.code}</button><button type="button" class="btn" onClick={() => open('invite')}>Позвать</button></>}{c.host && <button type="button" class="btn pri" onClick={() => run('tourStart')}>Начать</button>}</div>}</div>)}</div>}</section>
   </div>;
 }
 function TourEnd({ e }) {
@@ -121,6 +121,7 @@ export function Friends() {
   const s = useS(), F = s.friends, [scope, setScope] = useState('friends'), top = useData('top:' + scope, 'top', { scope }, F.list.length);
   const none = !F.list.length && !F.incoming.length && !F.outgoing.length;
   return <div class="page friends"><div class="cols"><div>
+    {LOCAL && <small class="mut note">Это тестовые друзья: им можно написать и передать фишки. Настоящие появятся в сетевой версии</small>}
     {F.incoming.length > 0 && <section class="grp"><h2>Хотят дружить</h2><div class="list">{F.incoming.map((f) => <div class="li fr" key={f.id}><Ava {...f} s={48} /><span class="lt"><b>{f.name}</b></span><button type="button" class="btn sm" onClick={() => run('delFriend', { id: f.id })}>Нет</button><button type="button" class="btn pri sm" onClick={() => run('addFriend', { id: f.id })}>Принять</button></div>)}</div></section>}
     {(F.list.length > 0 || F.outgoing.length > 0) && <div class="list">{F.list.map((f) => <div class="li fr" key={f.id}><button type="button" class="fmain" onClick={() => open('player', { id: f.id, f })}><Ava {...f} s={48} on={f.online} /><span class="lt"><b>{f.name}{f.plus && <Plus2 />}</b><small class={f.online ? 'go' : ''}>{f.where}</small></span></button>{f.canJoin && !s.table ? <button type="button" class="btn soft sm" onClick={() => run('joinFriend', { id: f.id })}>Подсесть</button> : <button type="button" class="ico" aria-label={`Написать: ${f.name}`} onClick={() => openDm(f)}><Chat size={24} />{f.unread > 0 && <i class="badge">{f.unread}</i>}</button>}<button type="button" class="ico" aria-label={`Передать фишки: ${f.name}`} onClick={() => openDm(f, true)}><Gift size={24} /></button></div>)}
       {F.outgoing.map((f) => <div class="li fr wait" key={f.id}><Ava {...f} s={48} /><span class="lt"><b>{f.name}</b><small>Ещё не ответил</small></span><button type="button" class="ico" aria-label={`Отозвать заявку: ${f.name}`} onClick={() => run('delFriend', { id: f.id })}><X size={22} /></button></div>)}</div>}
@@ -237,8 +238,8 @@ function Settings() {
       {s.big ? <Seg label="Экран" value={s.view} onChange={(v) => set({ view: v })} options={[['auto', <><Monitor size={18} />Компьютер</>], ['port', <><Smartphone size={18} />Телефон</>], ['land', <><Smartphone size={18} class="side90" />Боком</>]]} /> : <Seg label="Экран" value={s.rot} onChange={(v) => set({ rot: v })} options={[[false, <><Smartphone size={18} />Как держу</>], [true, <><Rotate size={18} />Повернуть</>]]} />}</section>
     <section class="grp"><h2>Стол</h2><TablePick value={tableOf(s.me)} onChange={(v) => up({ bg: v })} /></section>
     <section class="grp"><h2>Игра</h2><div class="list"><Switch icon={Sound} label="Звук" value={p.sound !== false} onChange={(v) => up({ sound: v })} /><Switch icon={Palette} label="Четыре цвета мастей" value={p.four} onChange={(v) => up({ four: v })} /><Switch icon={Bulb} label="Подсказывать комбинацию" value={p.hint !== false} onChange={(v) => up({ hint: v })} /></div></section>
-    <section class="grp"><h2>Быстрый вход</h2><div class="list">{SVC.map(([k, t, I]) => { const on = s.me.links.includes(k), can = s.info.auth[k]; return <Li key={k} pic={<span class="tile"><I size={24} /></span>} title={t} end={on ? <Done t="Привязан" /> : can ? <button type="button" class="btn soft sm" onClick={() => away('social', { p: k })}>Привязать</button> : 'Скоро'} />; })}</div></section>
-    <section class="grp"><h2>Аккаунт</h2><div class="list"><Li icon={User} title="Имя и аватар" onClick={() => open('name')} /><Li icon={Key} title="Пароль" end={s.me.hasPass ? 'Задан' : 'Не задан'} onClick={() => open('pass')} /><Li icon={Swap} title="Войти в другой" onClick={() => open('login')} />{(s.me.hasPass || s.me.links.length > 0) && <Li icon={LogOut} title="Выйти" danger go={false} onClick={() => run('logout', {}, sync)} />}</div><small class="mut note">{s.me.hasPass ? 'Вход с любого устройства по имени и паролю. ' : 'С паролем можно войти с другого устройства. '}Фишки игровые, на деньги не меняются.</small></section>
+    {!LOCAL && <section class="grp"><h2>Быстрый вход</h2><div class="list">{SVC.map(([k, t, I]) => { const on = s.me.links.includes(k), can = s.info.auth[k]; return <Li key={k} pic={<span class="tile"><I size={24} /></span>} title={t} end={on ? <Done t="Привязан" /> : can ? <button type="button" class="btn soft sm" onClick={() => away('social', { p: k })}>Привязать</button> : 'Скоро'} />; })}</div></section>}
+    <section class="grp"><h2>Аккаунт</h2><div class="list"><Li icon={User} title="Имя и аватар" onClick={() => open('name')} />{!LOCAL && <><Li icon={Key} title="Пароль" end={s.me.hasPass ? 'Задан' : 'Не задан'} onClick={() => open('pass')} /><Li icon={Swap} title="Войти в другой" onClick={() => open('login')} /></>}{(s.me.hasPass || s.me.links.length > 0) && <Li icon={LogOut} title="Выйти" danger go={false} onClick={() => run('logout', {}, sync)} />}</div><small class="mut note">{LOCAL ? 'Прогресс хранится только в этом браузере. ' : s.me.hasPass ? 'Вход с любого устройства по имени и паролю. ' : 'С паролем можно войти с другого устройства. '}Фишки игровые, на деньги не меняются.</small></section>
   </div>;
 }
 
@@ -248,20 +249,20 @@ const ModePick = ({ value, onChange }) => <div class="mpick" role="radiogroup" a
 function CreateTable() {
   const s = useS(), [d, setD] = useState({ mode: s.mode || 'silly', stake: affordable(s.info.stakes, s.stake, s.me.chips, (x) => x.buy), bots: 3, level: 'normal' }), up = (k) => (v) => setD({ ...d, [k]: v }), st = s.info.stakes[d.stake], max = 5;
   const buy = (x) => x.buy, bots = Math.min(d.bots, max);
-  return <Sheet title="Свой стол" cta={<button type="button" class="btn pri big" disabled={s.me.chips < buy(st)} onClick={() => run('create', { ...d, bots }, (r) => { close(); toast(`Код стола: ${r.code}`); })}>Открыть за {fmt(buy(st))}</button>}>
+  return <Sheet title="Свой стол" cta={<button type="button" class="btn pri big" disabled={s.me.chips < buy(st)} onClick={() => run('create', { ...d, bots }, (r) => { close(); if (!LOCAL) toast(`Код стола: ${r.code}`); })}>Открыть за {fmt(buy(st))}</button>}>
     <ModePick value={d.mode} onChange={up('mode')} /><Stakes value={d.stake} onChange={up('stake')} list={s.info.stakes} chips={s.me.chips} buy={buy} />
-    <Row label={bots ? `Боты: ${bots}` : 'Без ботов, только друзья'}><div class="slots" role="group" aria-label="Число ботов">{Array.from({ length: max }, (_, i) => <button type="button" class={i < bots ? 'on' : ''} aria-label={`Ботов: ${i + 1}`} aria-pressed={i < bots} onClick={() => up('bots')(bots === i + 1 ? i : i + 1)}>{i < bots ? <Bot size={24} /> : <PlusS size={20} />}</button>)}</div></Row>
+    <Row label={bots ? `Боты: ${bots}` : 'Без ботов, только друзья'}><div class="slots" role="group" aria-label="Число ботов">{Array.from({ length: max }, (_, i) => <button type="button" class={i < bots ? 'on' : ''} aria-label={`Ботов: ${i + 1}`} aria-pressed={i < bots} onClick={() => up('bots')(bots === i + 1 && (i || !LOCAL) ? i : i + 1)}>{i < bots ? <Bot size={24} /> : <PlusS size={20} />}</button>)}</div></Row>
     {bots > 0 && <Seg label="Сила ботов" value={d.level} onChange={up('level')} options={[['easy', 'Слабые'], ['normal', 'Средние'], ['hard', 'Сильные']]} />}</Sheet>;
 }
 function TourCreate() {
   const s = useS(), free = !s.me.plus, left = s.me.toursLeft, F = s.info.tourFree, [d, setD] = useState({ name: '', mode: 'silly', buy: 500, size: 6, speed: 'fast', bots: true }), up = (k) => (v) => setD({ ...d, [k]: v });
-  return <Sheet title="Новый турнир" cta={free && !left && !s.me.tour ? <button type="button" class="btn pri big" onClick={() => open('plus')}>Снять ограничение с Plus</button> : <button type="button" class="btn pri big" disabled={!!s.me.tour} onClick={() => run('tourCreate', d, (r) => { close(); set({ tab: 'tours' }); toast(`Код турнира: ${r.code}`); })}>{s.me.tour ? 'Вы уже в турнире' : 'Создать'}{!s.me.tour && d.buy > 0 && ` за ${fmt(d.buy)}`}</button>}>
+  return <Sheet title="Новый турнир" cta={free && !left && !s.me.tour ? <button type="button" class="btn pri big" onClick={() => open('plus')}>Снять ограничение с Plus</button> : <button type="button" class="btn pri big" disabled={!!s.me.tour} onClick={() => run('tourCreate', d, (r) => { close(); set({ tab: 'tours' }); if (!LOCAL) toast(`Код турнира: ${r.code}`); })}>{s.me.tour ? 'Вы уже в турнире' : 'Создать'}{!s.me.tour && d.buy > 0 && ` за ${fmt(d.buy)}`}</button>}>
     {free && <button type="button" class="limit" onClick={() => open('plus')}><Art n="trophy" /><span><b>{left ? `Сегодня доступен ${left} турнир` : 'На сегодня турниры закончились'}</b>Без подписки {F.perDay} в день, до {F.size} игроков</span><Plus2 /></button>}<ModePick value={d.mode} onChange={up('mode')} />
     <label class="inp"><input aria-label="Название" maxLength={24} placeholder={`Турнир ${s.me.name}`} value={d.name} onInput={(e) => up('name')(e.target.value)} /></label>
     <Row label="Игроков"><Seg label="Игроков" value={d.size} onChange={up('size')} options={[2, 4, 6, 12, 18].map((n) => [n, free && n > F.size ? <><Lock size={14} />{n}</> : n, free && n > F.size])} /></Row>
     <Row label="Взнос"><Seg label="Взнос" value={d.buy} onChange={up('buy')} options={[0, 500, 1000, 5000, 10000].map((n) => [n, n ? short(n) : 'Нет', n > s.me.chips])} /></Row>
     <Row label="Блайнды растут каждые"><Seg label="Рост блайндов" value={d.speed} onChange={up('speed')} options={[['fast', <><Flash size={18} />1,5 мин</>], ['normal', <><Timer size={16} />3,5 мин</>]]} /></Row>
-    <div class="list"><Switch icon={Bot} label="Добрать ботами" value={d.bots} onChange={up('bots')} /></div></Sheet>;
+    {!LOCAL && <div class="list"><Switch icon={Bot} label="Добрать ботами" value={d.bots} onChange={up('bots')} /></div>}</Sheet>;
 }
 function Join() {
   const [c, setC] = useState(''), go = (code) => run('join', { code }, (r) => { close(); if (r.tour) set({ tab: 'tours' }); });
@@ -275,8 +276,8 @@ export function Welcome() {
     <Logo />
     <PCard ava={ava} name={n} onFace={() => setAva((ava + 1) % AVAS)}><input aria-label="Имя в игре" maxLength={14} autocomplete="nickname" value={n} placeholder="Ваше имя" onInput={(e) => setN(e.target.value)} /><small>Нажмите на портрет</small></PCard>
     <button class="btn pri big" type="submit" disabled={!ok}>Начать игру</button>
-    <Social />
-    <button type="button" class="btn quiet" onClick={() => open('login')}>У меня есть аккаунт</button>
+    {LOCAL ? <small class="mut center">Пробная версия: соперники — боты, прогресс хранится в этом браузере</small> : <><Social />
+    <button type="button" class="btn quiet" onClick={() => open('login')}>У меня есть аккаунт</button></>}
   </form></main>;
 }
 function Name() {
