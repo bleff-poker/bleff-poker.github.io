@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { EyeOff, Smile, Sparkle, Hash, UserPlus, Check, Timer, SpadeLine, ChevronLeft, ChevronRight, Copy, Pencil, Sun, Moon, SunMoon, Sound, Bulb, Palette, Key, Swap, LogOut, Hand, Vibrate, Lock, User, ArrowUp, X, Bot, PlusS, Chat, Gift, UserMinus, Flash, Apple, Art } from './icons.jsx';
 import { useS, useData, useShown, S, set, run, call, fmt, toast, plural, sync, party, away, LOCAL } from './store.js';
 import { still, foldFx } from './fx.js';
@@ -28,10 +28,23 @@ const Goofy = ({ t }) => <span class="goofy">{[...t].map((c, i) => <i key={i} st
 const DECK = ['classic', 'silly', 'short', 'duel'];
 const nick = (n) => n.replace('Короткая колода', 'Короткая');
 const ModeFace = ({ id, name }) => <><span class="mt"><b class="nm">{id === 'silly' ? <Goofy t={name} /> : nick(name)}</b><small>{MODE[id]}</small></span>{id === 'duel' ? <><span class="duelists" aria-hidden="true"><Img n="duel-l" /><Img n="duel-r" /></span><em class="soon">Скоро</em></> : <Pic id={id} />}</>;
+// На телефоне режимы листаются по одному, на большом экране лежат рядом. Первым открывается тот, в который играли последним
+const LAST = 'bleff-mode', lastMode = () => { try { return Math.max(0, DECK.indexOf(localStorage.getItem(LAST))); } catch { return 0; } };
+function Deck() {
+  const s = useS(), el = useRef(), [at, setAt] = useState(lastMode), flat = () => el.current.scrollWidth <= el.current.clientWidth + 2;
+  const stepOf = () => el.current.children[1].offsetLeft - el.current.children[0].offsetLeft;
+  // Картинка внутри карточки чуть отстаёт от пальца: у карточки появляется глубина
+  const draw = () => { const d = el.current; if (!d) return; const max = d.scrollWidth - d.clientWidth, x = d.scrollLeft, w = stepOf(); setAt(max > 2 && x > max - 4 ? DECK.length - 1 : max > 2 ? Math.min(DECK.length - 1, Math.round(x / w)) : 0); [...d.children].forEach((c, i) => c.style.setProperty('--p', max > 2 ? Math.max(-1, Math.min(1, (Math.min(i * w, max) - x) / w)).toFixed(3) : 0)); };
+  const go = (i, how = 'smooth') => el.current.scrollTo({ left: i * stepOf(), behavior: how });
+  useLayoutEffect(() => { if (!flat()) go(lastMode(), 'instant'); draw(); const o = new ResizeObserver(draw); o.observe(el.current); return () => o.disconnect(); }, []);
+  const tap = (id, soon) => { if (soon) return open('duel'); try { localStorage.setItem(LAST, id); } catch { /* не запомнили */ } set({ mode: id }); open('sit', { id }); };
+  return <section class="modes" aria-label="Режимы"><div class="deck" ref={el} onScroll={draw}>{DECK.map((id) => { const { name, soon } = s.info.modes[id]; return <button type="button" key={id} data-m={id} class="mode" onClick={() => tap(id, soon)} aria-label={soon ? `${name}, скоро. Что известно` : `Играть: ${name}`}><ModeFace id={id} name={name} />{!soon && <span class="mgo" aria-hidden="true">Играть</span>}</button>; })}</div>
+    <div class="mdots">{DECK.map((id, i) => <button type="button" key={id} aria-label={nick(s.info.modes[id].name)} aria-current={i === at || undefined} onClick={() => go(i)}><i /></button>)}</div></section>;
+}
 export function Play() {
   const s = useS(), me = s.me;
   return <div class="page play">
-    <section class="deck" aria-label="Режимы">{DECK.map((id) => { const { name, soon } = s.info.modes[id]; return <button type="button" key={id} data-m={id} class="mode" onClick={() => { if (soon) return open('duel'); set({ mode: id }); open('sit', { id }); }} aria-label={soon ? `${name}, скоро. Что известно` : `Играть: ${name}`}><ModeFace id={id} name={name} /></button>; })}</section>
+    <Deck />
     <div class="aside">
       {me.refill.ok && <section class="promo"><Art n="coin_multiple" s={36} /><span class="lt"><b>Фишки кончились</b><small>2 000 каждый час</small></span><button type="button" class="btn pri sm" disabled={me.refill.inMs > 0} onClick={refill}>{me.refill.inMs > 0 ? `${Math.ceil(me.refill.inMs / 60000)} мин` : 'Взять'}</button></section>}
       {me.daily.ready && <section class="promo"><Art n="gift" s={36} /><span class="lt"><b>Бонус дня</b><Days /></span><button type="button" class="btn pri sm" onClick={daily}>+{fmt(me.daily.list[me.daily.streak % 7])}</button></section>}
