@@ -32,6 +32,8 @@ CREATE TABLE IF NOT EXISTS links (provider TEXT, sub TEXT, uid INTEGER, PRIMARY 
 CREATE TABLE IF NOT EXISTS orders (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, pack TEXT, chips INTEGER, rub INTEGER, pay TEXT UNIQUE, status TEXT DEFAULT 'new', ts INTEGER);
 CREATE INDEX IF NOT EXISTS hist_uid ON hist (uid, id);
 CREATE TABLE IF NOT EXISTS tickets (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, kind TEXT, text TEXT, ts INTEGER);
+CREATE TABLE IF NOT EXISTS shots (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, tid INTEGER DEFAULT 0, mini TEXT, data TEXT, ts INTEGER);
+CREATE INDEX IF NOT EXISTS shots_uid ON shots (uid, tid);
 CREATE TABLE IF NOT EXISTS moves (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, ts INTEGER, title TEXT, delta INTEGER);
 CREATE INDEX IF NOT EXISTS moves_uid ON moves (uid, id);
 CREATE TABLE IF NOT EXISTS awards (uid INTEGER, k INTEGER, by TEXT, place INTEGER, sum INTEGER, got INTEGER DEFAULT 0, PRIMARY KEY (uid, k, by));
@@ -94,6 +96,7 @@ const SHOP = {
 // Что игрок настраивает под себя. Темп ботов действует, только пока он за столом один живой
 const PREFS = ['sound', 'vibro', 'theme', 'four', 'hint', 'bg', 'suit', 'sure', 'swipe', 'emo', 'lefty', 'calm', 'wake', 'peek', 'pace', 'deco'];
 const PACE = { slow: 1.7, fast: 0.4 };
+const SHOT = 600000; // предел одного фото в обращении, знаков base64
 const day = today, GUESS = 250;
 const guessView = (u) => { const r = riddle(day()), g = u.data.guess, done = g?.d === r.d; return { board: r.board, hands: r.hands, prize: GUESS, ...(done && { pick: g.pick, win: r.win, names: r.names, five: r.five }) }; };
 const week = () => Math.floor((day() + 3) / 7), WEEK = 7 * 86400e3, weekFrom = (k) => (k * 7 - 3) * 86400e3 - 5 * 3600e3;
@@ -408,15 +411,25 @@ const API = {
     for (const x of conns) switchTo(x, n);
     db.prepare('DELETE FROM users WHERE id = ?').run(id);
     for (const q of ['DELETE FROM friends WHERE a = ? OR b = ?', 'DELETE FROM dms WHERE a = ? OR b = ?']) db.prepare(q).run(id, id);
-    for (const t of ['hist', 'links', 'moves', 'tickets', 'visitors', 'awards']) db.prepare(`DELETE FROM ${t} WHERE uid = ?`).run(id);
+    for (const t of ['hist', 'links', 'moves', 'tickets', 'visitors', 'awards', 'shots']) db.prepare(`DELETE FROM ${t} WHERE uid = ?`).run(id);
     if (c.visitor) Q.setVis.run(c.visitor, n.id);
     cache.delete(id); rt.delete(id); for (const f of friends) if (online(f)) pushFriends(f);
     return { switched: true };
   },
-  ticket: (u, { kind, text }) => {
-    text = String(text || '').trim().slice(0, 1000); if (text.length < 5) fail('Напишите чуть подробнее');
+  // Фото к обращению приходит отдельно и ждёт отправки. Неотправленных храним не больше трёх
+  ticketPhoto: (u, { data = '', mini }) => {
+    const jpg = (x, max) => typeof x === 'string' && x.length <= max && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(x);
+    if (!jpg(mini, 40000) || !(jpg(data, SHOT) || (process.env.SOLO && data === ''))) fail('Не удалось прикрепить фото');
+    if (db.prepare('SELECT COUNT(*) n FROM shots WHERE uid = ? AND ts > ?').get(u.id, Date.now() - 86400e3).n >= 40) fail('На сегодня хватит фото');
+    const { lastInsertRowid: id } = db.prepare('INSERT INTO shots (uid, mini, data, ts) VALUES (?, ?, ?, ?)').run(u.id, mini, data, Date.now());
+    db.prepare("UPDATE shots SET mini = '', data = '' WHERE uid = ? AND tid = 0 AND id NOT IN (SELECT id FROM shots WHERE uid = ? AND tid = 0 ORDER BY id DESC LIMIT 3)").run(u.id, u.id);
+    return { id: Number(id) };
+  },
+  ticket: (u, { kind, text, photos }) => {
+    const mine = db.prepare("SELECT id FROM shots WHERE id = ? AND uid = ? AND tid = 0 AND mini != ''"), pics = [...new Set(Array.isArray(photos) ? photos.slice(0, 3).map(Number) : [])].filter((id) => Number.isInteger(id) && mine.get(id, u.id));
+    text = String(text || '').trim().slice(0, 1000); if (text.length < 5 && !pics.length) fail('Напишите чуть подробнее');
     if (db.prepare('SELECT COUNT(*) n FROM tickets WHERE uid = ? AND ts > ?').get(u.id, Date.now() - 86400e3).n >= 10) fail('На сегодня хватит, напишите завтра');
-    db.prepare('INSERT INTO tickets (uid, kind, text, ts) VALUES (?, ?, ?, ?)').run(u.id, ['bug', 'idea', 'ask'].includes(kind) ? kind : 'ask', text, Date.now());
+    const { lastInsertRowid: tid } = db.prepare('INSERT INTO tickets (uid, kind, text, ts) VALUES (?, ?, ?, ?)').run(u.id, ['bug', 'idea', 'ask'].includes(kind) ? kind : 'ask', text, Date.now()); for (const id of pics) db.prepare('UPDATE shots SET tid = ? WHERE id = ?').run(Number(tid), id);
     return tickets(u);
   },
   tickets: (u) => tickets(u),
@@ -513,7 +526,7 @@ if (payOn) setInterval(() => { for (const o of db.prepare("SELECT pay FROM order
 
 function attach(c, u) { c.uid = u.id; const r = R(u.id), was = r.conns.size; r.conns.add(c); r.off = 0; if (r.table) { const s = r.table.seats[r.table.seatOf(u.id)]; if (s) { s.offline = false; r.table.changed(); } } if (!was) presence(u.id); }
 function detach(c) { const r = rt.get(c.uid); if (!r || !r.conns.delete(c) || r.conns.size) return; presence(c.uid); if (r.table) { const s = r.table.seats[r.table.seatOf(c.uid)]; if (s) { s.offline = true; r.table.changed(); } } }
-const tickets = (u) => ({ list: db.prepare('SELECT id, kind, text, ts FROM tickets WHERE uid = ? ORDER BY id DESC LIMIT 20').all(u.id) });
+const tickets = (u) => ({ list: db.prepare('SELECT id, kind, text, ts FROM tickets WHERE uid = ? ORDER BY id DESC LIMIT 20').all(u.id).map((t) => ({ ...t, pics: db.prepare('SELECT mini FROM shots WHERE uid = ? AND tid = ? ORDER BY id').all(u.id, t.id).map((x) => x.mini) })) });
 function switchTo(c, u) { detach(c); attach(c, u); }
 function handle(c, m) {
   if (!m || typeof m.t !== 'string' || !Object.hasOwn(API, m.t)) return;
@@ -535,7 +548,7 @@ const server = http.createServer((req, res) => {
     authBack(back[1], url.searchParams).then(page, (e) => { console.error('вход', e.message); page(null); }); return;
   }
   if (req.method === 'POST' && url.pathname.startsWith('/api/')) {
-    let b = ''; req.on('data', (d) => { b += d; if (b.length > 20000) req.destroy(); });
+    let b = ''; req.on('data', (d) => { b += d; if (b.length > (url.pathname === '/api/poll' ? SHOT + 60000 : 20000)) req.destroy(); });
     req.on('end', () => {
       let body = {}; try { body = JSON.parse(b || '{}'); } catch { return json({ err: 'json' }, 400); }
       if (url.pathname === '/api/hello') {
@@ -563,7 +576,7 @@ const server = http.createServer((req, res) => {
   if (!f.startsWith(PUB) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-cache' }); fs.createReadStream(f).pipe(res);
 });
-const wss = new WebSocketServer({ noServer: true, maxPayload: 16384 });
+const wss = new WebSocketServer({ noServer: true, maxPayload: SHOT + 60000 });
 // Ключ сессии приходит первым сообщением: прокси хостинга отбрасывает параметры адреса
 server.on('upgrade', (req, sock, head) => {
   if (!new URL(req.url, 'http://x').pathname.endsWith('/ws')) return sock.destroy();

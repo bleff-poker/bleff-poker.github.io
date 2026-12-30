@@ -24,5 +24,13 @@ const got = (c) => Object.fromEntries(c.me.awards.map((x) => [x.by, [x.place, x.
 assert.deepEqual(got(a), { xp: P('xp', 1), n: P('n', 1), wins: P('wins', 1) }); assert.deepEqual(got(b), { xp: P('xp', 2), cup: P('cup', 1) });
 const was = a.me.chips, sum = a.me.awards.reduce((s, x) => s + x.sum, 0), r = await a.call('award'); assert.equal(r.got, sum); const m = (await a.call('sync')).me; assert.equal(m.chips, was + sum); assert.deepEqual(m.awards, []); await assert.rejects(a.call('award'), /Призов/);
 for (const by in BOARDS) { const t = await a.call('top', { scope: 'all', by }); assert.ok(t.list.length && t.endsIn > 0 && !t.mine); } await assert.rejects(a.call('top', { scope: 'all', by: 'x' }), /Такого/); await assert.rejects(a.call('top', { scope: 'all', by: 'toString' }), /Такого/);
+// Фото к обращению: только своё, только картинка, не больше трёх, каждое один раз
+{ const J = 'data:image/jpeg;base64,', big = J + 'A'.repeat(500000), up = (c, x = big, mini = J + 'AAAA') => c.call('ticketPhoto', { data: x, mini });
+  for (const x of ['data:text/html;base64,AAAA', J + '"><b>', J + 'A'.repeat(600001), '', null, {}]) await assert.rejects(up(a, x), /прикрепить/);
+  await assert.rejects(up(a, big, 'x'), /прикрепить/); await assert.rejects(a.call('ticket', { kind: 'bug', text: '' }), /подробнее/);
+  const { id } = await up(a), alien = (await up(b)).id; await assert.rejects(a.call('ticket', { kind: 'bug', text: '', photos: [alien] }), /подробнее/);
+  let l = (await a.call('ticket', { kind: 'bug', text: '', photos: [id, id, alien, 'x', null] })).list; assert.deepEqual(l[0].pics, [J + 'AAAA']); assert.equal(l[0].data, undefined);
+  l = (await a.call('ticket', { kind: 'idea', text: 'без фото, повтор', photos: [id] })).list; assert.deepEqual(l[0].pics, []); assert.equal(l[1].pics.length, 1);
+  const ids = []; for (let i = 0; i < 4; i++) ids.push((await up(a)).id); l = (await a.call('ticket', { kind: 'ask', text: 'четыре фото', photos: ids })).list; assert.equal(l[0].pics.length, 2, 'первое вытеснено, четвёртое сверх трёх'); }
 a.ws.close(); b.ws.close(); await stop(); await start(); a = await client('award-a'); assert.deepEqual(a.me.awards, [], 'повторно неделя не закрывается'); a.ws.close(); await stop();
 console.log('award ok'); process.exit(0);

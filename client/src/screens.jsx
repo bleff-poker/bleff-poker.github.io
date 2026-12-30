@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { EyeOff, Smile, Sparkle, Hash, UserPlus, Check, Timer, SpadeLine, ChevronLeft, ChevronRight, Copy, Pencil, Sun, Moon, SunMoon, Sound, Bulb, Palette, Key, Swap, LogOut, Hand, Vibrate, Lock, User, ArrowUp, X, Bot, PlusS, Chat, Gift, UserMinus, Flash, Apple, Art } from './icons.jsx';
+import { EyeOff, Smile, Sparkle, Hash, UserPlus, Check, Timer, SpadeLine, ChevronLeft, ChevronRight, Copy, Pencil, Sun, Moon, SunMoon, Sound, Bulb, Palette, Key, Swap, LogOut, Hand, Vibrate, Lock, User, ArrowUp, X, Bot, Plus, PlusS, Chat, Gift, UserMinus, Flash, Apple, Art } from './icons.jsx';
 import { useS, useData, useShown, S, set, run, call, fmt, toast, plural, sync, party, away, LOCAL } from './store.js';
 import { still, foldFx } from './fx.js';
 import { canVibrate, apple } from './hap.js';
@@ -9,14 +9,14 @@ import { ChatBox, copy } from './table.jsx';
 
 const Img = ({ n, class: k = '' }) => <img class={`im ${k}`} src={`./img/${n}.webp`} alt="" draggable={false} decoding="sync" />;
 // Картинки для окон берём заранее, чтобы окно открывалось сразу целым
-setTimeout(() => ['chip-4', ...Array.from({ length: AVAS }, (_, i) => `a-${i}-0`), 'duel-l', 'duel-r', 'peek', 'm-short'].forEach((n) => { new Image().src = `./img/${n}.webp`; }), 1500);
+setTimeout(() => ['chip-4', ...Array.from({ length: AVAS }, (_, i) => `a-${i}-0`), 'duel-l', 'duel-r', 'peek'].forEach((n) => { new Image().src = `./img/${n}.webp`; }), 1500);
 
 const clock = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 function Left({ c }) { const box = useShown(), [, t] = useState(0); useEffect(() => { const i = setInterval(() => box.on && t((x) => x + 1), 1000); return () => clearInterval(i); }, []); return <>{clock(c.startIn - (performance.now() - S.toursAt))}</>; }
 const won = (r) => { party(); toast(`+${fmt(r.got)}`, 'coin'); };
 const daily = () => run('daily', {}, won), refill = () => run('refill', {}, won);
 
-const MODE = { classic: 'Две карты и пять общих', silly: 'Правила меняются', short: 'Колода от шестёрки до туза', duel: 'Один на один' };
+const MODE = { classic: 'Две карты и пять общих', silly: 'Правила меняются', short: 'Без карт младше шестёрки', duel: 'Один на один' };
 const QI = { hands: 'clipboard_task', wins: 'trophy', bluff: 'savings', silly: 'puzzle_piece', combo: 'arrow_trending_lines', tour: 'reward', big: 'coin_multiple' };
 // Награда показана тем, за что её дают: фишками, кубком или самой комбинацией
 const MEDAL = { first: 'chip-0', h100: 'chip-1', h1000: 'chip-3', bluff25: [-1, -1], full: [44, 45, 20], quads: [48, 49, 50, 51], sf: [36, 40, 44], rules: ['?', '?', '?'], twin: 'cup-1', twin5: 'band', gift: 'chip-4', rich: 'chip-5' };
@@ -28,7 +28,7 @@ const Medal = ({ id, s = 64 }) => { const m = MEDAL[id] || 'chip-0'; return <spa
 const Goofy = ({ t }) => <span class="goofy">{[...t].map((c, i) => <i key={i} style={{ '--i': i }}>{c}</i>)}</span>;
 const DECK = ['classic', 'silly', 'short', 'duel'];
 const nick = (n) => n.replace('Короткая колода', 'Короткая');
-const ModeFace = ({ id, name }) => <><span class="mt"><b class="nm">{id === 'silly' ? <Goofy t={name} /> : nick(name)}</b><small>{MODE[id]}</small></span>{id === 'duel' ? <><span class="duelists" aria-hidden="true"><Img n="duel-l" /><Img n="duel-r" /></span><em class="soon">Скоро</em></> : id === 'silly' ? <Pic id={id} /> : <Img n={`m-${id}`} class="hnd" />}</>;
+const ModeFace = ({ id, name }) => <><span class="mt"><b class="nm">{id === 'silly' ? <Goofy t={name} /> : nick(name)}</b><small>{MODE[id]}</small></span>{id === 'duel' ? <><span class="duelists" aria-hidden="true"><Img n="duel-l" /><Img n="duel-r" /></span><em class="soon">Скоро</em></> : id === 'silly' ? <Pic id={id} /> : <Pic id={id} />}</>;
 // На телефоне режимы листаются по одному, на большом экране лежат рядом. Первым открывается тот, в который играли последним
 const LAST = 'bleff-mode', lastMode = () => { try { return Math.max(0, DECK.indexOf(localStorage.getItem(LAST))); } catch { return 0; } };
 // Шут подсматривает из-за края и зовёт к себе, пока «Дурацкий» ни разу не открывали. Потом заглядывает раз за визит
@@ -436,21 +436,34 @@ function Erase() {
   return <Sheet title={W.t} left={step > 0 && <button type="button" class="ic" aria-label="Назад" onClick={() => setStep(step - 1)}><ChevronLeft size={20} /></button>} cta={<div class="stack-v" key={step}>{W.cta}</div>}>
     <div class="era" key={step}><span class="dots3" role="img" aria-label={`Шаг ${step + 1} из 3`}>{[0, 1, 2].map((i) => <i key={i} class={i <= step ? 'on' : ''} />)}</span>{W.body}</div></Sheet>;
 }
+// Снимок с телефона весит мегабайты: уменьшаем до читаемого размера ещё до отправки, заодно пропадают координаты съёмки
+const SHOTS = 3, shrink = (img, side, q) => { const k = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k)); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', q); };
+async function photo(file) {
+  const url = URL.createObjectURL(file), img = new Image(); img.src = url;
+  try { await img.decode(); let data; for (const [side, q] of [[1800, 0.84], [1600, 0.76], [1280, 0.7], [1000, 0.6]]) { data = shrink(img, side, q); if (data.length < 580000) break; } const bin = atob(data.split(',')[1]); return { data, mini: shrink(img, 220, 0.72), file: new File([Uint8Array.from(bin, (c) => c.charCodeAt(0))], 'bleff.jpg', { type: 'image/jpeg' }) }; } finally { URL.revokeObjectURL(url); }
+}
 const KINDS = [['bug', 'Ошибка'], ['idea', 'Идея'], ['ask', 'Вопрос']];
 function Support() {
-  const s = useS(), [kind, setKind] = useState('bug'), [text, setText] = useState(''), [list, setList] = useState([]);
+  const s = useS(), [kind, setKind] = useState('bug'), [text, setText] = useState(''), [list, setList] = useState([]), [pics, setPics] = useState([]), [busy, setBusy] = useState(false), pick = useRef();
   useEffect(() => { call('tickets').then((r) => setList(r.list), () => {}); }, []);
-  const send = (e) => {
-    e.preventDefault(); const body = text.trim(), name = KINDS.find((k) => k[0] === kind)[1];
-    // В пробной версии сервера нет: письмо отправляет сам игрок через меню телефона
-    if (LOCAL) { const msg = `BLEFF · ${name}\nОт: ${s.me.name}\n\n${body}`; if (navigator.share) navigator.share({ text: msg }).catch(() => {}); else copy(msg); }
-    run('ticket', { kind, text: body }, (r) => { setList(r.list); setText(''); if (!LOCAL) toast('Обращение принято', 'good'); });
+  const add = async (files) => {
+    const l = [...files].filter((f) => /^image\//.test(f.type) || /\.hei[cf]$/i.test(f.name)); if (!l.length) return; if (l.length > SHOTS - pics.length) toast(`Не больше ${SHOTS} фото`); setBusy(true);
+    for (const f of l.slice(0, SHOTS - pics.length)) try { const p = await photo(f); setPics((x) => [...x, p].slice(0, SHOTS)); } catch { toast('Это фото не открылось'); } setBusy(false);
   };
-  return <Sheet title="Поддержка" tall cta={<button type="submit" form="sup" class="btn pri big" disabled={text.trim().length < 5}>Отправить</button>}><form id="sup" class="stack-v" onSubmit={send}>
+  const send = async (e) => {
+    e.preventDefault(); if (busy) return; const body = text.trim(), name = KINDS.find((k) => k[0] === kind)[1];
+    // В пробной версии сервера нет: письмо отправляет сам игрок через меню телефона
+    if (LOCAL) { const msg = `BLEFF · ${name}\nОт: ${s.me.name}\n\n${body}`; const files = pics.map((p) => p.file), withPics = files.length > 0 && navigator.canShare?.({ files }); if (navigator.share && (withPics || !files.length)) navigator.share(withPics ? { text: msg, files } : { text: msg }).catch(() => {}); else navigator.clipboard?.writeText(msg).then(() => toast(files.length ? 'Текст скопирован, фото приложите сами' : 'Текст скопирован', 'good'), () => {}); }
+    setBusy(true);
+    try { const ids = []; for (const p of pics) ids.push((await call('ticketPhoto', { mini: p.mini, data: LOCAL ? '' : p.data })).id); const r = await call('ticket', { kind, text: body, photos: ids }); setList(r.list); setText(''); setPics([]); if (!LOCAL) toast('Обращение принято', 'good'); } catch { /* причина уже показана */ }
+    setBusy(false);
+  };
+  return <Sheet title="Поддержка" tall cta={<button type="submit" form="sup" class="btn pri big" disabled={busy || (text.trim().length < 5 && !pics.length)}>Отправить</button>}><form id="sup" class="stack-v" onSubmit={send}>
     <Seg label="О чём" value={kind} onChange={setKind} options={KINDS} />
-    <textarea class="ta" aria-label="Текст обращения" rows={5} maxLength={1000} placeholder={kind === 'bug' ? 'Что случилось и на каком экране' : kind === 'idea' ? 'Что добавить или изменить' : 'Ваш вопрос'} value={text} onInput={(e) => setText(e.target.value)} />
+    <textarea class="ta" aria-label="Текст обращения" rows={5} maxLength={1000} placeholder={kind === 'bug' ? 'Что случилось и на каком экране' : kind === 'idea' ? 'Что добавить или изменить' : 'Ваш вопрос'} value={text} onInput={(e) => setText(e.target.value)} onPaste={(e) => { if (e.clipboardData.files.length) { e.preventDefault(); add(e.clipboardData.files); } }} />
+    <div class="shots">{pics.map((p, i) => <span class="shot" key={p.mini}><img src={p.mini} alt={`Фото ${i + 1}`} /><button type="button" aria-label={`Убрать фото ${i + 1}`} onClick={() => setPics(pics.filter((x) => x !== p))}><X size={14} /></button></span>)}{pics.length < SHOTS && <button type="button" class="shadd" disabled={busy} onClick={() => pick.current.click()}><Plus size={22} /><span>{pics.length ? `${pics.length} из ${SHOTS}` : 'Фото'}</span></button>}<input ref={pick} type="file" accept="image/*" multiple hidden onChange={(e) => { add(e.target.files); e.target.value = ''; }} /></div>
     {LOCAL && <small class="mut">Это пробная версия: после нажатия выберите, кому отправить сообщение.</small>}
-    {list.length > 0 && <section class="grp"><h2>Мои обращения</h2><div class="list">{list.map((t) => <div class="li tk" key={t.id}><span class="lt"><b>{KINDS.find((k) => k[0] === t.kind)[1]}</b><small>{t.text}</small></span><small class="mut">{new Date(t.ts).toLocaleDateString('ru', { day: 'numeric', month: 'short' })}</small></div>)}</div></section>}
+    {list.length > 0 && <section class="grp"><h2>Мои обращения</h2><div class="list">{list.map((t) => <div class="li tk" key={t.id}><span class="lt"><b>{KINDS.find((k) => k[0] === t.kind)[1]}</b>{t.text && <small>{t.text}</small>}{t.pics?.length > 0 && <span class="tpics">{t.pics.map((m) => <img key={m} src={m} alt="Фото из обращения" />)}</span>}</span><small class="mut">{new Date(t.ts).toLocaleDateString('ru', { day: 'numeric', month: 'short' })}</small></div>)}</div></section>}
   </form></Sheet>;
 }
 const COMBOS = [['Роял-флеш', [48, 44, 40, 36, 32]], ['Стрит-флеш', [29, 25, 21, 17, 13]], ['Каре', [40, 41, 42, 43, 9]], ['Фулл-хаус', [44, 45, 46, 20, 21]], ['Флеш', [49, 37, 29, 17, 5]], ['Стрит', [36, 33, 30, 27, 20]], ['Тройка', [28, 29, 30, 47, 8]], ['Две пары', [48, 49, 24, 26, 15]], ['Пара', [40, 42, 33, 19, 4]], ['Старшая карта', [48, 37, 30, 15, 4]]];
