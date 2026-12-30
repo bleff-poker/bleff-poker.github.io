@@ -35,7 +35,7 @@ export class Tour {
     this.status = 'run'; this.started = Date.now(); this.total = this.players.size;
     const list = shuffle([...this.players.values()]), n = Math.ceil(list.length / this.seatsPer());
     const ts = Array.from({ length: n }, () => this.newTable());
-    list.forEach((p, i) => { ts[i % n].sit({ id: p.id, name: p.name, bot: p.bot, ava: p.ava, back: p.back, toss: p.toss, offline: p.offline, stack: this.stack }); if (!p.bot) this.hooks.seated(p.id, ts[i % n], this); });
+    list.forEach((p, i) => { ts[i % n].sit({ id: p.id, name: p.name, bot: p.bot, ava: p.ava, back: p.back, toss: p.toss, plus: p.plus, pace: p.pace, offline: p.offline, stack: this.stack }); if (!p.bot) this.hooks.seated(p.id, ts[i % n], this); });
     for (const t of ts) { t.changed(); t.kick(2500); }
     return true;
   }
@@ -67,7 +67,7 @@ export class Tour {
     const need = Math.ceil(this.alive().length / this.seatsPer()), others = [...this.tables].filter((x) => x !== t);
     const move = (s, to) => {
       t.seats[t.seatOf(s.id)] = null;
-      to.sit({ id: s.id, name: s.name, bot: s.bot, ava: s.ava, back: s.back, toss: s.toss, stack: s.stack, away: s.away, offline: s.offline, timeouts: s.timeouts });
+      to.sit({ id: s.id, name: s.name, bot: s.bot, ava: s.ava, back: s.back, toss: s.toss, plus: s.plus, pace: s.pace, stack: s.stack, away: s.away, offline: s.offline, timeouts: s.timeouts });
       if (!s.bot) this.hooks.seated(s.id, to, this, true);
       to.changed(); to.kick(900);
     };

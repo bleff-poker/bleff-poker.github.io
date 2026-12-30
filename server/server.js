@@ -8,6 +8,7 @@ import Database from 'better-sqlite3';
 import { Table } from './engine.js';
 import { Tour, SPEEDS } from './tour.js';
 import { BOTS } from './bots.js';
+import { RANKS, rankOf } from './ranks.js';
 import { OPEN, MODES, STAKES, SILLY } from './rules.js';
 import { authList, authStart, authBack, authTake, PACKS, payOn, payNew, payGet } from './services.js';
 import { shuffle, unpack, comboName } from './cards.js';
@@ -59,7 +60,7 @@ const Q = {
 // ---------- экономика ----------
 const START = 10000, GIFT_DAY = 20000;
 // Подписка не даёт преимущества в самой игре: карты и шансы у всех одинаковые
-const PLUS = { rub: 199, days: 30, trial: 7, gift: 100000 };
+const PLUS = { rub: 199, days: 30, trial: 7, gift: 100000, xp: 2 };
 const isPlus = (u) => (u.data.plus?.till || 0) > Date.now();
 const giftDay = (u) => (isPlus(u) ? PLUS.gift : GIFT_DAY);
 const TOUR_FREE = { perDay: 1, size: 6 };
@@ -81,10 +82,13 @@ const ACH = {
   gift: { name: 'Щедрость', text: 'Передать фишки другу', need: 1, prize: 500 }, rich: { name: 'Сто тысяч', text: 'Накопить 100 000 фишек', need: 100000, prize: 5000 },
 };
 const SHOP = {
-  'back:plain': { name: 'Гладкая', price: 0 }, 'back:lines': { name: 'Волна', price: 3000 }, 'back:dots': { name: 'Терраццо', price: 6000 }, 'back:cubes': { name: 'Кубы', price: 9000 }, 'back:grid': { name: 'Лапка', price: 12000 }, 'back:maze': { name: 'Лабиринт', price: 16000 }, 'back:topo': { name: 'Рельеф', price: 20000 }, 'back:diag': { name: 'Ёлочка', price: 25000 }, 'back:sun': { name: 'Лучи', price: 32000 }, 'back:tiles': { name: 'Изразцы', price: 45000 }, 'back:rings': { name: 'Гильош', price: 60000 }, 'back:garden': { name: 'Сад', price: 75000 }, 'back:peacock': { name: 'Павлин', price: 100000 }, 'back:gold': { name: 'Золотая', price: 0, plus: true }, 'back:bleff': { name: 'BLEFF', price: 0, plus: true },
-  'toss:classic': { name: 'Классика', price: 0 }, 'toss:fan': { name: 'Веер', price: 3000 }, 'toss:whirl': { name: 'Вихрь', price: 6000 }, 'toss:plane': { name: 'Самолётик', price: 12000 }, 'toss:magic': { name: 'Фокус', price: 20000 }, 'toss:shards': { name: 'Осколки', price: 35000 }, 'toss:fire': { name: 'Огонь', price: 50000 },
-  'face:classic': { name: 'Обычные', price: 0 }, 'face:line': { name: 'Контур', price: 5000 }, 'face:bold': { name: 'Крупные', price: 8000 }, 'face:press': { name: 'Типография', price: 12000 }, 'face:pop': { name: 'Плакат', price: 16000 }, 'face:ink': { name: 'Чернильные', price: 20000 }, 'face:pixel': { name: 'Пиксели', price: 25000 }, 'face:giant': { name: 'Великан', price: 32000 }, 'face:deco': { name: 'Позолота', price: 60000 },
+  'back:plain': { name: 'Гладкая', price: 0 }, 'back:lines': { name: 'Волна', price: 3000 }, 'back:dots': { name: 'Терраццо', price: 6000 }, 'back:cubes': { name: 'Кубы', price: 9000 }, 'back:grid': { name: 'Лапка', price: 12000 }, 'back:maze': { name: 'Лабиринт', price: 16000 }, 'back:topo': { name: 'Рельеф', price: 20000 }, 'back:diag': { name: 'Ёлочка', price: 25000 }, 'back:sun': { name: 'Лучи', price: 32000 }, 'back:tiles': { name: 'Изразцы', price: 45000 }, 'back:rings': { name: 'Гильош', price: 60000 }, 'back:garden': { name: 'Сад', price: 75000 }, 'back:peacock': { name: 'Павлин', price: 100000 }, 'back:hole': { name: 'Горизонт', price: 250000 }, 'back:medusa': { name: 'Медуза', price: 0, plus: true }, 'back:gold': { name: 'Золотая', price: 0, plus: true }, 'back:bleff': { name: 'BLEFF', price: 0, plus: true },
+  'toss:classic': { name: 'Классика', price: 0 }, 'toss:fan': { name: 'Веер', price: 3000 }, 'toss:whirl': { name: 'Вихрь', price: 6000 }, 'toss:plane': { name: 'Самолётик', price: 12000 }, 'toss:magic': { name: 'Фокус', price: 20000 }, 'toss:shards': { name: 'Осколки', price: 35000 }, 'toss:fire': { name: 'Огонь', price: 50000 }, 'toss:glitch': { name: 'Помехи', price: 75000 }, 'toss:hole': { name: 'Чёрная дыра', price: 120000 }, 'toss:midas': { name: 'Мидас', price: 0, plus: true },
+  'face:classic': { name: 'Обычные', price: 0 }, 'face:line': { name: 'Контур', price: 5000 }, 'face:bold': { name: 'Крупные', price: 8000 }, 'face:press': { name: 'Типография', price: 12000 }, 'face:pop': { name: 'Плакат', price: 16000 }, 'face:ink': { name: 'Чернильные', price: 20000 }, 'face:pixel': { name: 'Пиксели', price: 25000 }, 'face:giant': { name: 'Великан', price: 32000 }, 'face:deco': { name: 'Позолота', price: 60000 }, 'face:kin': { name: 'Кинцуги', price: 120000 }, 'face:holo': { name: 'Голограмма', price: 0, plus: true },
 };
+// Что игрок настраивает под себя. Темп ботов действует, только пока он за столом один живой
+const PREFS = ['sound', 'vibro', 'theme', 'four', 'hint', 'bg', 'suit', 'sure', 'swipe', 'emo', 'lefty', 'calm', 'wake', 'peek', 'pace'];
+const PACE = { slow: 1.7, fast: 0.4 };
 const day = (t = Date.now()) => Math.floor((t + 5 * 3600e3) / 86400e3);
 const week = () => Math.floor((day() + 3) / 7);
 // Характер бота для карточки: доверчивость, напор, блеф — от 1 до 5
@@ -104,7 +108,7 @@ function getUser(id) {
 }
 const save = (u) => Q.save.run(u.name, u.key, u.pass, u.chips, u.escrow, u.entry, JSON.stringify(u.data), Date.now(), u.id);
 function newUser() {
-  let name; do name = 'Игрок ' + randomInt(1000, 99999); while (Q.byKey.get(name.toLowerCase()));
+  let name; do name = 'Player ' + randomInt(1000, 99999); while (Q.byKey.get(name.toLowerCase()));
   const id = Number(Q.ins.run(name, name.toLowerCase(), START, JSON.stringify(blank()), Date.now(), Date.now()).lastInsertRowid);
   return getUser(id);
 }
@@ -137,7 +141,7 @@ function ach(u, id, n) {
   a.n = Math.min(ACH[id].need, n ?? a.n + 1);
   if (a.n >= ACH[id].need) toast(u.id, ACH[id].name, 'award');
 }
-function xp(u, n) { const a = levelOf(u.data.xp); u.data.xp += n; const b = levelOf(u.data.xp); if (b > a) { let p = 0; for (let l = a + 1; l <= b; l++) p += l * 500; u.chips += p; move(u, `Уровень ${b}`, p); toast(u.id, `Уровень ${b}: +${p}`, 'level'); } }
+function xp(u, n) { if (isPlus(u)) n *= PLUS.xp; const a = levelOf(u.data.xp); u.data.xp += n; const b = levelOf(u.data.xp); if (b > a) { let p = 0; for (let l = a + 1; l <= b; l++) p += l * 500; u.chips += p; move(u, `Ранг «${rankOf(b)}»`, p); toast(u.id, `Новый ранг: ${rankOf(b)}, +${p}`, 'level'); } }
 
 function meView(u) {
   const D = u.data, l = levelOf(D.xp), d = day();
@@ -145,7 +149,7 @@ function meView(u) {
   const r = R(u.id);
   return {
     id: u.id, name: u.name, chips: u.chips, onTable: u.escrow, hasPass: !!u.pass, links: Q.links.all(u.id).map((x) => x.provider), fresh: D.fresh, ava: D.ava, back: D.back, face: D.face, toss: D.toss, items: D.items, prefs: D.prefs, stats: { ...D.stats, rules: D.stats.rules.length, ruleIds: D.stats.rules, sec: Math.round((D.stats.ms || 0) / 1000), avgPot: D.stats.potN ? Math.round(D.stats.potSum / D.stats.potN) : 0, run: D.stats.run || 0, runMax: D.stats.runMax || 0 },
-    level: l, xp: D.xp - xpAt(l), xpNeed: xpAt(l + 1) - xpAt(l), lvlPrize: (l + 1) * 500,
+    level: l, rank: rankOf(l), rankNext: rankOf(l + 1), xp: D.xp - xpAt(l), xpNeed: xpAt(l + 1) - xpAt(l), lvlPrize: (l + 1) * 500,
     daily: { ready: D.daily < d, streak: D.daily >= d - 1 ? D.streak : 0, list: DAILY.map((x) => x * (isPlus(u) ? 2 : 1)) }, refill: { ok: u.chips + u.escrow + u.entry < 1000, inMs: Math.max(0, D.refill - Date.now()) },
     quests: quests(u).map((q) => ({ ...q, text: QUESTS[q.id].text, need: QUESTS[q.id].need, prize: QUESTS[q.id].prize })),
     ach: Object.entries(ACH).map(([id, a]) => ({ id, ...a, n: Math.min(a.need, D.ach[id]?.n || 0), got: !!D.ach[id]?.got })),
@@ -229,7 +233,7 @@ function sitDown(u, t) {
   if (t.free() < 0) { const b = t.seats.find((s) => s?.bot && !(t.live() && s.inHand)) || t.seats.find((s) => s?.bot); if (!b) fail('За столом нет мест'); t.leave(b.id); if (t.closed) fail('Стол закрылся'); }
   if (r.table) leaveCash(u);
   u.chips -= t.buy; u.escrow = t.buy; save(u);
-  t.sit({ id: u.id, name: u.name, ava: u.data.ava, back: u.data.back, toss: u.data.toss, stack: t.buy });
+  t.sit({ id: u.id, name: u.name, ava: u.data.ava, back: u.data.back, toss: u.data.toss, plus: isPlus(u), pace: PACE[u.data.prefs.pace], stack: t.buy });
   r.table = t; fillBots(t); t.changed(); t.kick();
 }
 function leaveCash(u, note) {
@@ -286,7 +290,7 @@ function register(u, t) {
   if (r.tour) fail(r.tour.status === 'run' ? 'Вы уже играете турнир' : 'Вы уже записаны на турнир');
   if (t.status !== 'open') fail('Турнир уже начался');
   if (u.chips < t.buy) fail(`Для взноса нужно ${t.buy} фишек`);
-  if (!t.add({ id: u.id, name: u.name, ava: u.data.ava, back: u.data.back, toss: u.data.toss })) fail('Мест не осталось');
+  if (!t.add({ id: u.id, name: u.name, ava: u.data.ava, back: u.data.back, toss: u.data.toss, plus: isPlus(u), pace: PACE[u.data.prefs.pace] })) fail('Мест не осталось');
   u.chips -= t.buy; u.entry = t.buy; r.tour = t; save(u);
   if (t.kind === 'quick' && !t.startAt) t.startAt = Date.now() + 12000 / Number(process.env.SPEED || 1);
   if (t.kind === 'quick' && t.players.size === t.size) t.startAt = Date.now();
@@ -303,7 +307,7 @@ const areFriends = (a, b) => !!Q.rel.get(a, b, b, a)?.ok;
 const friendIds = (id) => Q.friends.all(id, id).filter((f) => f.ok).map((f) => (f.a === id ? f.b : f.a));
 function friendList(id) {
   const un = Object.fromEntries(Q.unread.all(id).map((x) => [x.a, x.n]));
-  const card = (x) => { const u = getUser(x), r = rt.get(x); return { id: x, name: u.name, ava: u.data.ava, level: levelOf(u.data.xp), plus: isPlus(u), demo: !!u.data.demo, online: online(x) || !!u.data.demo, where: u.data.demo ? 'Тестовый друг' : online(x) ? (r.table ? (r.table.tour ? 'В турнире' : `Играет: ${MODES[r.table.mode].name}`) : 'В сети') : 'Не в сети', canJoin: !!(online(x) && r.table && !r.table.tour), unread: un[x] || 0 }; };
+  const card = (x) => { const u = getUser(x), r = rt.get(x); return { id: x, name: u.name, ava: u.data.ava, level: levelOf(u.data.xp), rank: rankOf(levelOf(u.data.xp)), plus: isPlus(u), demo: !!u.data.demo, online: online(x) || !!u.data.demo, where: u.data.demo ? 'В сети' : online(x) ? (r.table ? (r.table.tour ? 'В турнире' : `Играет: ${MODES[r.table.mode].name}`) : 'В сети') : 'Не в сети', canJoin: !!(online(x) && r.table && !r.table.tour), unread: un[x] || 0 }; };
   const all = Q.friends.all(id, id);
   return {
     list: all.filter((f) => f.ok).map((f) => card(f.a === id ? f.b : f.a)).sort((a, b) => b.unread - a.unread || b.online - a.online || a.name.localeCompare(b.name)),
@@ -311,10 +315,9 @@ function friendList(id) {
   };
 }
 // Тестовые друзья: на них можно проверить сообщения, подарки и приглашения. Включаются переменной DEMO_FRIENDS
-const DEMO = [['Марк Тест', 2, 1400], ['Соня Тест', 6, 700], ['Тимур Тест', 9, 3200]];
-const demoIds = process.env.DEMO_FRIENDS ? DEMO.map(([name, ava, x]) => { const key = name.toLowerCase(), row = Q.byKey.get(key); if (row) return row.id; const id = Number(Q.ins.run(name, key, START, JSON.stringify({ ...blank(), ava, xp: x, fresh: false, demo: true }), Date.now(), Date.now()).lastInsertRowid); return id; }) : [];
+const DEMO = [['Mark', 2, 1400, 'Марк Тест'], ['Sonya', 6, 700, 'Соня Тест'], ['Timur', 9, 3200, 'Тимур Тест']];
+const demoIds = process.env.DEMO_FRIENDS ? DEMO.map(([name, ava, x, was]) => { const key = name.toLowerCase(), row = Q.byKey.get(key), old = Q.byKey.get(was.toLowerCase()), mine = (r) => r && JSON.parse(r.data).demo; if (mine(row)) return row.id; if (row) return old?.id; if (mine(old)) { const u = getUser(old.id); u.name = name; u.key = key; save(u); return old.id; } const id = Number(Q.ins.run(name, key, START, JSON.stringify({ ...blank(), ava, xp: x, fresh: false, demo: true }), Date.now(), Date.now()).lastInsertRowid); return id; }) : [];
 function demoFriends(u) { if (!demoIds.length || u.data.fresh || u.data.demo || u.data.demoGiven) return; u.data.demoGiven = true; for (const id of demoIds) if (!Q.rel.get(u.id, id, id, u.id)) db.prepare('INSERT INTO friends (a, b, ok) VALUES (?, ?, 1)').run(u.id, id); save(u); }
-function demoReply(u, o, text) { if (o?.data.demo) setTimeout(() => sendDm(o.id, u.id, text), 900); }
 const pushFriends = (id) => push(id, { t: 'friends', v: friendList(id) });
 const presence = (id) => { for (const f of friendIds(id)) if (online(f)) pushFriends(f); };
 function sendDm(a, b, text, chips = 0, code = '') { const ts = Date.now(); const id = Number(Q.dm.run(a, b, text, chips, code, ts).lastInsertRowid); const m = { id, a, b, text, chips, code, ts }; push(b, { t: 'dm', m, name: getUser(a).name }); push(a, { t: 'dm', m }); pushFriends(b); pushMe(getUser(b)); return m; }
@@ -332,17 +335,17 @@ const seat = (u) => { const t = R(u.id).table; const i = t ? t.seatOf(u.id) : -1
 const wake = (t, s) => { s.timeouts = 0; if (s.away) { s.away = false; t.changed(); t.kick(); } };
 
 const API = {
-  sync: (u) => { demoFriends(u); const t = R(u.id).table; return { me: meView(u), table: t ? t.view(u.id) : null, tours: tourList(u.id), friends: friendList(u.id), info: { modes: Object.fromEntries([...OPEN, 'duel'].map((m) => [m, MODES[m]])), stakes: STAKES.map((s) => ({ ...s, blitz: buyIn('blitz', s) })), rules: Object.entries(SILLY).map(([id, r]) => ({ id, name: r.name, text: ({ wild: 'Одно из достоинств заменяет любую карту.', trump: 'Одна масть — козырь. Для козырного флеша хватит четырёх карт.' })[id] || r.make().text })), shop: SHOP, plus: PLUS, tourFree: TOUR_FREE, auth: authList, packs: Object.entries(PACKS).map(([id, p]) => ({ id, ...p })), pay: payOn, bots: BOTS.map((b) => ({ id: b.id, name: b.name, about: b.about, style: styleOf(b) })), speeds: SPEEDS } }; },
+  sync: (u) => { demoFriends(u); const t = R(u.id).table; return { me: meView(u), table: t ? t.view(u.id) : null, tours: tourList(u.id), friends: friendList(u.id), info: { modes: Object.fromEntries([...OPEN, 'duel'].map((m) => [m, MODES[m]])), stakes: STAKES.map((s) => ({ ...s, blitz: buyIn('blitz', s) })), rules: Object.entries(SILLY).map(([id, r]) => ({ id, name: r.name, text: ({ wild: 'Одно из достоинств заменяет любую карту.', trump: 'Одна масть — козырь. Для козырного флеша хватит четырёх карт.' })[id] || r.make().text })), shop: SHOP, plus: PLUS, tourFree: TOUR_FREE, ranks: RANKS.map(([level, name]) => ({ level, name, xp: xpAt(level) })), auth: authList, packs: Object.entries(PACKS).map(([id, p]) => ({ id, ...p })), pay: payOn, bots: BOTS.map((b) => ({ id: b.id, name: b.name, about: b.about, style: styleOf(b) })), speeds: SPEEDS } }; },
   name: (u, { name }) => {
     name = cleanText(name, 14).replace(/\s+/g, ' ');
-    if (!/^[\p{L}\p{N}][\p{L}\p{N} _-]{1,13}$/u.test(name)) fail('Имя: от 2 до 14 букв или цифр');
+    if (!/^[a-z0-9][a-z0-9 _-]{1,13}$/i.test(name)) fail('Имя: 2–14 знаков, английские буквы и цифры');
     const key = name.toLowerCase(), o = Q.byKey.get(key);
     if ((o && o.id !== u.id) || BOTS.some((b) => b.name.toLowerCase() === key)) fail('Это имя уже занято');
     u.name = name; u.key = key; u.data.fresh = false; save(u); demoFriends(u); pushFriends(u.id);
     const t = R(u.id).table; if (t) { t.seats[t.seatOf(u.id)].name = name; t.changed(); }
     pushMe(u);
   },
-  prefs: (u, p) => { if (typeof p.react === 'string') u.data.prefs.react = p.react.split(' ').filter((x) => /^:[a-z]{2,10}:$/.test(x)).slice(0, 6).join(' '); for (const k of ['sound', 'theme', 'four', 'hint', 'bg', 'suit'])  if (k in p && ['string', 'boolean'].includes(typeof p[k])) u.data.prefs[k] = typeof p[k] === 'string' ? p[k].slice(0, 10) : p[k]; if (Number.isInteger(p.ava) && p.ava >= 0 && p.ava < 12) u.data.ava = p.ava; save(u); pushMe(u); },
+  prefs: (u, p) => { if (p.bg === 'gold' && !isPlus(u)) fail('Этот стол входит в BLEFF Plus'); if (typeof p.react === 'string') u.data.prefs.react = p.react.split(' ').filter((x) => /^:[a-z]{2,10}:$/.test(x)).slice(0, 6).join(' '); for (const k of PREFS) if (k in p && ['string', 'boolean'].includes(typeof p[k])) u.data.prefs[k] = typeof p[k] === 'string' ? p[k].slice(0, 10) : p[k]; if (Number.isInteger(p.ava) && p.ava >= 0 && p.ava < 12) u.data.ava = p.ava; save(u); if ('pace' in p) { const t = R(u.id).table, s = t?.seats[t.seatOf(u.id)]; if (s) s.pace = PACE[u.data.prefs.pace]; } pushMe(u); },
   password: (u, { pass }) => { pass = String(pass || ''); if (pass.length < 6 || pass.length > 72) fail('Пароль: не короче 6 символов'); if (u.data.fresh) fail('Сначала выберите имя'); u.pass = hash(pass); save(u); pushMe(u); },
   login: (u, { name, pass }, c) => {
     const key = cleanText(name, 14).toLowerCase(), k = key + '|' + u.id, n = tries.get(key) || { n: 0, t: 0 };
@@ -374,7 +377,7 @@ const API = {
   refill: (u) => { if (u.chips + u.escrow + u.entry >= 1000) fail('Подъёмные доступны, когда осталось меньше 1000 фишек'); if (u.data.refill > Date.now()) fail('Подъёмные ещё не готовы'); u.data.refill = Date.now() + 3600e3; u.chips += 2000; move(u, 'Помощь новичку', 2000); save(u); pushMe(u); return { got: 2000 }; },
   quest: (u, { id }) => { const q = quests(u).find((x) => x.id === id); if (!q || q.got || q.n < QUESTS[id].need) fail('Задание ещё не выполнено'); q.got = true; u.chips += QUESTS[id].prize; move(u, 'Задание', QUESTS[id].prize); save(u); pushMe(u); return { got: QUESTS[id].prize }; },
   achieve: (u, { id }) => { const a = Object.hasOwn(ACH, id) && u.data.ach[id]; if (!a || a.got || a.n < ACH[id].need) fail('Награда ещё не открыта'); a.got = true; u.chips += ACH[id].prize; move(u, `Награда «${ACH[id].name}»`, ACH[id].prize); save(u); pushMe(u); return { got: ACH[id].prize }; },
-  buy: (u, { id }) => { const it = Object.hasOwn(SHOP, id) && SHOP[id]; if (!it) fail('Нет такого товара'); if (it.plus) { if (!isPlus(u)) fail('Эта рубашка входит в BLEFF Plus'); } else if (!u.data.items.includes(id)) { if (u.chips < it.price) fail('Не хватает фишек'); u.chips -= it.price; u.data.items.push(id); if (it.price) move(u, `${{ back: 'Рубашка', face: 'Вид карт', toss: 'Сброс карт' }[id.split(':')[0]]} «${it.name}»`, -it.price); } const [k, v] = id.split(':'); u.data[k] = v; save(u); const t = R(u.id).table; if (t && k !== 'face') { t.seats[t.seatOf(u.id)][k] = v; t.changed(); } pushMe(u); },
+  buy: (u, { id }) => { const it = Object.hasOwn(SHOP, id) && SHOP[id]; if (!it) fail('Нет такого товара'); if (it.plus) { if (!isPlus(u)) fail('Это входит в BLEFF Plus'); } else if (!u.data.items.includes(id)) { if (u.chips < it.price) fail('Не хватает фишек'); u.chips -= it.price; u.data.items.push(id); if (it.price) move(u, `${{ back: 'Рубашка', face: 'Вид карт', toss: 'Сброс карт' }[id.split(':')[0]]} «${it.name}»`, -it.price); } const [k, v] = id.split(':'); u.data[k] = v; save(u); const t = R(u.id).table; if (t && k !== 'face') { t.seats[t.seatOf(u.id)][k] = v; t.changed(); } pushMe(u); },
   trial: (u) => { if (u.data.plus) fail('Пробный период уже был'); if (u.data.fresh) fail('Сначала выберите имя'); u.data.plus = { till: Date.now() + PLUS.trial * 86400e3 }; save(u); pushMe(u); return { till: u.data.plus.till }; },
   wallet: walletList,
   history: (u) => Q.hists.all(u.id).map((h) => ({ ...h, cards: JSON.parse(h.cards) })),
@@ -411,7 +414,7 @@ const API = {
   },
   delFriend: (u, { id }) => { db.prepare('DELETE FROM friends WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)').run(u.id, id, id, u.id); pushFriends(u.id); pushFriends(id); pushMe(u); },
   dms: (u, { id }) => { Q.read.run(u.id, id); pushFriends(u.id); pushMe(u); return Q.dms.all(u.id, id, id, u.id); },
-  dm: (u, { id, text }) => { if (!areFriends(u.id, id)) fail('Писать можно только друзьям'); text = cleanText(text, 300); if (text) { sendDm(u.id, id, text); demoReply(u, getUser(id), 'Это тестовый друг: сообщение дошло'); } },
+  dm: (u, { id, text }) => { if (!areFriends(u.id, id)) fail('Писать можно только друзьям'); text = cleanText(text, 300); if (text) { sendDm(u.id, id, text); } },
   gift: (u, { id, amount }) => {
     if (!areFriends(u.id, id)) fail('Передавать фишки можно только друзьям');
     amount = Math.floor(Number(amount)); if (!(amount >= 100)) fail('Минимум 100 фишек');
@@ -419,10 +422,10 @@ const API = {
     if (D.gift.s + amount > giftDay(u)) fail(`Сегодня можно передать ещё ${Math.max(0, giftDay(u) - D.gift.s)}`);
     if (u.chips < amount) fail('Не хватает фишек');
     const o = getUser(id); u.chips -= amount; o.chips += amount; D.gift.s += amount; ach(u, 'gift');
-    db.transaction(() => { save(u); save(o); })(); sendDm(u.id, id, '', amount); demoReply(u, o, 'Спасибо, фишки дошли'); toast(id, `${u.name} передал вам ${amount} фишек`, 'good'); pushMe(u); pushMe(o);
+    db.transaction(() => { save(u); save(o); })(); sendDm(u.id, id, '', amount); toast(id, `${u.name} передал вам ${amount} фишек`, 'good'); pushMe(u); pushMe(o);
   },
-  invite: (u, { id }) => { if (!areFriends(u.id, id)) fail('Приглашать можно друзей'); const r = R(u.id), code = r.table?.code || (r.tour?.status === 'open' && r.tour.code); if (!code) fail('Сначала создайте свой стол или турнир'); sendDm(u.id, id, r.table?.code ? `Садись за мой стол: ${MODES[r.table.mode].name}` : `Приходи на турнир «${r.tour.name}»`, 0, code); push(id, { t: 'invite', from: u.name, code }); demoReply(u, getUser(id), 'Это тестовый друг: приглашение дошло, но сесть за стол я не умею'); },
-  profile: (u, { id }) => { const o = getUser(Number(id)); if (!o) fail('Игрок не найден'); const f = Q.rel.get(u.id, o.id, o.id, u.id), S = o.data.stats; return { id: o.id, name: o.name, ava: o.data.ava, level: levelOf(o.data.xp), hands: S.hands, wins: S.wins, tourWins: S.tourWins, best: S.best, runMax: S.runMax || 0, bigpot: S.bigpot, plus: isPlus(o), demo: !!o.data.demo, online: online(o.id) || !!o.data.demo, friend: o.id === u.id ? 'me' : f?.ok ? 'yes' : f ? (f.a === u.id ? 'sent' : 'in') : 'no' }; },
+  invite: (u, { id }) => { if (!areFriends(u.id, id)) fail('Приглашать можно друзей'); const r = R(u.id), code = r.table?.code || (r.tour?.status === 'open' && r.tour.code); if (!code) fail('Сначала создайте свой стол или турнир'); sendDm(u.id, id, r.table?.code ? `Садись за мой стол: ${MODES[r.table.mode].name}` : `Приходи на турнир «${r.tour.name}»`, 0, code); push(id, { t: 'invite', from: u.name, code }); },
+  profile: (u, { id }) => { const o = getUser(Number(id)); if (!o) fail('Игрок не найден'); const f = Q.rel.get(u.id, o.id, o.id, u.id), S = o.data.stats; return { id: o.id, name: o.name, ava: o.data.ava, level: levelOf(o.data.xp), rank: rankOf(levelOf(o.data.xp)), hands: S.hands, wins: S.wins, tourWins: S.tourWins, best: S.best, runMax: S.runMax || 0, bigpot: S.bigpot, plus: isPlus(o), demo: !!o.data.demo, online: online(o.id) || !!o.data.demo, friend: o.id === u.id ? 'me' : f?.ok ? 'yes' : f ? (f.a === u.id ? 'sent' : 'in') : 'no' }; },
   top: (u, { scope }) => {
     const ids = scope === 'friends' ? [u.id, ...friendIds(u.id)] : db.prepare("SELECT id FROM users WHERE json_extract(data, '$.week.k') = ? ORDER BY json_extract(data, '$.week.n') DESC LIMIT 30").all(week()).map((x) => x.id);
     return [...new Set(ids)].map((i) => { const o = getUser(i); return { id: i, name: o.name, ava: o.data.ava, level: levelOf(o.data.xp), n: o.data.week.k === week() ? o.data.week.n : 0, me: i === u.id }; }).sort((a, b) => b.n - a.n).slice(0, 30);

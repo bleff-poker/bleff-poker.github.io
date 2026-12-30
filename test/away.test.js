@@ -16,7 +16,7 @@ async function client(v) {
   await new Promise((ok) => { ws.on('open', () => ws.send(JSON.stringify({ t: 'auth', token }))); ws.on('message', (d) => { const m = JSON.parse(d); if (m.t === 'hi') ok(); if (m.t === 'table') { c.table = m.v; if (m.v.phase !== 'idle') c.hands.add(m.v.hand); const L = m.v.legal; if (L && !c.off) setTimeout(() => c.call('act', { hand: m.v.hand, a: L.toCall ? 'fold' : 'check' }), 60); } }); });
   return c;
 }
-const all = []; for (let i = 0; i < 5; i++) { const c = await client(`away${tag}-${i}`); c.call('name', { name: `С${i}х${tag}`, ava: i }); await sleep(120); c.call('quick', { mode: 'short', stake: 1 }); await sleep(120); all.push(c); }
+const all = []; for (let i = 0; i < 5; i++) { const c = await client(`away${tag}-${i}`); c.call('name', { name: `C${i}x${tag}`, ava: i }); await sleep(120); c.call('quick', { mode: 'short', stake: 1 }); await sleep(120); all.push(c); }
 const me = all[0]; await sleep(3000); console.log('за столом', me.table.seats.map((s) => s && (s.bot ? 'бот' : 'игрок')).join(' '));
 for (const c of all.slice(1)) { c.off = true; c.ws.close(); } const n0 = me.hands.size; let bots = 0, idle = 0, worst = 0;
 for (let i = 0; i < 480 && !(bots >= 3 && me.hands.size > n0 + 3); i++) { await sleep(500); bots = me.table.seats.filter((s) => s?.bot).length; idle = me.table.phase === 'idle' ? idle + 0.5 : 0; worst = Math.max(worst, idle); }

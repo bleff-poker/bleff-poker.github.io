@@ -1,3 +1,4 @@
+import { buzz } from './hap.js';
 // Все звуки синтезируются на лету: щелчок карты, стук, фишка, сигнал хода
 let ctx = null, on = true;
 export const setSound = (v) => { on = v; };
@@ -30,8 +31,8 @@ export function playFor(a, b) {
   const fresh = !a || a.id !== b.id || a.hand !== b.hand;
   if (fresh) { if (b.rule) beep('rule'); beep('deal', b.hole * b.seats.filter((x) => x?.inHand).length); } else {
     const n = b.boards[0].length - a.boards[0].length; for (let i = 0; i < n; i++) beep('card', i);
-    for (const s of b.seats) { const o = s && a.seats[s.i]; if (!o || s.last === o.last && s.bet === o.bet) continue; if (s.allin && !o.allin) beep('allin'); else if (s.last === 'fold' && o.last !== 'fold') beep('fold'); else if (s.last === 'check' && o.last !== 'check') beep('check'); else if (s.bet > o.bet) beep(s.last === 'call' ? 'chip' : 'raise'); }
+    for (const s of b.seats) { const o = s && a.seats[s.i]; if (!o || s.last === o.last && s.bet === o.bet) continue; if (s.allin && !o.allin) { beep('allin'); buzz([20, 40, 90]); } else if (s.last === 'fold' && o.last !== 'fold') beep('fold'); else if (s.last === 'check' && o.last !== 'check') beep('check'); else if (s.bet > o.bet) beep(s.last === 'call' ? 'chip' : 'raise'); }
   }
-  if (b.you >= 0 && b.turn === b.you && (fresh || a.turn !== b.you)) { beep('turn'); try { navigator.vibrate?.(30); } catch { /* не поддерживается */ } }
-  if (b.phase === 'show' && a?.phase !== 'show' && b.seats[b.you]?.win) beep('win');
+  if (b.you >= 0 && b.turn === b.you && (fresh || a.turn !== b.you)) { beep('turn'); buzz([30, 60, 30]); }
+  if (b.phase === 'show' && a?.phase !== 'show' && b.seats[b.you]?.win) { beep('win'); buzz([18, 50, 18, 50, 60]); }
 }

@@ -1,7 +1,9 @@
 // Движение на столе. Координаты берём из раскладки, а не с экрана: стол бывает повёрнут и уменьшен.
 // Двигаем только transform и opacity, поэтому ничего вокруг не перестраивается
 import { S } from './store.js';
-export const calm = matchMedia('(prefers-reduced-motion: reduce)');
+export const still = matchMedia('(prefers-reduced-motion: reduce)');
+// Движение на столе выключается и системой, и настройкой игрока
+export const calm = { get matches() { return still.matches || S.me?.prefs.calm === true; } };
 const FLY = 'cubic-bezier(.2,.75,.25,1)', DROP = 'cubic-bezier(.45,.05,.35,1)';
 const tbl = () => document.querySelector('.tbl');
 export function spot(n, el = tbl()) { if (typeof n === 'string') n = el.querySelector(n); if (!n || !el) return null; let x = n.offsetWidth / 2, y = n.offsetHeight / 2; while (n && n !== el) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } return [x, y]; }
@@ -57,9 +59,30 @@ export function foldFx(layer, f, { p, to, k = 0, n = 2, style = 'classic', from 
   } else if (style === 'fire') {
     const N = 14, P = 11, delay = k * 90, edge = (lv) => Array.from({ length: P }, (_, j) => [(1 - j / (P - 1)) * 100, lv + (j % 2 ? 5 : -4) + rnd(-4, 4)]), L = Array.from({ length: N + 1 }, (_, i) => edge(112 - (i / N) * 132));
     const poly = (l, d) => `polygon(0% -4%, 100% -4%, ${l.map(([x, y]) => `${x}% ${Math.max(-4, y + d)}%`).join(', ')})`, burn = (e, d) => go(e, L.map((l, i) => ({ clipPath: poly(l, d), opacity: i > N - 3 ? (N - i) / 3 : 1 })), { duration: 860, delay }), rise = (e) => go(e, [{ transform: from || 'none' }, { transform: `${from} translateY(${dy > 0 ? 4 : -14}px) rotate(${s * 5}deg)` }], { duration: 860, delay });
-    for (const [cls, d] of [['flame', 13], ['char', 4]]) { const e = add(bit(cls, { width: `${w}px`, height: `${h}px` })); burn(e, d); rise(e); }
+    for (const [cls, d] of [['flame', 13], ['char', 4]]) { const e = add(bit(cls, { width: `${w}px`, height: `${h}px`, borderRadius: `${w * 0.16}px` })); burn(e, d); rise(e); }
     const c = card(); burn(c, 0); rise(c);
     for (let j = 0; j < 12; j++) { const x = rnd(-0.5, 0.5) * w, y = h * (0.5 - (j / 12) * 0.95), e = add(bit('ember'), p[0] + x, p[1] + y), z = rnd(0.6, 1.4); go(e, [{ transform: `scale(${z})`, opacity: 0 }, { opacity: 1, offset: 0.12 }, { transform: `translate(${rnd(-14, 14)}px, ${-h * rnd(0.35, 0.6)}px) scale(${z})`, opacity: 1, offset: 0.55 }, { transform: `translate(${rnd(-26, 26)}px, ${-h * rnd(0.7, 1.15)}px) scale(.2)`, opacity: 0 }], { duration: rnd(560, 820), delay: delay + (j / 12) * 640, easing: 'ease-out' }); }
+  } else if (style === 'hole') {
+    // Чёрная дыра открывается между картами, вытягивает их в нить и схлопывается
+    const c = card(), N = 26, D = w * 1.5, ox = -s * w * 1.05, oy = dy > 0 ? h * 0.35 : -h * 0.95, a0 = Math.atan2(oy, ox), R0 = Math.hypot(ox, oy); hide(c, 200);
+    if (!k) { const e = add(bit('bhole', { width: `${D}px`, height: `${D}px` }), p[0] + ox - D / 2, p[1] + oy - D / 2); go(e, [{ transform: 'scale(0)', opacity: 0, easing: 'cubic-bezier(.2,1.5,.4,1)' }, { transform: 'scale(1)', opacity: 1, offset: 0.24 }, { transform: 'scale(1.08)', opacity: 1, offset: 0.8, easing: 'cubic-bezier(.6,-.4,.9,.6)' }, { transform: 'scale(0)', opacity: 1 }], { duration: 1180 });
+      const q = add(bit('bring', { width: `${D}px`, height: `${D}px` }), p[0] + ox - D / 2, p[1] + oy - D / 2); go(q, [{ transform: 'scale(.1)', opacity: 0 }, { transform: 'scale(.3)', opacity: 1, offset: 0.2 }, { transform: 'scale(1.7)', opacity: 0 }], { duration: 420, delay: 1090, easing: 'ease-out' }); }
+    go(c, Array.from({ length: N + 1 }, (_, i) => { const t = i / N, e = t ** 2.4, a = a0 + Math.PI + e * 3.6, r = R0 * (1 - e), x = ox + Math.cos(a) * r, y = oy + Math.sin(a) * r, turn = ((a - a0 - Math.PI) * 180) / Math.PI + s * 40 * e; return { transform: i ? T(x, y, turn, Math.max(0.02, (1 + 0.7 * Math.sin(Math.PI * e)) * (1 - e * 0.94)), Math.max(0.02, (1 - e) ** 1.7)) : from || 'none', opacity: t > 0.94 ? 0 : 1 }; }), { duration: 780, delay: 170 + k * 90 });
+  } else if (style === 'glitch') {
+    // Помехи: карту рвёт на полосы со сдвигом цвета, потом она гаснет, как старый экран
+    const Y = 8, d = k * 70, ry = dy > 0 ? h * 0.1 : -h * 0.12;
+    for (const [cls, sx] of [['gh r', -1], ['gh c', 1]]) { const e = add(bit(cls, { width: `${w}px`, height: `${h}px`, borderRadius: `${w * 0.16}px` })); go(e, [{ opacity: 0, transform: 'none' }, ...[0.1, 0.22, 0.31, 0.44, 0.55, 0.66].map((o, i) => ({ offset: o, opacity: i % 2 ? 0.25 : 0.8, transform: `translate(${sx * rnd(3, w * 0.2)}px, ${rnd(-3, 3) + ry * o}px)`, easing: 'steps(1, end)' })), { opacity: 0, offset: 0.74, transform: 'none' }, { opacity: 0, transform: 'none' }], { duration: 900, delay: d }); }
+    for (let y = 0; y < Y; y++) { const c = card(), a = (y / Y) * 100, b = 100 - ((y + 1) / Y) * 100 - 0.4, my = (h * (y + 0.5)) / Y - h / 2; c.style.clipPath = `inset(${a}% 0 ${b}% 0)`;
+      const J = [0, 0.08, 0.17, 0.26, 0.35, 0.45, 0.55, 0.64].map((o, i) => ({ offset: o, opacity: 1, easing: 'steps(1, end)', transform: i ? `translate(${(Math.random() < 0.3 ? 0 : rnd(-1, 1) * w * (0.1 + i * 0.05)).toFixed(1)}px, ${(ry * o).toFixed(1)}px)` : from || 'none' }));
+      go(c, [...J, { offset: 0.72, opacity: 1, easing: 'cubic-bezier(.6,0,1,1)', transform: `translate(0, ${ry}px)` }, { offset: 0.9, opacity: 1, transform: `translate(0, ${ry - my * 0.98}px) scale(1.25, .02)` }, { opacity: 0, transform: `translate(0, ${ry - my}px) scale(0, .02)` }], { duration: 900, delay: d }); }
+    const l = add(bit('scan', { width: `${w * 1.4}px`, height: '3px' }), p[0] - w * 0.7, p[1] + ry - 1.5); go(l, [{ transform: 'scale(1, 0)', opacity: 0 }, { transform: 'scale(1, 1)', opacity: 1, offset: 0.35 }, { transform: 'scale(0, 1)', opacity: 1 }], { duration: 260, delay: d + 740 });
+  } else if (style === 'midas') {
+    // Прикосновение Мидаса: по карте ползёт золото, она звенит, крутится и рассыпается монетами
+    const c = card(), g = add(bit('aurum', { width: `${w}px`, height: `${h}px`, borderRadius: `${w * 0.16}px` })), d = k * 110, up2 = dy > 0 ? h * 0.12 : -h * 0.42; hide(c, 200); g.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 2c3.6 3.9 8 6.6 8 11a4.4 4.4 0 0 1-7 3.5c.2 2 1 3.6 2.4 5.5H8.6c1.4-1.9 2.2-3.5 2.4-5.5A4.4 4.4 0 0 1 4 13c0-4.400 4.400-7.100 8-11z"/></svg>';
+    const wave = Array.from({ length: 9 }, (_, i) => { const y = 112 - (i / 8) * 130; return { clipPath: `polygon(0% 104%, 100% 104%, 100% ${y + (i % 2 ? 9 : -5)}%, 75% ${y + (i % 2 ? -4 : 7)}%, 50% ${y + (i % 2 ? 8 : -6)}%, 25% ${y + (i % 2 ? -6 : 6)}%, 0% ${y + (i % 2 ? 6 : -4)}%)` }; }); go(g, wave, { duration: 440, delay: d, easing: 'ease-in-out' });
+    const spin = [{ transform: from || 'none', opacity: 1, offset: 0 }, { transform: `${from} scale(1.03)`, opacity: 1, offset: 0.4, easing: 'cubic-bezier(.3,.1,.5,1)' }, ...Array.from({ length: 13 }, (_, i) => { const t = (i + 1) / 13; return { transform: `translate(${-s * w * 0.2 * t}px, ${up2 * Math.sin((t * Math.PI) / 2)}px) scale(${Math.cos(t * Math.PI * 4).toFixed(3)}, 1)`, opacity: 1, offset: 0.4 + 0.52 * t }; }), { transform: `translate(${-s * w * 0.2}px, ${up2}px) scale(1.25)`, opacity: 0 }];
+    for (const e of [c, g]) go(e, spin, { duration: 1080, delay: d });
+    for (let j = 0; j < 16; j++) { const z = w * rnd(0.12, 0.26), e = add(bit('gcoin', { width: `${z}px`, height: `${z}px` }), p[0] - s * w * 0.2 - z / 2, p[1] + up2 - z / 2), a = (j / 16) * 6.283 + rnd(-0.2, 0.2), vx = Math.cos(a) * w * rnd(0.6, 1.5), vy = Math.sin(a) * h * rnd(0.3, 0.7) - h * 0.35, N = 8, tw = rnd(2, 5); go(e, Array.from({ length: N + 1 }, (_, i) => { const t = i / N; return { transform: `translate(${(vx * t).toFixed(1)}px, ${(vy * t + h * 1.35 * t * t).toFixed(1)}px) rotate(${(a * 57 + t * 200).toFixed(0)}deg) scale(${Math.cos(t * Math.PI * tw).toFixed(2)}, 1)`, opacity: !i ? 0 : t > 0.7 ? (1 - t) / 0.3 : 1 }; }), { duration: rnd(620, 860), delay: d + 960 }); }
   } else {
     const c = card(), r = (k ? 1 : -1) * (24 + k * 9) + twist; hide(c, 260);
     go(c, [{ transform: from || 'none', opacity: 1 }, { opacity: 1, offset: 0.68 }, { transform: `translate(${dx + (k ? 12 : -12)}px, ${dy}px) rotate(${r}deg) scale(${end})`, opacity: 0 }], { duration: 460, delay: k * 36, easing: FLY });

@@ -25,7 +25,7 @@ async function client(v) {
 function act(c) { const L = c.table?.legal; if (L && !c.busy) { c.busy = true; setTimeout(() => { c.busy = false; const t = c.table; if (t?.legal) c.call('act', { hand: t.hand, a: t.legal.toCall ? (Math.random() < .6 ? 'call' : 'fold') : 'check' }).catch(() => {}); }, 3); } }
 try {
   const a = await client('t1'), b = await client('t2');
-  await a.call('name', { name: 'Первый', ava: 1 }); await b.call('name', { name: 'Второй', ava: 2 });
+  await a.call('name', { name: 'First', ava: 1 }); await b.call('name', { name: 'Second', ava: 2 });
   const patient = async (f) => { for (let i = 0; ; i++) try { return await f(); } catch (e) { if (i > 5 || !/Слишком часто/.test(e.message)) throw e; limited++; await sleep(1500); } };
   let limited = 0;
   for (const mode of ['silly', 'classic', 'short']) for (const bots of [true, false]) {
@@ -45,7 +45,7 @@ try {
   }
   // подарок не другу и отрицательная сумма запрещены
   await sleep(5200); // счётчик частоты запросов обнуляется раз в 5 с, при SPEED=60 он забит ходами
-  await assert.rejects(a.call('gift', { id: b.me.id, amount: 500 })); await a.call('addFriend', { name: 'второй' }); await b.call('addFriend', { id: a.me.id });
+  await assert.rejects(a.call('gift', { id: b.me.id, amount: 500 })); await a.call('addFriend', { name: 'second' }); await b.call('addFriend', { id: a.me.id });
   await assert.rejects(a.call('gift', { id: b.me.id, amount: -500 })); await a.call('gift', { id: b.me.id, amount: 500 });
   // сброс карт: покупка списывает цену один раз, повторный выбор бесплатный, лишнего купить нельзя
   await sleep(5200); const chips = (await a.call('sync')).me.chips, buy = async (id) => { await a.call('buy', { id }); return (await a.call('sync')).me; };

@@ -136,7 +136,8 @@ export class Table {
       this.turnFor = this.turnMs;
       this.turnEnds = Date.now() + this.turnMs; this.changed();
       const quick = !this.slow();
-      return this.later(quick ? 180 : 1200 + Math.random() * 900, () => { const d = decide(this, i); this.act(i, d.a, d.to); });
+      const men = this.seats.filter((x) => x && !x.bot), pace = men.length === 1 ? men[0].pace || 1 : 1;
+      return this.later(quick ? 180 : (1200 + Math.random() * 900) * pace, () => { const d = decide(this, i); this.act(i, d.a, d.to); });
     }
     const ms = s.away ? 700 : away ? 6000 : this.turnMs;
     this.turnFor = ms;
@@ -390,7 +391,7 @@ export class Table {
       swap: this.phase === 'swap' && me >= 0 && this.swapWait.has(me), pick: R.pass ? 'give' : R.extra ? 'drop' : '',
       hint, result: show ? this.result : null, log: this.log.slice(-40),
       seats: this.seats.map((s, i) => s && {
-        i, id: s.bot ? null : s.id, bot: s.bot ? s.bot.id : null, name: s.name, ava: s.ava || 0, back: s.back || 'plain', toss: (s.bot ? s.bot.toss : s.toss) || 'classic', stack: s.stack, bet: s.bet, inHand: s.inHand, folded: s.folded, allin: s.allin,
+        i, id: s.bot ? null : s.id, bot: s.bot ? s.bot.id : null, name: s.name, ava: s.ava || 0, back: s.back || 'plain', plus: !!s.plus, toss: (s.bot ? s.bot.toss : s.toss) || 'classic', stack: s.stack, bet: s.bet, inHand: s.inHand, folded: s.folded, allin: s.allin,
         away: !!s.away, offline: !!s.offline, last: s.last, win: s.win || 0, combo: show ? s.combo : '', best: show ? s.best : null, cards: cardsOf(s, i),
       }),
       tour: this.tour ? this.tour.brief(id) : null,

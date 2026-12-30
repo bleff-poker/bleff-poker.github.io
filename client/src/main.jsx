@@ -1,9 +1,10 @@
 import { render } from 'preact';
 import { auto, glass as lib } from '../vendor/liquid-glass/liquid-glass.mjs';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { SpadeLine, Trophy, Users, User, Storefront, Monitor, Smartphone, Rotate, ChevronLeft, PlusS, Gear, Signal, Wifi, Battery, Check, Warn, Dots, SquarePlus, Hash, BookOpen, UserPlus, Art } from './icons.jsx';
+import { SpadeLine, Trophy, Users, User, Storefront, Monitor, Smartphone, ChevronLeft, PlusS, Gear, Signal, Wifi, Battery, Check, Warn, Dots, SquarePlus, Hash, BookOpen, UserPlus, Art } from './icons.jsx';
 import { useS, S, set, start, Shown, warm, LOCAL } from './store.js';
 import { setSound, unlock } from './sound.js';
+import { setVibro } from './hap.js';
 import { TableScreen } from './table.jsx';
 import { Play, Tours, Friends, Cabinet, Shop, Sheets, Welcome, SUBS, SubPage } from './screens.jsx';
 import { Ava, AVAS, Coin, Logo, Plus2 as PlusTag, Burst, Count, LIVE, BEND, glass, open, turned } from './ui.jsx';
@@ -15,7 +16,7 @@ const go = (id) => set({ tab: id, sub: null });
 const Bal = ({ me }) => <button type="button" class="bal" {...glass('button')} onClick={() => open('wallet')} aria-haspopup="dialog" aria-label={`Фишек: ${me.chips}. Открыть кошелёк`}><Coin s={18} /><b><Count v={me.chips} /></b><PlusS size={18} /></button>;
 const MENU = [[SquarePlus, 'Свой стол', () => open('create')], ...(LOCAL ? [] : [[Hash, 'Войти по коду', () => open('join')]]), [Trophy, 'Новый турнир', () => open('tourCreate')], [BookOpen, 'Правила', () => open('rules')]];
 function More({ s }) {
-  const [on, setOn] = useState(false), live = BEND && !turned(), list = s.big ? MENU : [...MENU, [Rotate, 'Повернуть экран', () => set({ rot: !s.rot })]];
+  const [on, setOn] = useState(false), live = BEND && !turned(), list = MENU;
   const items = list.map(([I, t, f]) => <button type="button" key={t} onClick={() => { setOn(false); f(); }}><I size={24} />{t}</button>);
   // В Chrome кнопка сама перетекает в меню, в остальных меню раскрывается из угла
   if (live) return <div class="more" data-glass="menu"><button type="button" aria-label="Ещё"><Dots size={24} /></button><div>{items}</div></div>;
@@ -23,7 +24,7 @@ function More({ s }) {
 }
 function Head({ s }) {
   const me = s.me, port = s.layout === 'port';
-  return <header class="bar-top">{s.tab === 'play' && port ? <button type="button" class="hello" aria-label="Кабинет" onClick={() => go('me')}><Ava ava={me.ava} s={40} /><span><b>{me.name}{me.plus > 0 && <PlusTag />}</b><small>Уровень {me.level}</small></span></button> : <h1>{TABS.find((t) => t[0] === s.tab)[1]}</h1>}
+  return <header class="bar-top">{s.tab === 'play' && port ? <button type="button" class="hello" aria-label="Кабинет" onClick={() => go('me')}><Ava ava={me.ava} s={40} /><span><b>{me.name}{me.plus > 0 && <PlusTag />}</b><small>{me.rank}</small></span></button> : <h1>{TABS.find((t) => t[0] === s.tab)[1]}</h1>}
     <Bal me={me} />
     {/play|tours/.test(s.tab) ? <More s={s} /> : s.tab === 'friends' && !LOCAL ? <button type="button" class="ic" {...glass('button')} aria-label="Добавить друга" onClick={() => open('add')}><UserPlus size={24} /></button> : s.tab === 'me' ? <button type="button" class="ic" {...glass('button')} aria-label="Настройки" aria-pressed={s.sub === 'set'} onClick={() => set({ sub: s.sub === 'set' ? null : 'set' })}><Gear size={24} /></button> : null}</header>;
 }
@@ -121,14 +122,13 @@ function App() {
     const t = setTimeout(() => delete el.dataset.swap, 260); return () => clearTimeout(t); }, [dark]);
   // Полоска над страницей в браузере телефона того же цвета, что и экран под ней
   useEffect(() => { if (!s.ready) return; const c = getComputedStyle(document.querySelector('.tbl') || document.documentElement).getPropertyValue(tbl ? '--tb' : '--bg').trim(); document.querySelector('meta[name=theme-color]').content = c; }, [s.ready, dark, tbl, s.table?.mode, p.bg]);
-  useEffect(() => setSound(p.sound !== false), [p.sound]);
+  useEffect(() => { setSound(p.sound !== false); setVibro(p.vibro !== false); }, [p.sound, p.vibro]);
   useEffect(() => { if (s.ready) leaveBoot(); else if (boot) boot.dataset.net = s.net; }, [s.ready, s.net]);
   return <div class={`host ${framed ? 'framed' : ''} ${big ? 'big' : ''}`}>
     {big && <div class="fmtbar"><div class="seg" style={{ '--n': 2, '--at': s.view === 'auto' ? 0 : 1 }} role="group" aria-label="Формат экрана"><i class="thumb" />
       <button type="button" aria-pressed={s.view === 'auto'} onClick={() => set({ view: 'auto' })}><Monitor size={18} />Компьютер</button>
       <button type="button" aria-pressed={s.view !== 'auto'} onClick={() => s.view === 'auto' && set({ view: 'port' })}><Smartphone size={18} />Телефон</button></div>
-      {s.view !== 'auto' && <button type="button" class="ic" aria-label="Повернуть телефон" onClick={() => set({ view: s.view === 'port' ? 'land' : 'port' })}><Rotate size={18} /></button>}
-    </div>}
+          </div>}
     <div class={`stage ${p.four ? 'four' : ''} ${tbl ? 'atbl' : ''}`} data-l={layout} style={box}>
       {framed && layout === 'port' && <Status />}
       {!s.ready ? null : s.me.fresh ? <Welcome /> : s.table ? <TableScreen key={s.table.id + turned()} /> : <div class="shell" key={turned() ? 'turned' : ''}>

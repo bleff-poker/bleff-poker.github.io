@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { Spade, Heart, Diamond, Club, X, ChevronRight, Check, Sparkle, Sort, Layers, Eye, EyeOff, Seven, Rows, Cut, Crown, SquarePlus, Lock, Repeat, Bomb, Fog, Art, ArrowRight, Rotate, Flash, Moon, Sound, SunMoon, Minus } from './icons.jsx';
+import { Spade, Heart, Diamond, Club, X, ChevronRight, Check, Sparkle, Sort, Layers, Eye, EyeOff, Seven, Rows, Cut, Crown, SquarePlus, Repeat, Bomb, Fog, Art, ArrowRight, Rotate, Flash, Moon, Sound, SunMoon, Minus } from './icons.jsx';
 import { S, set, fmt } from './store.js';
 
 // Стекло из библиотеки включено везде. Chrome гнёт живой фон. Safari и все браузеры iPhone так не умеют: там та же
@@ -87,7 +87,7 @@ export function Seg({ label, value, options, onChange }) {
   return <div class="seg" style={{ '--n': options.length, '--at': Math.max(0, options.findIndex((o) => o[0] === value)) }} role="radiogroup" aria-label={label}><i class="thumb" />{options.map(([v, t, dis]) => <button type="button" role="radio" key={String(v)} aria-checked={v === value} disabled={dis} onClick={() => onChange(v)}>{t}</button>)}</div>;
 }
 export const Row = ({ label, children }) => <div class="field"><span class="lab">{label}</span>{children}</div>;
-export const Switch = ({ label, value, onChange, icon }) => <label class="li switch">{icon && <Tile i={icon} />}<span class="lt"><b>{label}</b></span><input type="checkbox" class="tgl" role="switch" checked={!!value} onChange={(e) => onChange(e.target.checked)} /></label>;
+export const Switch = ({ label, sub, value, onChange, icon }) => <label class="li switch">{icon && <Tile i={icon} />}<span class="lt"><b>{label}</b>{sub && <small>{sub}</small>}</span><input type="checkbox" class="tgl" role="switch" checked={!!value} onChange={(e) => onChange(e.target.checked)} /></label>;
 export const Bar = ({ v, n }) => <span class="bar" role="progressbar" aria-valuenow={v} aria-valuemax={n}><i style={{ transform: `scaleX(${Math.min(1, v / n)})` }} /></span>;
 // Строка списка: картинка или иконка, текст, значение, стрелка
 export function Li({ icon, art, pic, title, sub, end, go, onClick, class: k = '', danger }) {
@@ -178,6 +178,6 @@ export const Burst = () => <div class="burst" aria-hidden="true">{Array.from({ l
 export const PCard = ({ ava, name, children, onFace }) => { const c = <span class="corner s0"><b>{(name.trim()[0] || 'A').toUpperCase()}</b><Suit s={0} size={22} /></span>; return <div class="pcard">{c}<button type="button" class="pic" aria-label="Сменить лицо" onClick={onFace}><Hero ava={ava} key={ava} /></button>{children}{c}</div>; };
 
 // ---------- вид стола ----------
-export const TABLES = [['graph', 'Графит'], ['oval', 'Овал'], ['glow', 'Свет'], ['light', 'Светлый']];
-export const tableOf = (me) => (TABLES.some(([k]) => k === me?.prefs.bg) ? me.prefs.bg : 'graph');
-export const TablePick = ({ value, onChange, mode = 'classic' }) => <div class="tpick" role="radiogroup" aria-label="Вид стола">{TABLES.map(([k, t]) => <button type="button" role="radio" key={k} aria-checked={value === k} onClick={() => onChange(k)}><span class="tv tone" data-b={k} data-m={mode} aria-hidden="true">{k === 'oval' && <i class="rim" />}<span><i /><i /><i /></span><u /></span><b>{t}</b></button>)}</div>;
+export const TABLES = [['graph', 'Графит'], ['oval', 'Овал'], ['glow', 'Свет'], ['light', 'Светлый'], ['gold', 'Золото', true]];
+export const tableOf = (me) => (TABLES.some(([k, , p]) => k === me?.prefs.bg && (!p || me.plus)) ? me.prefs.bg : 'graph');
+export const TablePick = ({ value, onChange, mode = 'classic' }) => <div class="tpick" role="radiogroup" aria-label="Вид стола">{TABLES.map(([k, t, p]) => <button type="button" role="radio" key={k} aria-checked={value === k} onClick={() => (p && !S.me.plus ? open('plus') : onChange(k))}><span class={`tv tone ${p ? 'au' : ''}`} data-b={p ? 'oval' : k} data-m={mode} aria-hidden="true">{(p || k === 'oval') && <i class="rim" />}<span><i /><i /><i /></span><u /></span><b>{t}</b>{p && !S.me.plus && <Plus2 />}</button>)}</div>;

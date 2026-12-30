@@ -45,3 +45,9 @@ if __name__ == '__main__':
 sheet('chips-big.png', 2, 2, ['-', 'chip-9', 'chip-10', 'chip-11'], 0, (420, 420))
 # Особые эмоции за столом
 sheet('react.png', 4, 2, ['e-face', 'e-clown', 'e-fish', 'e-snail', 'e-popcorn', 'e-duck', 'e-money', 'e-tea'], 0, (200, 200))
+# Сейф на полтора миллиона, рубашки «Медуза» и «Горизонт», мрамор для «Кинцуги»
+c = cut(Image.open(f'{art}/vault.png'), 0); c.thumbnail((440, 440), Image.LANCZOS); c.save(f'{out}/chip-11.webp', quality=88, method=6, alpha_quality=92); print('vault', c.size)
+def full(f, n, size, inset=0):
+    im = Image.open(f'{art}/{f}.png').convert('RGB'); w, h = im.size; w2 = min(w, h * size[0] / size[1]) - inset * 2; h2 = w2 * size[1] / size[0]
+    im.crop((round((w - w2) / 2), round((h - h2) / 2), round((w + w2) / 2), round((h + h2) / 2))).resize(size, Image.LANCZOS).save(f'{out}/{n}.webp', quality=82, method=6)
+full('bk-medusa', 'bk-medusa', (320, 448)); full('bk-hole', 'bk-hole', (320, 448)); full('fc-kintsugi', 'fc-kin', (240, 336))
