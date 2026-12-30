@@ -95,15 +95,21 @@
 .goods.g-room .roomp { height: 92px; }
 .g-room .gd { display: block; position: relative; width: 100%; } .g-room .gd .tick { position: absolute; right: -4px; bottom: -4px; } .rooms small { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
 
-/* Обложка профиля: у всех своя полоса в цвет темы, у Plus золотой шёлк и рамка вокруг лица */
-.cover { display: block; height: 76px; border-radius: 16px; background: radial-gradient(90% 140% at 85% 0, color-mix(in srgb, var(--pri) 55%, transparent), transparent 70%), linear-gradient(120deg, color-mix(in srgb, var(--pri) 22%, var(--bg)), color-mix(in srgb, var(--pri) 8%, var(--bg))); }
-[data-deco=plus] > .cover, .covp { background: url(./img/cover-plus.webp) 78% 50% / cover, #0b0b0b; box-shadow: inset 0 0 0 1px rgb(217 193 135 / .45); }
-.idc { padding: 10px 10px 16px; } .idc > .rk { padding: 0 8px; } .idc > .ida { align-items: flex-end; margin-top: -48px; padding: 0 10px; position: relative; } .idc > .ida h2 { padding-bottom: 2px; } .idc > .ida .pen { align-self: flex-end; margin-bottom: 6px; }
-.idc .ida > :first-child { border-radius: 50%; box-shadow: 0 0 0 4px var(--soft); }
-.center.pl > .cover { justify-self: stretch; width: 100%; height: 96px; margin-bottom: -58px; }
-[data-deco=plus] .ida > :first-child, .center.pl[data-deco=plus] .heroa img { border-radius: 50%; box-shadow: 0 0 0 2px #0f0e0b, 0 0 0 4px #d9c187, 0 4px 14px rgb(0 0 0 / .25); }
-.center.pl .heroa { position: relative; }
-.covp { display: block; width: 116px; height: 66px; border-radius: 12px; }
+/* Карточка игрока: фон той же темы, что и стол */
+.pcd { display: grid; gap: 16px; padding: 18px; border-radius: 26px; color: #fff; --mut: rgb(255 255 255 / .72); --fill2: rgb(255 255 255 / .2); --pri: var(--r-acc2); background: radial-gradient(120% 130% at 100% 0, var(--r-top), var(--r-mid) 55%, var(--r-low)); box-shadow: inset 0 0 0 .75px rgb(255 255 255 / .14); }
+.pcd[data-room=walnut] { background: linear-gradient(90deg, rgb(0 0 0 / .45), rgb(0 0 0 / .1)), var(--r-tex) 50% / cover, var(--r-low); }
+.pcd[data-room=gold] { background: var(--r-tex) 50% 42% / 150%, var(--r-low); box-shadow: inset 0 0 0 1px #cdb477, inset 0 0 0 5px rgb(0 0 0 / .5), inset 0 0 0 5.75px rgb(205 180 119 / .35); }
+.pcd-top { display: flex; align-items: center; gap: 16px; width: 100%; text-align: left; } .pcd .heroa { width: 76px; height: 76px; flex: none; } .pcd .heroa > .on { border-color: var(--r-mid); }
+.pcd-n { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; } .pcd-n b { min-width: 0; font-size: 25px; font-weight: 600; letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pcd[data-room=gold] .pcd-n b { color: var(--r-acc2); }
+.pcd .pen { color: var(--mut); flex: none; align-self: flex-start; } .pcd .rk { text-align: left; } .pcd .rkb { gap: 6px; } .pcd .rkb > b { font-size: 16px; font-weight: 600; } .pcd .bar { height: 5px; max-width: none; width: 100%; margin: 0; } .pcd-top:is(button):active { opacity: .7; }
+.sheet .pcd { margin-top: 4px; }
+.covp { display: flex; align-items: center; gap: 8px; width: 124px; height: 68px; padding: 0 12px; border-radius: 14px; background: url(./img/room-gold.webp) 50% 42% / 200%, #070706; box-shadow: inset 0 0 0 1px #cdb477; } .covp b { min-width: 0; font-size: 14px; color: #e9dcbc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Удаление аккаунта: три шага */
+.era { display: grid; gap: 20px; animation: era .28s var(--ease); } @keyframes era { from { opacity: 0; transform: translateX(24px); } }
+.dots3 { display: flex; justify-content: center; gap: 6px; } .dots3 i { width: 28px; height: 4px; border-radius: 4px; background: var(--fill2); } .dots3 i.on { background: #d5303e; }
+.lost { display: grid; margin: 0; padding: 4px 18px; border-radius: 20px; background: var(--fill); } .lost div { display: flex; justify-content: space-between; gap: 16px; padding: 13px 0; } .lost div + div { border-top: 1px solid var(--line); } .lost dt { color: var(--mut); } .lost dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.btn.redt { color: #d5303e; } :root[data-theme=dark] .btn.redt { color: #ff7a84; }
+.holdb { position: relative; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } .holdb > i { position: absolute; inset: 0; background: #8e1420; transform: scaleX(0); transform-origin: left; transition: transform .2s; } .holdb.on > i { transform: none; transition: transform var(--hold) linear; } .holdb > span { position: relative; }
 /* Переключатели из жидкого стекла */
 .gl { flex: none; display: flex; --glass-scale: .9; --glass-accent: var(--pri); }
 html[data-glossy] .sets .seg .thumb { background: linear-gradient(rgb(255 255 255 / .55), rgb(255 255 255 / .2)), color-mix(in srgb, var(--thumb, #fff) 55%, transparent); -webkit-backdrop-filter: blur(8px) saturate(1.8); backdrop-filter: blur(8px) saturate(1.8); box-shadow: inset 0 1px 1px rgb(255 255 255 / .9), inset 0 -1px 1px rgb(255 255 255 / .35), inset 0 0 0 .5px rgb(255 255 255 / .4), 0 3px 12px rgb(0 0 0 / .16); }
@@ -112,4 +118,4 @@ html[data-glossy][data-theme=dark] .sets .seg .thumb { background: linear-gradie
 textarea.ta { width: 100%; resize: none; font: inherit; font-size: 16px; color: inherit; background: var(--fill); border: 0; border-radius: 18px; padding: 14px 16px; }
 .li.tk .lt small { white-space: pre-wrap; overflow-wrap: anywhere; }
 .btn.red { background: #d5303e; color: #fff; }
-.ask { margin: 0; text-align: center; color: var(--mut); }
+.ask { margin: 0; text-align: center; color: var(--mut); } .ask b { color: var(--ink); font-weight: 600; }

@@ -309,7 +309,7 @@ const areFriends = (a, b) => !!Q.rel.get(a, b, b, a)?.ok;
 const friendIds = (id) => Q.friends.all(id, id).filter((f) => f.ok).map((f) => (f.a === id ? f.b : f.a));
 function friendList(id) {
   const un = Object.fromEntries(Q.unread.all(id).map((x) => [x.a, x.n]));
-  const card = (x) => { const u = getUser(x), r = rt.get(x); return { id: x, name: u.name, ava: u.data.ava, level: levelOf(u.data.xp), rank: rankOf(levelOf(u.data.xp)), plus: isPlus(u), demo: !!u.data.demo, online: online(x) || !!u.data.demo, where: u.data.demo ? 'В сети' : online(x) ? (r.table ? (r.table.tour ? 'В турнире' : `Играет: ${MODES[r.table.mode].name}`) : 'В сети') : 'Не в сети', canJoin: !!(online(x) && r.table && !r.table.tour), unread: un[x] || 0 }; };
+  const card = (x) => { const u = getUser(x), r = rt.get(x); return { id: x, name: u.name, ava: u.data.ava, level: levelOf(u.data.xp), rank: rankOf(levelOf(u.data.xp)), plus: isPlus(u), ...skinOf(u), demo: !!u.data.demo, online: online(x) || !!u.data.demo, where: u.data.demo ? 'В сети' : online(x) ? (r.table ? (r.table.tour ? 'В турнире' : `Играет: ${MODES[r.table.mode].name}`) : 'В сети') : 'Не в сети', canJoin: !!(online(x) && r.table && !r.table.tour), unread: un[x] || 0 }; };
   const all = Q.friends.all(id, id);
   return {
     list: all.filter((f) => f.ok).map((f) => card(f.a === id ? f.b : f.a)).sort((a, b) => b.unread - a.unread || b.online - a.online || a.name.localeCompare(b.name)),
@@ -317,6 +317,9 @@ function friendList(id) {
   };
 }
 // Тестовые друзья: на них можно проверить сообщения, подарки и приглашения. Включаются переменной DEMO_FRIENDS
+// Чем оформлена карточка игрока: своя тема или чёрный атлас из Plus
+const DEMO_ROOM = { mark: 'emerald', sonya: 'wine', timur: 'walnut' };
+const skinOf = (u) => { const room = u.data.room || (u.data.demo && DEMO_ROOM[u.key]) || 'classic', plus = isPlus(u); return { room: room === 'gold' && !plus ? 'classic' : room, deco: plus && u.data.prefs.deco !== false }; };
 const DEMO = [['Mark', 2, 1400, 'Марк Тест'], ['Sonya', 6, 700, 'Соня Тест'], ['Timur', 9, 3200, 'Тимур Тест']];
 const demoIds = process.env.DEMO_FRIENDS ? DEMO.map(([name, ava, x, was]) => { const key = name.toLowerCase(), row = Q.byKey.get(key), old = Q.byKey.get(was.toLowerCase()), mine = (r) => r && JSON.parse(r.data).demo; if (mine(row)) return row.id; if (row) return old?.id; if (mine(old)) { const u = getUser(old.id); u.name = name; u.key = key; save(u); return old.id; } const id = Number(Q.ins.run(name, key, START, JSON.stringify({ ...blank(), ava, xp: x, fresh: false, demo: true }), Date.now(), Date.now()).lastInsertRowid); return id; }) : [];
 function demoFriends(u) { if (!demoIds.length || u.data.fresh || u.data.demo || u.data.demoGiven) return; u.data.demoGiven = true; for (const id of demoIds) if (!Q.rel.get(u.id, id, id, u.id)) db.prepare('INSERT INTO friends (a, b, ok) VALUES (?, ?, 1)').run(u.id, id); save(u); }
@@ -376,7 +379,8 @@ const API = {
   logout: (u, _, c) => { if (!u.pass && !Q.links.get(u.id)) fail('Сначала задайте пароль, иначе в аккаунт будет не вернуться'); if (R(u.id).table?.tour) fail('Сначала доиграйте турнир'); leaveCash(u); unregister(u); const n = newUser(); if (c.visitor) Q.setVis.run(c.visitor, n.id); switchTo(c, n); return { switched: true }; },
   // Демо без паролей: выход возвращает на первый экран, прогресс остаётся в браузере
   signOut: (u) => { if (!process.env.SOLO) fail('Недоступно'); if (R(u.id).table?.tour) fail('Сначала доиграйте турнир'); leaveCash(u); unregister(u); u.data.fresh = true; save(u); pushMe(u); return { switched: true }; },
-  delAccount: (u, _, c) => {
+  delAccount: (u, { name }, c) => {
+    if (String(name || '').trim().toLowerCase() !== u.key) fail('Имя не совпадает');
     if (R(u.id).table?.tour) fail('Сначала доиграйте турнир');
     leaveCash(u); unregister(u);
     const friends = friendIds(u.id), conns = [...R(u.id).conns], n = newUser(), id = u.id;
@@ -448,7 +452,7 @@ const API = {
     db.transaction(() => { save(u); save(o); })(); sendDm(u.id, id, '', amount); toast(id, `${u.name} передал вам ${amount} фишек`, 'good'); pushMe(u); pushMe(o);
   },
   invite: (u, { id }) => { if (!areFriends(u.id, id)) fail('Приглашать можно друзей'); const r = R(u.id), code = r.table?.code || (r.tour?.status === 'open' && r.tour.code); if (!code) fail('Сначала создайте свой стол или турнир'); sendDm(u.id, id, r.table?.code ? `Садись за мой стол: ${MODES[r.table.mode].name}` : `Приходи на турнир «${r.tour.name}»`, 0, code); push(id, { t: 'invite', from: u.name, code }); },
-  profile: (u, { id }) => { const o = getUser(Number(id)); if (!o) fail('Игрок не найден'); const f = Q.rel.get(u.id, o.id, o.id, u.id), S = o.data.stats; return { id: o.id, name: o.name, ava: o.data.ava, level: levelOf(o.data.xp), rank: rankOf(levelOf(o.data.xp)), hands: S.hands, wins: S.wins, tourWins: S.tourWins, best: S.best, runMax: S.runMax || 0, bigpot: S.bigpot, plus: isPlus(o), deco: isPlus(o) && o.data.prefs.deco !== false, demo: !!o.data.demo, online: online(o.id) || !!o.data.demo, friend: o.id === u.id ? 'me' : f?.ok ? 'yes' : f ? (f.a === u.id ? 'sent' : 'in') : 'no' }; },
+  profile: (u, { id }) => { const o = getUser(Number(id)); if (!o) fail('Игрок не найден'); const f = Q.rel.get(u.id, o.id, o.id, u.id), S = o.data.stats; return { id: o.id, name: o.name, ava: o.data.ava, level: levelOf(o.data.xp), rank: rankOf(levelOf(o.data.xp)), hands: S.hands, wins: S.wins, tourWins: S.tourWins, best: S.best, runMax: S.runMax || 0, bigpot: S.bigpot, plus: isPlus(o), ...skinOf(o), demo: !!o.data.demo, online: online(o.id) || !!o.data.demo, friend: o.id === u.id ? 'me' : f?.ok ? 'yes' : f ? (f.a === u.id ? 'sent' : 'in') : 'no' }; },
   top: (u, { scope }) => {
     const ids = scope === 'friends' ? [u.id, ...friendIds(u.id)] : db.prepare("SELECT id FROM users WHERE json_extract(data, '$.week.k') = ? ORDER BY json_extract(data, '$.week.n') DESC LIMIT 30").all(week()).map((x) => x.id);
     return [...new Set(ids)].map((i) => { const o = getUser(i); return { id: i, name: o.name, ava: o.data.ava, level: levelOf(o.data.xp), n: o.data.week.k === week() ? o.data.week.n : 0, me: i === u.id }; }).sort((a, b) => b.n - a.n).slice(0, 30);
