@@ -7,7 +7,7 @@ import { setSound, unlock } from './sound.js';
 import { setVibro } from './hap.js';
 import { TableScreen } from './table.jsx';
 import { Play, Tours, Friends, Cabinet, Shop, Sheets, Welcome, SUBS, SubPage } from './screens.jsx';
-import { Ava, AVAS, Coin, Logo, Plus2 as PlusTag, Burst, Count, LIVE, BEND, glass, open, turned, roomOf, GLOSS } from './ui.jsx';
+import { Ava, faceSrc, Coin, Logo, Plus2 as PlusTag, Burst, Count, LIVE, BEND, glass, open, turned, roomOf, GLOSS } from './ui.jsx';
 
 const TABS = [['tours', 'Турниры', Trophy, Tours], ['friends', 'Друзья', Users, Friends], ['play', 'Играть', SpadeLine, Play], ['shop', 'Магазин', Storefront, Shop], ['me', 'Кабинет', User, Cabinet]];
 const claims = (me) => (me.daily.ready ? 1 : 0) + (me.refill.ok && !me.refill.inMs ? 1 : 0);
@@ -89,12 +89,12 @@ const NOTE = { coin: () => <Coin s={20} />, good: () => <Check size={20} />, bad
 let boot = document.getElementById('boot');
 function leaveBoot() {
   if (!boot) return; const b = boot; boot = null;
-  const img = new Image(); img.src = `./img/a-${S.me.ava % AVAS}-0.webp`;
+  const img = new Image(); img.src = faceSrc(S.me.ava);
   Promise.race([Promise.all([document.fonts?.ready, img.decode?.().catch(() => {})]), new Promise((r) => setTimeout(r, 500))]).then(() => requestAnimationFrame(() => requestAnimationFrame(() => {
     b.classList.add('bye'); setTimeout(() => b.remove(), 260); window.__shown = performance.now();
     // Впрок: рейтинг, история и лица друзей
     warm('top:friends', 'top', { scope: 'friends' }); warm('top:all', 'top', { scope: 'all' }); warm('top:all:xp', 'top', { scope: 'all', by: 'xp' }); warm('history', 'history', {});
-    for (const f of S.friends?.list || []) { const i = new Image(); i.src = `./img/a-${f.ava % AVAS}-0.webp`; i.decode?.().catch(() => {}); }
+    for (const f of S.friends?.list || []) { const i = new Image(); i.src = faceSrc(f.ava); i.decode?.().catch(() => {}); }
   })));
 }
 

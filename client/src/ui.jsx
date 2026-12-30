@@ -24,9 +24,9 @@ export function Card({ c, k = '', back = 'plain', dim, hit, wild, i = 0, note, f
 }
 
 // Карта лежит рубашкой вверх и переворачивается, когда становится известна
-export function Flip({ c = -1, k = '', back, i = 0, d = 0, note, burnt, ...p }) {
+export function Flip({ c = -1, k = '', back, i = 0, d = 0, note, burnt, eye, ...p }) {
   const up = c >= 0;
-  return <span class={`flip ${up ? 'up' : ''} ${burnt ? 'burnt' : ''}`} style={{ '--i': i, '--d': `${d}ms` }}><span class="in"><span class="bk" aria-hidden={up}><Card c={-1} k={k} back={back} note={up ? '' : note} /></span>{up && <span class="fc"><Card c={c} k={k} {...p} /></span>}</span></span>;
+  return <span class={`flip ${up ? 'up' : ''} ${burnt ? 'burnt' : ''}`} style={{ '--i': i, '--d': `${d}ms` }}><span class="in"><span class="bk" aria-hidden={up}><Card c={-1} k={k} back={back} note={up ? '' : note} /></span>{up && <span class="fc"><Card c={c} k={k} {...p} />{eye && <i class="eyeb" role="img" aria-label="Соперник видит эту карту"><Eye size={18} /></i>}</span>}</span></span>;
 }
 
 // ---------- картинки и иконки ----------
@@ -59,7 +59,10 @@ export const Say = ({ t }) => (REACT[t] ? <span class="react" role="img" aria-la
 export const AVAS = 12;
 const botN = (id) => Math.max(0, S.info?.bots.findIndex((b) => b.id === id));
 // big: true крупный, 'cut' без фона для стола
-const face = (ava, bot, m, big) => `./img/${big === 'cut' ? (bot ? 'd' : 'c') : bot ? (big ? 'q' : 'b') : big ? 'p' : 'a'}-${bot ? botN(bot) : ava % AVAS}-${m}.webp`;
+// После дуэли «На кону лицо» оно бывает чужим (100 + номер бота) или пустым (меньше нуля)
+const face = (ava, bot, m, big) => !bot && ava < 0 ? `./img/${big === 'cut' ? 'c' : big ? 'p' : 'a'}-blank.webp` : !bot && ava >= 100 ? face(0, S.info.bots[ava - 100]?.id, m, big) : `./img/${big === 'cut' ? (bot ? 'd' : 'c') : bot ? (big ? 'q' : 'b') : big ? 'p' : 'a'}-${bot ? botN(bot) : ava % AVAS}-${m}.webp`;
+export const duelOf = (id) => S.info.duels.find((d) => d.id === id);
+export const faceSrc = (ava) => face(ava, null, 0);
 const seen = new Set();
 export const warmFaces = (ava, bot, big) => { for (let m = 0; m < 4; m++) { const u = face(ava, bot, m, big); if (!seen.has(u)) { seen.add(u); const i = new Image(); i.src = u; i.decode?.().catch(() => {}); } } };
 export const MOOD = { ':ok:': 3, ':ha:': 1, ':fire:': 3, ':cool:': 3, ':hmm:': 0, ':sad:': 2, ':grr:': 2, ':clap:': 1, ':sly:': 3, ':wow:': 2, ':clown:': 1, ':face:': 2, ':fish:': 2, ':snail:': 0, ':popcorn:': 3, ':duck:': 3, ':money:': 1, ':tea:': 0 };
@@ -118,13 +121,13 @@ export function Slide({ label, text, pos, onPos, onStep, disabled }) {
     onKeyDown={(e) => { const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (d) { e.preventDefault(); onStep(d); } }} />;
   return flat ? <div class="slide" key="flat">{input}</div> : <div class="slide" key="glass" data-glass="slider">{input}</div>;
 }
-export function Stakes({ value, onChange, list, chips, buy }) {
+export function Stakes({ value, onChange, list, chips, buy, duel }) {
   // Ползунок ходит только по уровням, которые сейчас по карману
   const i = affordable(list, value, chips, buy), x = list[i], ok = list.filter((y) => chips >= buy(y)), top = Math.max(0, ok.length - 1), part = top ? i / top : 1;
   return <div class="take" role="group" aria-label="Сколько беру за стол">
-    <small>Беру за стол</small>
+    <small>{duel ? 'Взнос' : 'Беру за стол'}</small>
     <strong><Count v={buy(x)} /></strong>
-    <p>Блайнды <Count v={x.sb} /> / <Count v={x.bb} /></p>
+    {duel ? <p>Победитель забирает <Count v={buy(x) * 2} /></p> : <p>Блайнды <Count v={x.sb} /> / <Count v={x.bb} /></p>}
     <Slide label="Сколько беру за стол" text={`${fmt(buy(x))}, блайнды ${x.sb} и ${x.bb}`} pos={part} disabled={!top} onPos={(f) => { const k = Math.round(f * top); if (k !== i) onChange(list[k].id); }} onStep={(d) => { const y = list[i + d]; if (y && i + d <= top) onChange(y.id); }} />
     <span class="ends"><i>{fmt(buy(list[0]))}</i>{top > 0 && <i>{fmt(buy(list[top]))}</i>}</span>
   </div>;

@@ -7,10 +7,17 @@ export const MODES = {
   omaha: { name: 'Омаха', text: 'Четыре карты на руках, в комбинацию идут ровно две из них.' },
   short: { name: 'Короткая колода', text: 'Самая младшая карта — шестёрка. Флеш старше фулл-хауса.' },
   blitz: { name: 'Блиц', text: 'Короткие стеки и 8 секунд на ход.' },
-  duel: { name: 'Дуэль', text: 'Один на один, до последней фишки.', soon: true },
+  duel: { name: 'Дуэль', text: 'Один на один, до последней фишки.' },
 };
 
-// Во что сейчас можно играть. Омаха и блиц остались в движке, но сняты с витрины
+// Дуэль: третье правило игрок выбирает сам
+export const DUELS = {
+  face: { name: 'На кону лицо', text: 'Победитель сутки носит лицо соперника. Проигравший ходит без лица.' },
+  open: { name: 'Карта на виду', text: 'Одну карту соперника вы видите всегда. А он видит вашу.' },
+  rise: { name: 'Ставки растут', text: 'Блайнды удваиваются каждые три раздачи.' },
+};
+
+// За какие обычные столы сейчас можно сесть. У дуэли свой вход, поэтому её здесь нет. Омаха и блиц остались в движке, но сняты с витрины
 export const OPEN = ['classic', 'silly', 'short'];
 export const STAKES = [
   ...[[5, 10], [10, 20], [25, 50], [50, 100], [100, 200], [250, 500], [500, 1000], [1000, 2000], [2500, 5000], [5000, 10000]].map(([sb, bb], id) => ({ id, sb, bb, buy: bb * 50 })),
@@ -52,6 +59,7 @@ export function ruleFor(table) {
   const m = table.mode;
   if (m === 'omaha') return { id: '', hole: 4, boards: 1, omaha: true };
   if (m === 'short') return { id: '', hole: 2, boards: 1, short: true };
+  if (table.tour?.duel === 'open') return { id: '', hole: 2, boards: 1, open: true };
   if (m !== 'silly') return { id: '', hole: 2, boards: 1 };
   if (table.forceRule) return { hole: 2, boards: 1, id: table.forceRule, name: SILLY[table.forceRule].name, ...SILLY[table.forceRule].make() };
   // «Мешок» правил: пока не выпадут все, повторов не будет

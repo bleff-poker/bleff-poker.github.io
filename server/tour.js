@@ -8,10 +8,11 @@ const LEVELS = [[25, 50], [50, 100], [75, 150], [100, 200], [150, 300], [200, 40
 export const SPEEDS = { fast: { name: 'Быстро', level: 90000, turn: 12000 }, normal: { name: 'Спокойно', level: 210000, turn: 20000 } };
 export const shares = (n) => (n <= 3 ? [1] : n <= 6 ? [0.65, 0.35] : [0.5, 0.3, 0.2]);
 
+const RISE = 3;
 let ids = 1;
 export class Tour {
   constructor(cfg, hooks) {
-    Object.assign(this, { name: 'Турнир', mode: 'classic', buy: 500, size: 6, stack: 3000, speed: 'fast', bots: true, kind: 'quick', fund: 0, host: null, code: '', startAt: 0 }, cfg);
+    Object.assign(this, { name: 'Турнир', mode: 'classic', buy: 500, size: 6, stack: 3000, speed: 'fast', bots: true, kind: 'quick', fund: 0, host: null, code: '', startAt: 0, duel: '', turn: 0, skill: 'normal' }, cfg);
     this.id = 'r' + ids++; this.hooks = hooks; this.players = new Map(); this.tables = new Set(); this.status = 'open';
   }
   humans() { return [...this.players.values()].filter((p) => !p.bot); }
@@ -36,22 +37,24 @@ export class Tour {
     const list = shuffle([...this.players.values()]), n = Math.ceil(list.length / this.seatsPer());
     const ts = Array.from({ length: n }, () => this.newTable());
     list.forEach((p, i) => { ts[i % n].sit({ id: p.id, name: p.name, bot: p.bot, ava: p.ava, back: p.back, toss: p.toss, plus: p.plus, pace: p.pace, offline: p.offline, stack: this.stack }); if (!p.bot) this.hooks.seated(p.id, ts[i % n], this); });
-    for (const t of ts) { t.changed(); t.kick(2500); }
+    for (const t of ts) { t.changed(); t.kick(this.duel ? 3600 : 2500); }
     return true;
   }
   seatsPer() { return this.mode === 'duel' ? 2 : 6; }
   newTable() {
     const [sb, bb] = this.blinds();
-    const t = new Table({ mode: this.mode, sb, bb, turnMs: this.mode === 'blitz' ? 8000 : SPEEDS[this.speed].turn, max: this.seatsPer(), botLevel: 'normal', tour: this }, {
+    const t = new Table({ mode: this.mode, sb, bb, turnMs: this.mode === 'blitz' ? 8000 : this.turn || SPEEDS[this.speed].turn, max: this.seatsPer(), botLevel: this.skill, tour: this }, {
       ...this.hooks.table,
-      before: (t) => { if (this.alive().length <= 1) return this.finish(); [t.sb, t.bb] = this.blinds(); },
+      before: (t) => { if (this.alive().length <= 1) return this.finish(); [t.sb, t.bb] = this.blinds(t.handNo); },
       ended: (t) => this.ended(t),
     });
     this.tables.add(t);
     return t;
   }
   level() { return this.started ? Math.min(LEVELS.length - 1, Math.floor(((Date.now() - this.started) * SPEED) / SPEEDS[this.speed].level)) : 0; }
-  blinds() { return LEVELS[this.level()]; }
+  // «Ставки растут»: в дуэли блайнды идут не по часам, а по раздачам. played — сколько раздач уже сыграно
+  blinds(played = 0) { if (this.duel !== 'rise') return LEVELS[this.level()]; const sb = 25 * 2 ** Math.min(7, Math.floor(played / RISE)); return [sb, sb * 2]; }
+  foe(id) { return [...this.players.values()].find((p) => p.id !== id); }
 
   out(id, place) {
     const p = this.players.get(id); if (!p || p.place) return;
@@ -104,7 +107,7 @@ export class Tour {
   brief(id) {
     const al = this.alive().map((p) => [p.id, this.stackOf(p.id)]).sort((a, b) => b[1] - a[1]);
     const L = this.level(), step = SPEEDS[this.speed].level / SPEED;
-    return { id: this.id, name: this.name, level: L + 1, next: LEVELS[Math.min(L + 1, LEVELS.length - 1)], nextIn: this.started ? step - ((Date.now() - this.started) % step) : 0, left: al.length, total: this.total, rank: al.findIndex((x) => x[0] === id) + 1, prizes: this.prizes(this.total) };
+    return { id: this.id, name: this.name, level: L + 1, next: LEVELS[Math.min(L + 1, LEVELS.length - 1)], nextIn: this.started ? step - ((Date.now() - this.started) % step) : 0, left: al.length, total: this.total, rank: al.findIndex((x) => x[0] === id) + 1, prizes: this.prizes(this.total), ...(this.duel && { duel: this.duel, up: this.duel === 'rise' ? RISE - (Math.max(0, ([...this.tables][0]?.handNo || 0) - 1) % RISE) : 0 }) };
   }
   card(id) {
     return { id: this.id, kind: this.kind, name: this.name, mode: this.mode, modeName: MODES[this.mode].name, buy: this.buy, size: this.size, speed: this.speed, count: this.players.size, names: this.humans().map((p) => p.name), who: this.humans().slice(0, 6).map((p) => ({ id: p.id, name: p.name, ava: p.ava })), people: this.humans().length, bots: this.bots, fund: this.fund || this.buy * (this.bots ? this.size : this.players.size), prizes: this.prizes(this.bots ? this.size : Math.max(2, this.players.size)), in: this.players.has(id) && !this.players.get(id).place, host: this.host === id, code: this.code, startIn: this.startAt ? Math.max(0, this.startAt - Date.now()) : 0, status: this.status };

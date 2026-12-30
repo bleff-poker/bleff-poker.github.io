@@ -4,7 +4,7 @@ import { useS, useData, useShown, S, set, run, call, fmt, toast, plural, sync, p
 import { still, foldFx } from './fx.js';
 import { canVibrate, apple } from './hap.js';
 import { beep } from './sound.js';
-import { Rk, TablePick, tableOf, RoomPic, roomOf, Slide, affordable, Ava, AVAS, Hero, Ring, Bar, Card, Coin, Count, Done, Fan, Li, Num, Row, RuleTile, Seg, Sheet, PCard, Pic, Plus2, REACT, Emo, myReacts, LIMIT, Stakes, Sum, Switch, Logo, open, close, short, useDrag } from './ui.jsx';
+import { Rk, TablePick, tableOf, RoomPic, roomOf, Slide, affordable, Ava, AVAS, Hero, duelOf, Ring, Bar, Card, Coin, Count, Done, Fan, Li, Num, Row, RuleTile, Seg, Sheet, PCard, Pic, Plus2, REACT, Emo, myReacts, LIMIT, Stakes, Sum, Switch, Logo, open, close, short, useDrag } from './ui.jsx';
 import { ChatBox, copy } from './table.jsx';
 
 const Img = ({ n, class: k = '' }) => <img class={`im ${k}`} src={`./img/${n}.webp`} alt="" draggable={false} decoding="sync" />;
@@ -30,7 +30,7 @@ const Goofy = ({ t }) => <span class="goofy">{[...t].map((c, i) => <i key={i} st
 const Sealed = () => <span class="slc"><svg viewBox="0 0 50 70" aria-hidden="true"><defs><linearGradient id="slg" x1="0" x2="1"><stop offset=".12" stop-color="#ff5a45" /><stop offset=".5" stop-color="#fff3e2" /><stop offset=".88" stop-color="#2fd6ae" /></linearGradient></defs><rect x="3.6" y="3.6" width="42.8" height="62.8" rx="5" fill="none" stroke="url(#slg)" stroke-width=".7" opacity=".55" /><path class="kh" d="M25 23.5a7.2 7.2 0 0 1 3.7 13.4l2.7 11.2a1.2 1.2 0 0 1-1.2 1.5H19.8a1.2 1.2 0 0 1-1.2-1.5l2.7-11.2A7.2 7.2 0 0 1 25 23.5z" fill="url(#slg)" /></svg></span>;
 const DECK = ['classic', 'silly', 'short', 'duel'];
 const nick = (n) => n.replace('Короткая колода', 'Короткая');
-const ModeFace = ({ id, name }) => <><span class="mt"><b class="nm">{id === 'silly' ? <Goofy t={name} /> : nick(name)}</b><small>{MODE[id]}</small></span>{id === 'duel' ? <><span class="duelists" aria-hidden="true"><Img n="face-l" /><Img n="face-r" /></span><span class="sealed" aria-hidden="true"><Sealed /></span><em class="soon">Скоро</em></> : id === 'silly' ? <Pic id={id} /> : <Pic id={id} />}</>;
+const ModeFace = ({ id, name }) => <><span class="mt"><b class="nm">{id === 'silly' ? <Goofy t={name} /> : nick(name)}</b><small>{MODE[id]}</small></span>{id === 'duel' ? <><span class="duelists" aria-hidden="true"><Img n="face-l" /><Img n="face-r" /></span><span class="sealed" aria-hidden="true"><Sealed /></span></> : id === 'silly' ? <Pic id={id} /> : <Pic id={id} />}</>;
 // На телефоне режимы листаются по одному, на большом экране лежат рядом. Первым открывается тот, в который играли последним
 const LAST = 'bleff-mode', lastMode = () => { try { return Math.max(0, DECK.indexOf(localStorage.getItem(LAST))); } catch { return 0; } };
 // Шут подсматривает из-за края и зовёт к себе, пока «Дурацкий» ни разу не открывали. Потом заглядывает раз за визит
@@ -58,8 +58,8 @@ function Deck() {
     const step = (t) => { if (el.current !== d) return; const p = Math.min(1, Math.max(0, (t - t0) / 320)); d.scrollLeft = x + (to - x) * (1 - (1 - p) ** 3); if (p < 1) requestAnimationFrame(step); else free(); }; requestAnimationFrame(step);
   });
   useLayoutEffect(() => { if (!flat()) go(lastMode(), 'instant'); draw(); const o = new ResizeObserver(draw); o.observe(el.current); return () => o.disconnect(); }, []);
-  const tap = (id, soon) => { if (soon) return open('duel'); try { localStorage.setItem(LAST, id); } catch { /* не запомнили */ } set({ mode: id }); if (id === 'silly') try { localStorage.setItem(MET, 1); } catch { /* не запомнили */ } open('sit', { id }); };
-  return <section class="modes" aria-label="Режимы"><div class="deck" ref={el} onScroll={draw}>{DECK.map((id, i) => { const { name, soon } = s.info.modes[id]; return <button type="button" key={id} data-m={id} class="mode" onClick={() => (i !== at && !flat() ? go(i) : tap(id, soon))} aria-label={soon ? `${name}, скоро. Что известно` : `Играть: ${name}`}><ModeFace id={id} name={name} />{!soon && <span class="mgo" aria-hidden="true">Играть</span>}</button>; })}</div>
+  const tap = (id) => { try { localStorage.setItem(LAST, id); } catch { /* не запомнили */ } set({ mode: id }); if (id === 'silly') try { localStorage.setItem(MET, 1); } catch { /* не запомнили */ } open(id === 'duel' ? 'duel' : 'sit', { id }); };
+  return <section class="modes" aria-label="Режимы"><div class="deck" ref={el} onScroll={draw}>{DECK.map((id, i) => { const { name } = s.info.modes[id]; return <button type="button" key={id} data-m={id} class="mode" onClick={() => (i !== at && !flat() ? go(i) : tap(id))} aria-label={`Играть: ${name}`}><ModeFace id={id} name={name} /><span class="mgo" aria-hidden="true">Играть</span></button>; })}</div>
     {at === 0 && <Peek go={() => go(1)} />}
     <div class="mdots"><button type="button" class="marr" aria-label="Предыдущий режим" disabled={at === 0} onClick={() => go(at - 1)}><ChevronLeft size={20} /></button>{DECK.map((id, i) => <button type="button" key={id} aria-label={nick(s.info.modes[id].name)} aria-current={i === at || undefined} onClick={() => go(i)}><i /></button>)}<button type="button" class="marr" aria-label="Следующий режим" disabled={at === DECK.length - 1} onClick={() => go(at + 1)}><ChevronRight size={20} /></button></div></section>;
 }
@@ -168,12 +168,28 @@ function PlusSheet() {
       <section><table class="ptab"><thead><tr><th /><th>Обычно</th><th>Plus</th></tr></thead><tbody>{rows.map(([t, a, b]) => <tr key={t}><th scope="row">{t}</th><td>{a}</td><td>{b}</td></tr>)}</tbody></table><small class="mut">На карты и шансы подписка не влияет</small></section>
     </div></Sheet>;
 }
-// Дуэль ещё закрыта. Правила лежат на столе тремя картами: две открыты, третья рубашкой вверх. Её можно потянуть, но она захлопнется
+// ---------- Дуэль ----------
+// Три правила лежат закрытыми и открываются по очереди. С каким играть, решает игрок
+const DuelPic = ({ id }) => <span class={`drc dr-${id}`} aria-hidden="true">{id === 'face' ? <Img n="c-blank" /> : id === 'open' ? <span class="drp"><Card c={-1} back="plain" /><Card c={48} /></span> : <span class="drx"><b>×2</b><Img n="chip-3" /><Img n="chip-3" /><Img n="chip-3" /><Img n="chip-3" /></span>}</span>;
+const RULED = 'bleff-duel', lastRule = () => { try { const r = localStorage.getItem(RULED); return S.info.duels.some((x) => x.id === r) ? r : 'face'; } catch { return 'face'; } };
 function Duel() {
-  const [n, setN] = useState(0);
-  return <Sheet title="Дуэль" m="duel" bare cta={<button type="button" class="btn big" disabled>Скоро</button>}>
-    <div class="duelp"><div class="dhero" aria-hidden="true"><Img n="face-l" /><Img n="face-r" /></div><h2>Дуэль</h2>
-      <ul class="drules"><li><Card c={0} k="dr2" />За столом только двое</li><li><span class="drc"><Img n="chip-0" /></span>До последней фишки</li><li><button type="button" class={`drc shut ${n ? (n % 2 ? 'pa' : 'pb') : ''}`} aria-label="Третье правило, пока закрыто" onClick={() => setN(n + 1)}><Sealed /></button><span aria-live="polite">{n ? 'Ещё не время' : 'Третье правило'}</span></li></ul></div></Sheet>;
+  const s = useS(), me = s.me, { stakes, duels } = s.info, [rule, setRule] = useState(lastRule), [busy, setBusy] = useState(false), stake = affordable(stakes, s.stake, me.chips, (x) => x.buy), sum = stakes[stake].buy, wait = me.refill.inMs, seek = me.tour?.kind === 'duel';
+  const pick = (id) => { setRule(id); beep('lift'); try { localStorage.setItem(RULED, id); } catch { /* не запомнили */ } };
+  const go = () => { setBusy(true); call('duel', { rule, stake }).catch(() => {}).finally(() => setBusy(false)); };
+  const main = seek ? <button type="button" class="btn big" onClick={() => run('tourLeave')}>Отменить поиск</button> : me.chips >= sum ? <button type="button" class="btn pri big" disabled={busy} onClick={go}>Играть</button> : me.refill.ok && !(wait > 0) ? <button type="button" class="btn pri big" onClick={refill}>Взять 2 000 фишек</button> : <button type="button" class="btn big" disabled>{wait > 0 ? `Фишки через ${Math.ceil(wait / 60000)} мин` : 'Не хватает фишек'}</button>;
+  return <Sheet title="Дуэль" m="duel" bare cta={main}>
+    <div class="duelp"><div class="dhero" aria-hidden="true"><Img n="face-l" /><Img n="face-r" /></div><h2>Дуэль</h2><p class="dsub">{seek ? 'Ищем соперника' : 'Один на один, до последней фишки'}</p>
+      <div class="drules" role="radiogroup" aria-label="Правило дуэли">{duels.map((d, i) => <button type="button" role="radio" key={d.id} disabled={seek} aria-checked={rule === d.id} style={{ '--i': i }} onClick={() => pick(d.id)}><span class="drf"><span class="drb"><Sealed /></span><DuelPic id={d.id} /></span><b>{d.name}</b></button>)}</div>
+      <p class="dtext" key={rule} aria-live="polite">{duels.find((d) => d.id === rule).text}</p>
+      {!seek && <Stakes duel value={s.stake} onChange={(v) => set({ stake: v })} list={stakes} chips={me.chips} buy={(x) => x.buy} />}</div></Sheet>;
+}
+// Итог дуэли показывает, чьё лицо теперь у кого
+function DuelEnd({ e }) {
+  const s = useS(), done = () => set({ tourEnd: null }), win = e.place === 1, face = e.duel === 'face', f = e.foe, took = win && face && f.ava >= 0;
+  useEffect(() => { if (win) party(); }, []);
+  const [big, sub] = took ? ['Лицо соперника ваше', 'Носите сутки. Снять можно в профиле'] : win ? ['Победа', e.back ? 'Ваше лицо снова с вами' : `${f.name} без фишек`] : face ? [`${f.name} забирает ваше лицо`, 'Вернётся через сутки или после победы в дуэли'] : [`${f.name} побеждает`, 'Банк уходит сопернику'];
+  return <Sheet title="Дуэль" m="duel" bare onClose={done} cta={<div class="pair"><button type="button" class="btn big" onClick={done}>Закрыть</button>{s.me.chips >= e.buy && <button type="button" class="btn pri big" onClick={() => run('duel', { rule: e.duel, stake: e.stake }, (r) => { if (!r.on) set({ tourEnd: null, sheet: { k: 'duel' } }); })}>Ещё дуэль</button>}</div>}>
+    <div class={`dend ${win ? 'win' : ''}`}><Hero ava={win ? e.now : face ? -1 : f.ava} />{face && !win && <span class="dwas" aria-hidden="true"><Hero ava={e.was} /></span>}<h2>{big}</h2><p>{sub}</p>{win && <span class="won">+{fmt(e.prize)}</span>}</div></Sheet>;
 }
 const NoPay = () => <div class="soonb"><button type="button" class="btn big" disabled>Скоро</button><small>Оплата ещё не подключена, деньги не спишутся</small></div>;
 export function Shop() {
@@ -229,6 +245,7 @@ export function Tours() {
   </div>;
 }
 function TourEnd({ e }) {
+  if (e.duel) return <DuelEnd e={e} />;
   const s = useS(), done = () => set({ tourEnd: null }), cup = e.prize > 0 && e.place <= 3;
   useEffect(() => { if (e.prize) party(); }, []);
   return <Sheet title={e.name} onClose={done}><div class="center place">{cup ? <Img n={`cup-${e.place}`} class="trophy" /> : <Fan id="duel" />}<strong>{e.place} место</strong><small class="mut">из {e.total}</small>{e.prize ? <span class="won">+{fmt(e.prize)}</span> : <small>В этот раз без приза</small>}</div><div class="pair"><button type="button" class="btn" onClick={done}>Закрыть</button>{e.again > 0 && s.me.chips >= e.again && <button type="button" class="btn pri" onClick={() => run('tourQuick', { buy: e.again }, () => { done(); set({ tab: 'tours' }); })}>Ещё раз</button>}</div></Sheet>;
@@ -242,7 +259,7 @@ export function Friends() {
     {F.incoming.length > 0 && <section class="grp"><h2>Хотят дружить</h2><div class="list">{F.incoming.map((f) => <div class="li fr" key={f.id}><Ava {...f} s={48} /><span class="lt"><b>{f.name}</b></span><button type="button" class="btn sm" onClick={() => run('delFriend', { id: f.id })}>Нет</button><button type="button" class="btn pri sm" onClick={() => run('addFriend', { id: f.id })}>Принять</button></div>)}</div></section>}
     {(F.list.length > 0 || F.outgoing.length > 0) && <div class="list">{F.list.map((f) => <div class="li fr" key={f.id}><button type="button" class="fmain" onClick={() => open('player', { id: f.id, f })}><Ava {...f} s={48} on={f.online} /><span class="lt"><b>{f.name}{f.plus && <Plus2 />}</b><small class={f.online ? 'go' : ''}>{f.where}</small></span></button>{f.canJoin && !s.table ? <button type="button" class="btn soft sm" onClick={() => run('joinFriend', { id: f.id })}>Подсесть</button> : <button type="button" class="ico" aria-label={`Написать: ${f.name}`} onClick={() => openDm(f)}><Chat size={24} />{f.unread > 0 && <i class="badge">{f.unread}</i>}</button>}<button type="button" class="ico" aria-label={`Передать фишки: ${f.name}`} onClick={() => openDm(f, true)}><Gift size={24} /></button></div>)}
       {F.outgoing.map((f) => <div class="li fr wait" key={f.id}><Ava {...f} s={48} /><span class="lt"><b>{f.name}</b><small>Ещё не ответил</small></span><button type="button" class="ico" aria-label={`Отозвать заявку: ${f.name}`} onClick={() => run('delFriend', { id: f.id })}><X size={22} /></button></div>)}</div>}
-    {none && <div class="none"><span class="trio"><Ava ava={(s.me.ava + 4) % AVAS} s={56} /><Ava ava={s.me.ava} s={76} /><Ava ava={(s.me.ava + 7) % AVAS} s={56} /></span><b>Играйте со своими</b><small>Добавьте друга по имени и зовите за свой стол</small><button type="button" class="btn pri" onClick={() => open('add')}><UserPlus size={22} />Добавить друга</button></div>}
+    {none && <div class="none"><span class="trio"><Ava ava={(s.me.own + 4) % AVAS} s={56} /><Ava ava={s.me.ava} s={76} /><Ava ava={(s.me.own + 7) % AVAS} s={56} /></span><b>Играйте со своими</b><small>Добавьте друга по имени и зовите за свой стол</small><button type="button" class="btn pri" onClick={() => open('add')}><UserPlus size={22} />Добавить друга</button></div>}
   </div><section class="grp top"><header><button type="button" class="hd" onClick={() => open('rating', { scope })}><h2>Рейтинг</h2><ChevronRight size={18} /></button><div class="duo" role="radiogroup" aria-label="Рейтинг">{[['friends', 'Друзья'], ['all', 'Все']].map(([k, t]) => <button type="button" role="radio" key={k} aria-checked={scope === k} onClick={() => setScope(k)}>{t}</button>)}</div></header>
     <div class="list">{(top || []).slice(0, 10).map((p, i) => <button type="button" key={p.key} class={`li ${p.me ? 'me' : ''}`} onClick={() => who(p)}><span class="pos">{i + 1}</span><Face1 p={p} s={40} /><span class="lt"><b>{p.name}</b></span><Num v={p.n} sign class="end" /></button>)}</div>
     {top && !top.length && <p class="mut">На этой неделе ещё никто не играл</p>}
@@ -508,9 +525,9 @@ export function Welcome() {
   </form></main>;
 }
 function Name() {
-  const s = useS(), [n, setN] = useState(s.me.name), [ava, setAva] = useState(s.me.ava);
-  return <Sheet title="Карта игрока" cta={<button class="btn pri big" type="submit" form="who" disabled={n.trim().length < 2}>Сохранить</button>}><form id="who" class="stack-v" onSubmit={(e) => { e.preventDefault(); run('prefs', { ava }, n === s.me.name ? close : undefined); if (n !== s.me.name) run('name', { name: n }, close); }}>
-    <div class="center"><Hero ava={ava} /></div>
+  const s = useS(), [n, setN] = useState(s.me.name), [got, setAva] = useState(null), k = s.me.mask, ava = got ?? s.me.own, h = k && Math.max(1, Math.ceil((k.till - Date.now()) / 3600e3));
+  return <Sheet title="Карта игрока" cta={<button class="btn pri big" type="submit" form="who" disabled={n.trim().length < 2}>Сохранить</button>}><form id="who" class="stack-v" onSubmit={(e) => { e.preventDefault(); if (got !== null) run('prefs', { ava: got }, n === s.me.name ? close : undefined); else if (n === s.me.name) close(); if (n !== s.me.name) run('name', { name: n }, close); }}>
+    <div class="center"><Hero ava={k && (k.ava < 0 || got === null) ? k.ava : ava} />{k && <small class="mut">{k.ava < 0 ? `Лицо проиграно: ${k.foe}. Вернётся через ${h} ч или после победы в дуэли` : `Трофей с дуэли: ${k.foe}, ещё ${h} ч`}</small>}</div>
     <div class="avas" role="radiogroup" aria-label="Аватар">{Array.from({ length: AVAS }, (_, i) => <button type="button" role="radio" aria-checked={i === ava} aria-label={`Аватар ${i + 1}`} onClick={() => setAva(i)}><Ava ava={i} s={48} /></button>)}</div>
     <label class="inp"><NameIn value={n} onChange={setN} placeholder="Name" hint="Английские буквы и цифры" /></label></form></Sheet>;
 }
@@ -551,10 +568,10 @@ const Help = ({ back, mode }) => {
   if (HOW[mode]) return <Sheet title="Правила" m={mode} onClose={done}><Pages list={HOW[mode]} combos={<Combos list={list} />} /></Sheet>;
   // Нажали на свои карты: только список, и в нём подсвечено то, что уже собрано
   if (mode === 'mine') { const w = ((s.me.prefs.peek !== true && s.me.prefs.hint !== false && (v?.seats[v.you]?.combo || v?.hint)) || '').toLowerCase(); return <Sheet title="Комбинации"><Combos list={list} cur={w ? list.findIndex(([n]) => w.startsWith(n.toLowerCase().slice(0, 6))) : -1} /></Sheet>; }
-  return <Sheet title={v ? 'Стол' : 'Комбинации'} onClose={done}>{v && <TablePick value={tableOf(s.me)} mode={v.mode} onChange={(b) => run('prefs', { bg: b })} />}{v?.rule && <div class="nowr"><RuleTile id={v.rule.id} s={64} /><span><b>{v.rule.name}</b><small>{v.rule.text}</small></span></div>}<Combos list={list} />{s.layout === 'desk' && <small class="mut keys"><kbd>F</kbd> Fold <kbd>C</kbd> Check или Call <kbd>R</kbd> Raise</small>}</Sheet>;
+  return <Sheet title={v ? 'Стол' : 'Комбинации'} onClose={done}>{v && <TablePick value={tableOf(s.me)} mode={v.mode} onChange={(b) => run('prefs', { bg: b })} />}{v?.tour?.duel && <div class="nowr"><DuelPic id={v.tour.duel} /><span><b>{duelOf(v.tour.duel).name}</b><small>{duelOf(v.tour.duel).text}</small></span></div>}{v?.rule && <div class="nowr"><RuleTile id={v.rule.id} s={64} /><span><b>{v.rule.name}</b><small>{v.rule.text}</small></span></div>}<Combos list={list} />{s.layout === 'desk' && <small class="mut keys"><kbd>F</kbd> Fold <kbd>C</kbd> Check или Call <kbd>R</kbd> Raise</small>}</Sheet>;
 };
 const Rules = ({ back }) => { const s = useS(), R = s.info.rules; return <Sheet title="Правила" m="silly" onClose={back && (() => set({ sheet: back }))}><Pages silly list={R.map((r) => [r.name, r.id, r.text])} won={s.me.stats.ruleIds || []} /></Sheet>; };
-const Exit = () => { const t = S.table?.tour; return <Sheet title="Выйти?"><div class="center"><p>{t ? `Вы займёте ${t.left}-е место и не сможете вернуться.` : 'Поставленные фишки останутся в банке.'}</p></div><div class="pair"><button type="button" class="btn" onClick={() => { close(); run('leave'); }}>Выйти</button><button type="button" class="btn pri" onClick={close}>Остаться</button></div></Sheet>; };
+const Exit = () => { const t = S.table?.tour; return <Sheet title="Выйти?"><div class="center"><p>{t ? t.duel ? `Соперник заберёт банк${t.duel === 'face' ? ' и ваше лицо' : ''}.` : `Вы займёте ${t.left}-е место и не сможете вернуться.` : 'Поставленные фишки останутся в банке.'}</p></div><div class="pair"><button type="button" class="btn" onClick={() => { close(); run('leave'); }}>Выйти</button><button type="button" class="btn pri" onClick={close}>Остаться</button></div></Sheet>; };
 
 export function Sheets() {
   const s = useS(), sh = s.sheet;

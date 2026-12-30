@@ -66,7 +66,7 @@
 :is(.show, .phero) .card:is(.b-medusa, .b-hole, .b-gold)::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(115deg, transparent 38%, rgb(255 244 210 / .5) 48%, transparent 58%) 120% 0 / 250% 100%; animation: sheen 4.2s ease-in-out infinite; pointer-events: none; }
 .show .card.b-hole::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(circle at 50% 50%, transparent 19%, rgb(255 176 96 / .6) 24%, transparent 46%); animation: halo 2.4s ease-in-out infinite alternate; pointer-events: none; } @keyframes halo { from { opacity: .1; } } .show .card.hid { position: relative; overflow: hidden; }
 .tbl .card.f-holo:not(.xs)::after { opacity: .4; z-index: 0; }
-@media (prefers-reduced-motion: reduce) { :is(.show, .pbox, .phero) .card, :is(.show, .pbox, .phero) .card::after, .show .card::before, .dhero .im, .slc, .kh { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { :is(.show, .pbox, .phero) .card, :is(.show, .pbox, .phero) .card::after, .show .card::before, .dhero .im, .slc, .kh, .drf > *, .dwas { animation: none !important; } }
 
 /* Темы: красят всё приложение и игровой экран. Светлая и тёмная остаются отдельным переключателем */
 [data-room=classic] { --r-acc: #07845a; --r-acc2: #35c78e; --r-on: #06281b; --r-lbg: #ffffff; --r-bg: #0e0f11; --r-sur: #1b1c20; --r-glow: rgb(53 199 142 / .16); --r-top: #313840; --r-mid: #1d2126; --r-low: #0d0f11; --r-bk: #2aa876; --r-tex: linear-gradient(transparent, transparent); }
