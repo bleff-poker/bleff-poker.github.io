@@ -494,3 +494,24 @@
 @container (max-height: 720px) and (max-width: 500px) { .mid:has(.n2) .hint { font-size: 12.5px; line-height: 1.1; min-height: 0; } .mid:has(.rule-now):has(.n2) { gap: 3px; padding-top: 0 !important; } .tbl .boards.n2 { gap: 4px; } }
 @container (min-width: 859px) and (max-height: 760px) { [data-l=desk] .mid:has(.rule-now) { gap: 6px; padding: 14px 16px 6px; } [data-l=desk] .mid:has(.rule-now) .bw { gap: 5px; min-height: 0 !important; } [data-l=desk] .rule-now { min-height: 52px; padding-block: 5px; } [data-l=desk] .tbl .mid:has(.rule-now) .boards.m6 :is(.card, .slot) { --w: 58px; } }
 [data-l=desk] .tbl .mid:has(.n2) { gap: 30px; }
+
+/* ---------- телефон: свои карты крупно, кнопки одной строкой прямо над ними ----------
+   Высота карт — всё, что остаётся после шапки, соперников, борда и кнопок */
+[data-l=port] .mine { --mw: clamp(100px, calc((100cqh - 590px) / 1.4), 124px); } [data-l=port] .tbl[data-m=silly] .mine { --mw: clamp(94px, calc((100cqh - 630px) / 1.4), 118px); }
+[data-l=port] .mine .card { --w: var(--mw); } [data-l=port] .mine.h3 .card { --w: min(var(--mw), calc((100cqw - 38px) / 3)); } [data-l=port] .mine.h4 .card { --w: min(var(--mw), calc((100cqw - 45px) / 4)); }
+[data-l=port]:has(.tbl) .toasts { bottom: 43%; }
+@container (max-height: 720px) and (max-width: 500px) {
+  [data-l=port] .mine { --mw: clamp(72px, calc((100cqh - 502px) / 1.4), 112px); } [data-l=port] .tbl[data-m=silly] .mine { --mw: clamp(64px, calc((100cqh - 535px) / 1.4), 104px); }
+  [data-l=port] .sumrow { display: flex; align-items: baseline; gap: 8px; } [data-l=port] .sumrow small { font-size: 15px; } [data-l=port] .pot, [data-l=port] .potrow { min-height: 34px; } [data-l=port] .acts { height: 76px; }
+}
+/* совсем низкий экран: подсказку не показываем, лица меньше — иначе борд заезжает на кнопки */
+@container (max-height: 600px) and (max-width: 500px) { [data-l=port] .hint { display: none; } [data-l=port] :is(.seat, .few .seat) .ava { --s: 44px !important; } }
+/* с табличкой правила место делят борд и свои карты: лица и общие карты чуть меньше */
+@container (max-height: 720px) and (max-width: 500px) { [data-l=port] .tbl[data-m=silly] :is(.seat, .few .seat) .ava { --s: 45px !important; } [data-l=port] .tbl[data-m=silly] .boards:not(.n2, .m6) :is(.card, .slot) { --w: min((100cqw - 56px) / 5, 9.4cqh); } [data-l=port] .tbl[data-m=silly] .boards.n2 :is(.card, .slot) { --w: 35px; } }
+@container (max-height: 600px) and (max-width: 500px) { [data-l=port] .rule-now small { display: none; } [data-l=port] .rule-now { width: auto; min-height: 40px; } [data-l=port] .rule-now > .obj { width: 30px; height: 30px; } [data-l=port] .tbl[data-m=silly] .boards.n2 :is(.card, .slot) { --w: 30px; } [data-l=port] .tbl[data-m=silly] :is(.seat, .few .seat) .ava { --s: 38px !important; } [data-l=port] .tbl:has(.n2) .minis { display: none; } }
+@container (min-height: 721px) and (max-width: 500px) { [data-l=port] .tbl[data-m=silly] .bw { min-height: 0; } [data-l=port] .tbl .boards.n2 :is(.card, .slot) { --w: 39px; } [data-l=port] .tbl[data-m=silly]:has(.n2) .mine { --mw: clamp(84px, calc((100cqh - 645px) / 1.4), 118px); } }
+@container (max-height: 720px) and (max-width: 500px) { [data-l=port] .tbl.show:has(.n2) .winrow .ava { --s: 28px !important; } [data-l=port] .tbl.show:has(.n2) .rule-now { min-height: 36px; padding-block: 2px; } }
+@container (max-height: 600px) and (max-width: 500px) { [data-l=port] .tbl.show .rule-now { display: none; } }
+/* пока выбирают свою ставку, свои карты уменьшаются: борд остаётся виден над шторкой, таймер — под ней */
+@container (max-height: 720px) and (max-width: 500px) { [data-l=port] .tbl:has(.raising) .mine.mine { --mw: 68px; } [data-l=port] .acts.raising { height: 88px; } }
+@container (min-height: 721px) and (max-width: 500px) { [data-l=port] .tbl:has(.raising) .mine.mine { --mw: 88px; } }
