@@ -59,8 +59,8 @@ export class Table {
   stop() { clearTimeout(this.timer); }
   close() { this.closed = true; this.stop(); }
   changed() { this.seq++; if (!this.closed) this.hooks.change?.(this); }
-  // Когда живых людей в раздаче не осталось, боты доигрывают быстро
-  slow() { return this.seats.some((s) => s && !s.bot && s.inHand && !s.folded && !s.away) || !this.humans(); }
+  // Пока человек смотрит за столом (даже после Fold), боты ходят в темпе, за которым можно уследить. Спешат, только если все отошли
+  slow() { return this.seats.some((s) => s && !s.bot && !s.away) || !this.humans(); }
   say(text, kind = '') { this.log.push({ text, kind }); }
 
   // ---------- раздача ----------
@@ -135,7 +135,7 @@ export class Table {
       this.turnFor = this.turnMs;
       this.turnEnds = Date.now() + this.turnMs; this.changed();
       const quick = !this.slow();
-      return this.later(quick ? 180 : 650 + Math.random() * 1100, () => { const d = decide(this, i); this.act(i, d.a, d.to); });
+      return this.later(quick ? 180 : 1200 + Math.random() * 900, () => { const d = decide(this, i); this.act(i, d.a, d.to); });
     }
     const ms = s.away ? 700 : away ? 6000 : this.turnMs;
     this.turnFor = ms;
@@ -187,7 +187,7 @@ export class Table {
     if (this.boards[0].length >= last) { this.changed(); return this.later(500, () => this.showdown()); }
     if (runout && !this.reveal) { this.reveal = true; }
     this.changed();
-    this.later(runout && this.humans() ? 1300 : this.slow() ? 650 : 250, () => this.deal());
+    this.later(!this.slow() ? 250 : runout ? 1800 : 1300, () => this.deal());
   }
   deal() {
     for (const s of this.seats) if (s) { s.bet = 0; s.acted = false; if (s.inHand && !s.folded && !s.allin) s.last = ''; }
@@ -345,7 +345,7 @@ export class Table {
     this.hooks.settled?.(this, result);
     this.changed();
     const human = this.seats.some((s) => s && !s.bot && !s.away);
-    const ms = !human ? 900 : result.kind === 'show' ? (this.rule.boards > 1 ? 7000 : 5200) : 2300;
+    const ms = !human ? 900 : result.kind === 'show' ? (this.rule.boards > 1 ? 7500 : 6000) : 3500;
     this.later(ms, () => {
       this.hooks.ended?.(this);
       if (this.closed) return;
