@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { EyeOff, Smile, Sparkle, Hash, UserPlus, Check, Timer, SpadeLine, ChevronLeft, ChevronRight, Copy, Pencil, Sun, Moon, SunMoon, Sound, Bulb, Palette, Key, Swap, LogOut, Hand, Vibrate, Lock, User, ArrowUp, X, Bot, Plus, PlusS, Chat, Gift, UserMinus, Flash, Apple, Art } from './icons.jsx';
+import { EyeOff, Smile, Sparkle, Hash, UserPlus, Check, Timer, SpadeLine, ChevronLeft, ChevronRight, Copy, Pencil, Sun, Moon, SunMoon, Sound, Bulb, Palette, Key, Swap, LogOut, Hand, Vibrate, Lock, User, Users, ArrowUp, X, Bot, Plus, PlusS, Chat, Gift, UserMinus, Flash, Apple, Art } from './icons.jsx';
 import { useS, useData, useShown, S, set, run, call, fmt, toast, plural, sync, party, away, LOCAL } from './store.js';
 import { still, foldFx } from './fx.js';
 import { canVibrate, apple } from './hap.js';
@@ -169,10 +169,10 @@ function PlusSheet() {
 // Дуэль ещё закрыта: показываем настроение и ровно столько, чтобы хотелось узнать остальное
 const Ink = ({ w }) => <s class="inkb" style={{ width: `${w}px` }} />;
 function Duel() {
-  return <Sheet title="Дуэль" m="duel" bare>
-    <div class="duelp"><div class="dhero" aria-hidden="true"><Img n="duel-l" /><Img n="duel-r" /></div><h2>Дуэль</h2>
-      <ol><li>За столом только двое</li><li>Играют до последней фишки</li><li aria-label="Третье условие пока закрыто"><Ink w={64} /> <Ink w={28} /> <Ink w={92} /></li></ol>
-      <p>Третье условие узнаете в день открытия</p><span class="dsoon">Скоро</span></div></Sheet>;
+  return <Sheet title="Дуэль" m="duel" bare cta={<button type="button" class="btn big" disabled>Скоро</button>}>
+    <div class="duelp"><h2>Дуэль</h2><p>Один на один</p>
+      <div class="dscene" aria-hidden="true"><Img n="duel-l" /><Img n="chip-0" class="last" /><Img n="duel-r" /></div>
+      <ol><li><i><Users size={22} /></i>За столом только двое</li><li><i><Coin s={24} /></i>Игра до последней фишки</li><li><i><Lock size={18} /></i><span aria-label="Третье условие пока закрыто"><span class="inks"><Ink w={64} /><Ink w={26} /><Ink w={84} /></span><small>Узнаете в день открытия</small></span></li></ol></div></Sheet>;
 }
 const NoPay = () => <div class="soonb"><button type="button" class="btn big" disabled>Скоро</button><small>Оплата ещё не подключена, деньги не спишутся</small></div>;
 export function Shop() {
