@@ -495,30 +495,56 @@
 @container (min-width: 859px) and (max-height: 760px) { [data-l=desk] .mid:has(.rule-now) { gap: 6px; padding: 14px 16px 6px; } [data-l=desk] .mid:has(.rule-now) .bw { gap: 5px; min-height: 0 !important; } [data-l=desk] .rule-now { min-height: 52px; padding-block: 5px; } [data-l=desk] .tbl .mid:has(.rule-now) .boards.m6 :is(.card, .slot) { --w: 58px; } }
 [data-l=desk] .tbl .mid:has(.n2) { gap: 30px; }
 
-/* ---------- своё место: слева карты, справа блок о себе: портрет, фишки, комбинация; время тает рамкой вокруг блока ---------- */
-.tbl .mine { grid-template-columns: auto minmax(0, 1fr); align-items: stretch; column-gap: 10px; }
+/* ---------- лица без фона, стоят прямо на столе; время хода тает нимбом за головой ---------- */
+.cut { isolation: isolate; } .cut::before { content: ''; position: absolute; z-index: -2; inset: -8%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 255 255 / .13), transparent); } .tbl[data-b=light] .cut::before { background: radial-gradient(closest-side, rgb(20 30 45 / .1), transparent); }
+.cut .face, .tbl .seat.won .cut .face, .tbl .mine.won .cut .face { border-radius: 0; background: none; overflow: visible; box-shadow: none; } .cut .face { -webkit-mask-image: linear-gradient(#000 76%, transparent 99%); mask-image: linear-gradient(#000 76%, transparent 99%); } .cut img.off { visibility: hidden; }
+.halo { position: absolute; z-index: -1; inset: 3%; width: 94%; height: 94%; overflow: visible; fill: none; transform: rotate(-90deg); } .halo circle { stroke: transparent; stroke-width: 4; stroke-linecap: round; } .halo circle:first-child:not(:last-child) { stroke: var(--fill); }
+.halo .run { stroke: var(--go); stroke-dasharray: 100; animation: dash linear both, late linear both; } @keyframes late { 0%, 72% { stroke: var(--go); } 78%, 100% { stroke: var(--late); } } .won .halo circle:first-child { stroke: var(--go); transition: stroke .3s .7s; } .tbl[data-sure] .mine .halo .run { stroke: #ff5a34; animation-name: dash, none; }
+
+/* соперники */
+.seat { grid-template-columns: 100%; } .seat .minis { margin-top: -22px; } .seat .minis .card { --w: 25px; } .who b { font-size: 14px; } .stk { font-size: 16px; } .tag { font-size: 12.5px; min-height: 22px; } .seat .d { left: 2px; top: 6px; }
+
+/* банк: тихая строка над общими картами */
+.tbl .pot, .tbl[data-m=silly] .pot, .tbl .mid:has(.rule-now) .pot { min-height: 0 !important; } .tbl .sumrow, .tbl .mid:has(.rule-now) .sumrow { display: flex; align-items: baseline; gap: 6px; } .tbl .sumrow small, .tbl .mid:has(.rule-now) .sumrow small { font-size: 14.5px; color: var(--mut); opacity: .8; } .tbl .sumrow strong, .tbl .mid:has(.rule-now) .sumrow strong { font-size: 17px !important; letter-spacing: 0; }
+[data-l=desk] .tbl .sumrow :is(small, strong) { font-size: 19px !important; }
+
+/* итог раздачи на месте кнопок */
+.res .potrow { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 0; text-align: left; } .res .winrow { display: flex; } .res .winrow .ava { --s: 60px !important; margin-block: -6px; } .res .winrow .ava + .ava { margin-left: -22px; } .res .pt { display: grid; line-height: 1.15; } .res .pt strong { font-size: 21px; font-weight: 600; } .res .pt strong.ours { font-size: 26px; color: var(--win, var(--go)); } .res .pt small { font-size: 14.5px; color: var(--mut); }
+
+/* ---------- своё место: слева карты, справа портрет, фишки и комбинация по центру, без рамки ---------- */
+.tbl .mine { grid-template-columns: auto minmax(0, 1fr); align-items: stretch; column-gap: 8px; }
 .mine .hand { align-self: end; }
-.plate.self { margin: 0; height: auto; min-height: 128px; align-self: end; display: grid; grid-template: "ava sec smb" auto "pn pn pn" auto "cmb cmb cmb" minmax(0, 1fr) / auto minmax(0, 1fr) auto; gap: 7px 6px; padding: 10px; }
-.self .meb { grid-area: ava; } .self .emo-w { grid-area: smb; align-self: start; } .self .smb { width: 38px; height: 38px; border-radius: 12px; }
-.self .pn { grid-area: pn; line-height: 1.15; } .self .pn small { font-size: 13.5px; } .self .pn small b { color: var(--ink); font-weight: 600; } .self .stack { font-size: 23px; }
-.combo { grid-area: cmb; align-self: end; display: grid; font-size: 14.5px; font-weight: 600; line-height: 1.18; color: color-mix(in srgb, var(--go) 72%, var(--ink)); text-wrap: balance; } .combo:empty { display: none; }
-.plate.self .d { position: absolute; left: -5px; top: -5px; z-index: 2; }
-.clock { grid-area: sec; place-self: center; font-variant-numeric: tabular-nums; } .clock b { font-size: 20px; font-weight: 600; } .clock.hurry b { color: var(--late); }
-.clock svg { position: absolute; inset: 1.5px; width: calc(100% - 3px); height: calc(100% - 3px); overflow: visible; fill: none; pointer-events: none; } .clock rect { stroke: var(--go); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 100; animation: dash linear both; } .clock.hurry rect { stroke: var(--late); }
-.mine.turn .plate.self:has(.clock) { box-shadow: inset 0 0 0 1.5px var(--line), 0 6px 18px rgb(0 0 0 / .3), 0 0 26px color-mix(in srgb, var(--go) 22%, transparent); } .tbl[data-sure] .clock rect { stroke: #ff5a34; }
-.self .meb .bub:not(.emo) { left: auto; right: -50px; width: max-content; max-width: 210px; }
+.tbl .mine .plate.self, .tbl[data-sure] .mine .plate.self { position: relative; margin: 0; padding: 0; height: auto; min-height: 0; align-self: stretch; display: grid; grid-template-columns: 100%; justify-items: center; align-content: end; gap: 0; background: none; box-shadow: none; border-radius: 0; }
+.self .ava { --s: var(--me, 96px) !important; } .self .meb { margin-bottom: -4px; }
+.self .pn { display: flex; align-items: center; justify-content: center; gap: 6px; } .self .stack { font-size: 27px; line-height: 1.1; letter-spacing: -.02em; }
+.combo { display: grid; justify-items: center; text-align: center; min-height: 2.3em; align-content: center; font-size: 15px; font-weight: 600; line-height: 1.15; color: color-mix(in srgb, var(--go) 72%, var(--ink)); text-wrap: balance; } .combo:empty { min-height: 0; }
+.clock { position: absolute; left: 0; top: 0; min-width: 34px; text-align: center; line-height: 34px; font-variant-numeric: tabular-nums; } .clock b { font-size: 19px; font-weight: 600; } .clock.hurry b { color: var(--late); }
+.self .emo-w { position: absolute; right: 0; top: 0; z-index: 3; min-width: 0; } .self .smb { width: 34px; height: 34px; border-radius: 50%; }
+.mybet { position: absolute; left: 50%; bottom: 8px; translate: -50% 0; z-index: 2; } .self .mybet .bet { font-size: 13.5px; min-height: 23px; }
+.self .meb .bub:not(.emo) { left: auto; right: -20px; width: max-content; max-width: 210px; }
 
-/* карты настолько крупные, насколько хватает ширины рядом с блоком и высоты под бордом */
-[data-l=port] .mine { --mw: min(calc((100cqw - 172px) / 2), calc((100cqh - 440px) / 1.4), 130px); padding: 0 14px 12px; } [data-l=port] .tbl[data-m=silly] .mine { --mw: clamp(68px, calc((100cqh - 492px) / 1.4), min(calc((100cqw - 172px) / 2), 130px)); }
+/* карты настолько крупные, насколько хватает ширины рядом с блоком и высоты под общими картами */
+[data-l=port] .mid { padding: 4px 10px 5cqh; } [data-l=port] .tbl:not([data-b=oval]) .boards:not(.m6, .n2) :is(.card, .slot) { --w: min(calc((100cqw - 40px) / 5), 11.4cqh, 82px); } [data-l=port] .boards:not(.n2) .board { gap: 5px; }
+[data-l=port] .bw, [data-l=port] .tbl[data-m=silly] .bw { min-height: 0; }
+[data-l=port] .mine { --mw: min(calc((100cqw - 166px) / 2), calc((100cqh - 440px) / 1.4), 132px); padding: 0 12px 12px; } [data-l=port] .tbl[data-m=silly] .mine { --mw: clamp(68px, calc((100cqh - 492px) / 1.4), min(calc((100cqw - 166px) / 2), 132px)); }
 [data-l=port] .mine .card { --w: var(--mw); } [data-l=port] .mine.h3 .card { --w: min(var(--mw), calc((100cqw - 170px) / 3)); } [data-l=port] .mine.h4 .card { --w: min(var(--mw), calc((100cqw - 177px) / 4)); }
-[data-l=port] .acts { height: auto; min-height: 66px; padding: 6px 14px 10px; } [data-l=port] .abtn { height: 50px; } [data-l=port]:has(.tbl) .toasts { bottom: 43%; }
-[data-l=desk] .acts { height: 76px; } [data-l=desk] .mine { width: min(100%, 580px); }
-[data-l=land] .acts { height: 62px; } [data-l=land] .plate.self { min-height: 92px; gap: 3px 6px; padding: 7px 8px; } [data-l=land] .self .ava { --s: 32px !important; } [data-l=land] .self .smb { width: 30px; height: 30px; } [data-l=land] .self .pn small { display: none; } [data-l=land] .self .stack { font-size: 17px; } [data-l=land] .combo { font-size: 12.5px; }
-@container (max-height: 720px) and (max-width: 500px) { [data-l=port] .mine { padding-bottom: 8px; } [data-l=port] .acts { min-height: 60px; padding: 4px 14px 8px; } [data-l=port] .abtn { height: 48px; } [data-l=port] .plate.self { gap: 5px 6px; padding: 9px 10px; } [data-l=port] .self .ava { --s: 38px !important; } [data-l=port] .self .smb { width: 36px; height: 36px; } }
-@container (max-height: 600px) and (max-width: 500px) { [data-l=port] :is(.seat, .few .seat) .ava { --s: 42px !important; } [data-l=port] .plate.self { min-height: 112px; gap: 4px 6px; padding: 8px; } [data-l=port] .self .ava { --s: 34px !important; } [data-l=port] .self .smb { width: 32px; height: 32px; } [data-l=port] .rule-now small { display: none; } [data-l=port] .rule-now { width: auto; min-height: 40px; } [data-l=port] .rule-now > .obj { width: 30px; height: 30px; } }
-@container (max-width: 374px) { .combo { font-size: 13px; } .self .stack { font-size: 20px; } }
+[data-l=port] .acts { height: auto; min-height: 66px; padding: 6px 12px 10px; } [data-l=port] .abtn { height: 52px; font-size: 17px; } [data-l=port]:has(.tbl) .toasts { bottom: 36%; }
+[data-l=desk] .acts { height: 76px; } [data-l=desk] .mine { width: min(100%, 580px); grid-template-columns: auto 210px; justify-content: center; column-gap: 14px; --me: 96px; } [data-l=desk] .mine:not(.h3, .h4) .card { --w: min(124px, 15cqh); }
+[data-l=land] .acts { height: 62px; } [data-l=land] .mine { --me: 58px; } [data-l=land] .mine .plate.self { grid-template-columns: 62px minmax(0, 1fr) 36px; grid-template-rows: auto auto; justify-items: start; align-content: center; column-gap: 6px; } [data-l=land] .self .meb { grid-row: 1 / 3; margin: 0; } [data-l=land] .self .pn { grid-area: 1 / 2; align-self: end; } [data-l=land] .combo { grid-area: 2 / 2 / 3 / 4; justify-items: start; text-align: left; font-size: 13px; min-height: 0; } [data-l=land] .self .stack { font-size: 19px; } [data-l=land] .clock { left: auto; right: 38px; }
+@container (max-height: 720px) and (max-width: 500px) { [data-l=port] :is(.seat, .few .seat) .ava { --s: 84px !important; } [data-l=port] .few .seat .ava { --s: 96px !important; } [data-l=port] .seat .minis { margin-top: -22px; } [data-l=port] .mine { padding-bottom: 8px; --me: 88px; } [data-l=port] .acts { min-height: 62px; padding: 4px 12px 8px; } [data-l=port] .abtn { height: 50px; } }
+@container (max-height: 600px) and (max-width: 500px) { [data-l=port] :is(.seat, .few .seat) .ava { --s: 66px !important; } [data-l=port] .mine { --me: 66px; } [data-l=port] .combo { font-size: 14px; } [data-l=port] .self .stack { font-size: 23px; } [data-l=port] .rule-now small { display: none; } [data-l=port] .rule-now { width: auto; min-height: 40px; } [data-l=port] .rule-now > .obj { width: 30px; height: 30px; } }
+@container (max-width: 374px) { .combo { font-size: 14px; } .self .stack { font-size: 24px; } .who b { font-size: 13px; } .stk { font-size: 15px; } }
 
-/* шестеро за столом: пять соперников в ряд */
-.c5 .seat .who { max-width: 100%; }
-:is([data-l=desk], [data-l=land]) .rsum small { font-size: 12px; white-space: nowrap; } [data-l=desk] .acts .raise { grid-template-columns: 270px minmax(0, 1fr); } [data-l=land] .acts .raise { grid-template-columns: 236px minmax(0, 1fr); }
 [data-l=land] .c5 .tag:not(.combo), [data-l=land] .c5 .seat .bet { padding: 0; background: none; box-shadow: none; font-size: 11px; }
+@container (min-height: 740px) and (max-width: 500px) { [data-l=port] .c5 .seat .ava { --s: 96px !important; } [data-l=port] .mine { --me: 108px; } [data-l=port] .self .stack { font-size: 29px; } }
+:is([data-l=desk], [data-l=land]) .rsum small { font-size: 12px; white-space: nowrap; } [data-l=desk] .acts .raise { grid-template-columns: 270px minmax(0, 1fr); } [data-l=land] .acts .raise { grid-template-columns: 236px minmax(0, 1fr); }
+.clock b { text-shadow: 0 0 6px var(--tb), 0 0 6px var(--tb); }
+
+/* дурацкий режим: банк, правило и карты делят одно место */
+.tbl[data-m=silly] .mid:has(.rule-now) .pot.pot { min-height: 0 !important; } .tbl[data-m=silly] .potcol { gap: 5px; }
+[data-l=port] .tbl[data-m=silly] .mid { padding-bottom: 6px; } [data-l=port] .tbl[data-m=silly]:not([data-b=oval]) .boards:not(.m6, .n2) :is(.card, .slot) { --w: min(calc((100cqw - 40px) / 5), 10cqh, 80px); }
+[data-l=port] .tbl[data-m=silly] .boards.n2 :is(.card, .slot) { --w: min(calc((100cqw - 40px) / 5), 6.1cqh); }
+@container (max-height: 720px) and (max-width: 500px) { [data-l=port] .mid:has(.n2) .potcol { display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: center; padding: 0 4px; } [data-l=port] .mid:has(.n2) .rule-now { width: auto; min-height: 40px; } [data-l=port] .mid:has(.n2) .rule-now small { display: none; } [data-l=port] .mid:has(.n2) .rule-now > .obj { width: 30px; height: 30px; } [data-l=port] .tbl[data-m=silly] .boards.n2 :is(.card, .slot) { --w: 7cqh; } }
+@container (max-height: 600px) and (max-width: 500px) { [data-l=port] .tbl[data-m=silly]:not([data-b=oval]) .boards:not(.n2) :is(.card, .slot) { --w: 8.2cqh; } [data-l=port] .tbl[data-m=silly] .boards.n2 :is(.card, .slot) { --w: 6cqh; } }
+.tbl .mine .plate.plate.self { background: none !important; box-shadow: none !important; }
+.res .pt { min-width: 0; } .res .pt small, .res .pt strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: min(66cqw, 300px); } [data-l=port] .acts.idle { max-height: 66px; }

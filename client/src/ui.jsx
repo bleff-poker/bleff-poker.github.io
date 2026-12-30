@@ -51,12 +51,18 @@ export const Say = ({ t }) => { const r = REACT[t]; return r ? <span class="reac
 // 0 спокоен, 1 торжествует, 2 потрясён, 3 хитрит. Люди выбирают героя, у ботов он свой по имени
 export const AVAS = 12;
 const botN = (id) => Math.max(0, S.info?.bots.findIndex((b) => b.id === id));
-const face = (ava, bot, m, big) => `./img/${bot ? (big ? 'q' : 'b') : big ? 'p' : 'a'}-${bot ? botN(bot) : ava % AVAS}-${m}.webp`;
+// big: true крупный, 'cut' без фона для стола
+const face = (ava, bot, m, big) => `./img/${big === 'cut' ? (bot ? 'd' : 'c') : bot ? (big ? 'q' : 'b') : big ? 'p' : 'a'}-${bot ? botN(bot) : ava % AVAS}-${m}.webp`;
 const seen = new Set();
 export const warmFaces = (ava, bot, big) => { for (let m = 0; m < 4; m++) { const u = face(ava, bot, m, big); if (!seen.has(u)) { seen.add(u); const i = new Image(); i.src = u; i.decode?.().catch(() => {}); } } };
 export const MOOD = { ':ok:': 3, ':ha:': 1, ':fire:': 3, ':party:': 1, ':cool:': 3, ':hmm:': 0, ':sad:': 2, ':grr:': 2, ':clap:': 1, ':sly:': 3, ':wow:': 2, ':boom:': 2, ':clown:': 1, ':dead:': 2, ':pray:': 0, ':luck:': 1 };
 
-export function Ava({ ava = 0, bot, on, s = 40, ring, timer, mood = 0, class: c = '' }) {
+export function Ava({ ava = 0, bot, on, s = 40, ring, timer, mood = 0, cut, class: c = '' }) {
+  // На столе бюст стоит без фона, время хода тает нимбом у него за головой
+  if (cut) return <span class={`ava cut ${bot ? 'bot' : ''} ${c}`} style={{ '--s': `${s}px` }} aria-hidden="true">
+    <svg class="halo" key={timer?.key} viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" />{timer && <circle class="run" cx="50" cy="50" r="46" pathLength="100" style={timer.st} />}</svg>
+    <span class="face"><img class={mood > 0 ? 'off' : ''} src={face(ava, bot, 0, 'cut')} alt="" draggable={false} decoding="sync" />{mood > 0 && <img class="mood" key={mood} src={face(ava, bot, mood, 'cut')} alt="" draggable={false} decoding="sync" />}</span>
+  </span>;
   const box = { x: 2, y: 2, width: 96, height: 96, rx: 30, pathLength: 100 };
   return <span class={`ava ${bot ? 'bot' : ''} ${c}`} style={{ '--s': `${s}px` }} aria-hidden="true">
     <span class="face"><img src={face(ava, bot, 0)} alt="" draggable={false} decoding="sync" />{mood > 0 && <img class="mood" key={mood} src={face(ava, bot, mood)} alt="" draggable={false} decoding="sync" />}</span>

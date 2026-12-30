@@ -19,7 +19,7 @@ function Seat({ s, v, big, k }) {
   const show = v.phase === 'show', idle = s.offline ? 'нет связи' : s.away ? 'отошёл' : !s.inHand ? (s.stack ? 'ждёт' : 'без фишек') : '';
   const tag = s.combo && !s.folded ? [short(s.combo), 'combo'] : idle ? [idle, 'mutd'] : s.allin ? ['All-in', 'hot'] : s.last ? [LAST[s.last], TONE[s.last] || ''] : null;
   return <button type="button" data-i={s.i} class={`seat ${turn ? 'turn' : ''} ${s.folded || !s.inHand ? 'out' : ''} ${s.win ? 'won' : ''} ${s.folded && s.cards.every((c) => c < 0) ? 'gone' : ''} h${v.hole}`} style={{ '--k': Math.abs(k) }} onClick={() => open('player', { id: s.id, bot: s.bot })} aria-label={`${s.name}, ${fmt(s.stack)} фишек${tag ? ', ' + tag[0] : ''}`}>
-    <span class="head"><Ava key={key} ava={s.ava} bot={s.bot} s={big} timer={st || undefined} mood={moodOf(s, v, b)} />{v.button === s.i && <i class="d" title="Дилер">D</i>}{b && <span class={`bub ${REACT[b.text] ? 'emo' : ''}`} key={b.ts}><Say t={b.text} /></span>}</span>
+    <span class="head"><Ava cut ava={s.ava} bot={s.bot} s={big} timer={st ? { key, st } : undefined} mood={moodOf(s, v, b)} />{v.button === s.i && <i class="d" title="Дилер">D</i>}{b && <span class={`bub ${REACT[b.text] ? 'emo' : ''}`} key={b.ts}><Say t={b.text} /></span>}</span>
     <span class="minis">{s.cards.map((c, i) => <Flip key={`${v.hand}-${i}`} c={c} d={i * 110} k="xs" back={s.back} i={i} wild={v.rule?.wild} hit={s.win > 0 && (!s.best || s.best.includes(c))} dim={s.best && c >= 0 && !s.best.includes(c) && (s.win > 0 || !v.result?.winners.length)} />)}</span>
     <span class="who"><b>{s.name}</b><span class="stk">{s.win ? <Num v={s.win} sign /> : <Count v={s.stack} />}</span></span>
     <span class="under">{s.bet > 0 && !show ? <Bet n={s.bet} /> : tag && <span class={`tag ${tag[1]}`}>{tag[0]}</span>}</span>
@@ -32,22 +32,23 @@ function Board({ v }) {
   return <div class={`boards n${v.boards.length} m${v.slots}`}>{v.boards.map((b, bi) => <div class="board" key={bi}>{Array.from({ length: v.slots }, (_, i) => <Flip key={`${v.hand}-${i}`} burnt={b[i] === null} c={b[i] ?? -1} k="md" back={v.seats[v.you]?.back} i={i} d={i < 3 ? i * 130 : 0} wild={v.rule?.wild} dim={best && b[i] >= 0 && !best.has(b[i])} hit={best?.has(b[i])} note={b[i] !== null && b[i] < 0 ? 'туман' : ''} />)}</div>)}</div>;
 }
 
-function Pot({ v }) {
-  if (v.phase === 'show' && v.result?.winners.length) {
+// Итог раздачи занимает место кнопок, общие карты и банк никуда не прыгают
+function Won({ v }) {
     const w = v.result.winners, me = w.find((x) => x.i === v.you), foldWin = v.result.kind === 'fold';
-    return <div class="pot res" key="res" aria-live="polite"><span class="potrow"><span class="winrow">{w.slice(0, 3).map((x) => { const p = v.seats[x.i]; return p && <Ava key={x.i} ava={p.ava} bot={p.bot} s={50} mood={1} />; })}</span><span class="pt"><strong class={me ? 'ours' : ''}>{me ? `+${fmt(me.amount)}` : w.length > 2 ? `${w[0].name} и ещё ${w.length - 1}` : w.map((x) => x.name).join(' и ')}</strong><small>{foldWin ? (me ? 'Все сбросили карты' : `Забирает ${fmt(w[0].amount)}`) : me?.combo || w[0].combo}</small></span></span></div>;
-  }
+    return <div class="res" aria-live="polite"><span class="potrow"><span class="winrow">{w.slice(0, 3).map((x) => { const p = v.seats[x.i]; return p && <Ava cut key={x.i} ava={p.ava} bot={p.bot} s={60} mood={1} />; })}</span><span class="pt"><strong class={me ? 'ours' : ''}>{me ? `+${fmt(me.amount)}` : w.length > 2 ? `${w[0].name} и ещё ${w.length - 1}` : w.map((x) => x.name).join(' и ')}</strong><small>{foldWin ? (me ? 'Все сбросили карты' : `Забирает ${fmt(w[0].amount)}`) : me?.combo || w[0].combo}</small></span></span></div>;
+}
+function Pot({ v }) {
   if (v.phase === 'idle') return <div class="pot" key="idle"><small>{v.tour ? 'Турнир начинается' : 'Ждём игроков'}</small>{v.code && !LOCAL && <button type="button" class="btn sm" onClick={() => open('invite')}><UserPlus size={20} />Позвать</button>}</div>;
   return <div class="pot" key="pot"><span class="sumrow"><small>Банк</small><strong><Count v={v.pot} /></strong></span></div>;
 }
 // До флопа правило показано крупно посреди стола, потом сжимается в табличку с тем же текстом и остаётся до конца раздачи
 const RuleNow = ({ v }) => v.rule && (v.boards[0].length > 0 || v.phase === 'show') && <button type="button" class="rule-now" key={v.hand} onClick={() => open('help')} aria-label={`Правило раздачи: ${v.rule.name}. ${v.rule.text}`}><RuleTile id={v.rule.id} s={44} /><span><b>{v.rule.name}{v.rule.trump !== undefined && <Suit s={v.rule.trump} size={15} />}</b><small>{v.rule.text}</small></span></button>;
 
-// Время хода: рамка своего блока тает по кругу, секунды рядом с портретом
+// Секунды хода в углу своего места, сам нимб рисует Ava
 function MyTimer({ v }) {
-  const [key, st] = useTimer(v, true), [, t] = useState(0); useEffect(() => { const i = setInterval(() => t((x) => x + 1), 250); return () => clearInterval(i); }, []);
+  const [, t] = useState(0); useEffect(() => { const i = setInterval(() => t((x) => x + 1), 250); return () => clearInterval(i); }, []);
   const n = Math.max(0, Math.ceil((v.left - (performance.now() - v.at)) / 1000));
-  return <span class={`clock ${n <= 5 ? 'hurry' : ''}`} role="timer" aria-label={`Осталось секунд: ${n}`}><b>{n}</b><svg key={key} aria-hidden="true"><rect width="100%" height="100%" rx="19" pathLength="100" style={st} /></svg></span>;
+  return <span class={`clock ${n <= 5 ? 'hurry' : ''}`} role="timer" aria-label={`Осталось секунд: ${n}`}><b>{n}</b></span>;
 }
 const canFold = (v, me) => v.legal && me.inHand && !me.folded && !me.allin && v.phase !== 'show' && v.phase !== 'swap' && v.phase !== 'idle';
 const fold = (v) => run('act', { a: 'fold', hand: v.hand });
@@ -96,6 +97,7 @@ function Actions({ v, me }) {
   if (v.phase === 'swap') return v.swap ? <SwapActs v={v} /> : <div class="acts idle"><p>{v.pick ? 'Остальные выбирают карту' : 'Остальные меняют карты'}</p></div>;
   if (!L) {
     const who = v.seats[v.turn];
+    if (v.phase === 'show' && v.result?.winners.length) return <div class="acts idle"><Won v={v} /></div>;
     return <div class="acts idle"><p>{v.phase === 'idle' || v.phase === 'show' ? (v.phase === 'show' && !me.inHand ? 'Вы в следующей раздаче' : '') : me.allin && !me.folded ? 'Вы пошли All-in' : !me.inHand ? 'Вы в следующей раздаче' : me.folded ? 'Вы сбросили карты' : who ? `Ходит ${who.name}` : ''}</p></div>;
   }
   const word = v.seats.some((s) => s?.bet > 0) ? 'Raise' : 'Bet', only = L.minTo >= L.maxTo;
@@ -146,12 +148,13 @@ export function TableScreen() {
   const s = useS(), v = s.table, me = v.you >= 0 ? v.seats[v.you] : null, picked = s.picked || [], [emo, setEmo] = useState(false);
   useEffect(() => { if (picked.length) set({ picked: [] }); }, [v.hand, v.swap]);
   useEffect(() => { if (!emo) return; const f = (e) => { if (!e.target.closest('.emo-w')) setEmo(false); }; addEventListener('pointerdown', f); return () => removeEventListener('pointerdown', f); }, [emo]);
-  useEffect(() => { v.seats.forEach((x) => x && warmFaces(x.ava, x.bot)); }, [v.seats.map((x) => x && `${x.bot || x.ava}`).join()]);
+  useEffect(() => { v.seats.forEach((x) => x && warmFaces(x.ava, x.bot, 'cut')); }, [v.seats.map((x) => x && `${x.bot || x.ava}`).join()]);
   const root = useRef(), dt = dealTime(v), wait = Math.round(dt.n * dt.step + 260); useFly(root, v);
   const n = v.seats.length, others = Array.from({ length: n - 1 }, (_, k) => v.seats[(v.you + 1 + k) % n]).filter(Boolean), t = v.tour, few = others.length < 3, L = s.layout;
   const [, tick] = useState(0); useEffect(() => { if (!t) return; const i = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(i); }, [!!t]);
   const left = t && Math.max(0, Math.round((t.nextIn - (performance.now() - v.at)) / 1000)), mb = me && S.bubbles[me.id];
   const word = me?.combo || v.hint || '', quiet = s.me.prefs.hint === false || (!v.boards[0].length && word.startsWith('Старшая'));
+  const myv = v.swap ? { ...v, turn: 99 } : v, [mykey, myst] = useTimer(myv, !!me && !!(v.swap || v.legal));
   const look = tableOf(s.me), hint = quiet ? '' : word; // до флопа старшую карту и так видно
   return <main data-m={v.mode} data-b={look} ref={root} class={`tbl tone ${v.phase} ${few ? 'few' : ''}`}>
     <header class="thead">
@@ -162,16 +165,16 @@ export function TableScreen() {
       <button type="button" class="ic chatbtn" data-flat="button" aria-label={`Чат${s.unreadChat ? `, новых: ${s.unreadChat}` : ''}`} onClick={() => { set({ unreadChat: 0 }); open('chat'); }}><Chat size={24} />{s.unreadChat > 0 && <i class="badge">{Math.min(9, s.unreadChat)}</i>}</button>
     </header>
     {look === 'oval' && <i class="rim" aria-hidden="true" />}
-    <section class={`ledger c${others.length}`} aria-label="Соперники"><div class="lgl">{others.map((x, k) => <Seat k={k - (others.length - 1) / 2} key={x.id || x.bot + x.i} s={x} v={v} big={L === 'desk' ? 76 : L === 'land' ? 40 : few ? 84 : others.length < 5 ? 68 : 58} />)}</div></section>
+    <section class={`ledger c${others.length}`} aria-label="Соперники"><div class="lgl">{others.map((x, k) => <Seat k={k - (others.length - 1) / 2} key={x.id || x.bot + x.i} s={x} v={v} big={L === 'desk' ? 104 : L === 'land' ? 52 : few ? 116 : others.length < 5 ? 96 : 88} />)}</div></section>
     <section class="mid"><div class="potcol"><Pot v={v} /><RuleNow v={v} /></div><div class="bw"><Board v={v} /></div></section>
     <section class="foot"><Actions v={v} me={me} /></section>
     {me && <section class={`mine ${v.turn === v.you ? 'turn' : ''} ${me.folded && me.inHand ? 'out' : ''} ${me.win ? 'won' : ''} h${v.hole}`} aria-label="Ваше место">
       <Hand2 v={v} me={me}>{me.cards.map((c, i) => { const card = <Flip key={v.pick === 'drop' ? `${v.hand}-${c}` : `${v.hand}-${i}-${v.rule?.swap ? c : ''}`} c={c} k="lg" back={me.back} i={i} d={v.phase === 'show' || v.boards[0].length ? 0 : wait + i * 130} wild={v.rule?.wild} hit={me.win > 0 && (!me.best || me.best.includes(c))} dim={me.win > 0 && me.best && c >= 0 && !me.best.includes(c)} note={c < 0 ? (v.rule?.id !== 'blind' ? 'видят все, кроме вас' : i ? 'откроется на тёрне' : 'откроется на флопе') : ''} />; return v.swap ? <button type="button" class={`pick ${picked.includes(i) ? 'on' : ''}`} aria-pressed={picked.includes(i)} aria-label={`Карта ${i + 1}: ${v.pick === 'give' ? 'отдать' : v.pick ? 'выбросить' : 'поменять'}`} onClick={() => set({ picked: picked.includes(i) ? picked.filter((x) => x !== i) : v.pick ? [i] : [...picked, i] })}>{card}</button> : card; })}</Hand2>
       <div class="plate self">
-        <span class="meb"><Ava ava={me.ava} s={42} mood={moodOf(me, v, mb)} />{v.button === v.you && <i class="d" title="Дилер">D</i>}{mb && <span class={`bub ${REACT[mb.text] ? 'emo' : ''}`} key={mb.ts}><Say t={mb.text} /></span>}</span>
-        {(v.swap || v.legal) && <MyTimer v={v.swap ? { ...v, turn: 99 } : v} />}
+        <span class="meb"><Ava cut ava={me.ava} s={96} timer={myst ? { key: mykey, st: myst } : undefined} mood={moodOf(me, v, mb)} />{me.bet > 0 && <span class="mybet"><Bet n={me.bet} /></span>}{mb && <span class={`bub ${REACT[mb.text] ? 'emo' : ''}`} key={mb.ts}><Say t={mb.text} /></span>}</span>
+        {(v.swap || v.legal) && <MyTimer v={myv} />}
         <div class="emo-w">{emo && <Reacts onPick={() => setEmo(false)} />}<button type="button" class="smb" aria-label="Отправить реакцию" aria-expanded={emo} onClick={() => setEmo(!emo)}><Smile size={22} /></button></div>
-        <span class="pn"><small>{me.bet > 0 ? <>Ставка <b>{fmt(me.bet)}</b></> : me.name}</small><strong class="stack" aria-label={`У вас ${fmt(me.stack)} фишек`}><Count v={me.stack} /></strong></span>
+        <span class="pn">{v.button === v.you && <i class="d" title="Дилер">D</i>}<strong class="stack" aria-label={`У вас ${fmt(me.stack)} фишек`}><Count v={me.stack} /></strong></span>
         <p class="combo" aria-live="polite">{hint.split(' · ').map((x) => <span key={x}>{x}</span>)}</p>
       </div>
     </section>}
