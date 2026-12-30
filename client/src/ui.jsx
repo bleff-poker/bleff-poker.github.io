@@ -62,9 +62,8 @@ export const warmFaces = (ava, bot, big) => { for (let m = 0; m < 4; m++) { cons
 export const MOOD = { ':ok:': 3, ':ha:': 1, ':fire:': 3, ':cool:': 3, ':hmm:': 0, ':sad:': 2, ':grr:': 2, ':clap:': 1, ':sly:': 3, ':wow:': 2, ':clown:': 1, ':face:': 2, ':fish:': 2, ':snail:': 0, ':popcorn:': 3, ':duck:': 3, ':money:': 1, ':tea:': 0 };
 
 export function Ava({ ava = 0, bot, on, s = 40, ring, timer, mood = 0, cut, class: c = '' }) {
-  // На столе бюст стоит без фона, время хода тает нимбом у него за головой
+  // На столе бюст стоит без фона и без колец: чей ход, показывает прожектор на месте
   if (cut) return <span class={`ava cut ${bot ? 'bot' : ''} ${c}`} style={{ '--s': `${s}px` }} aria-hidden="true">
-    <svg class="halo" key={timer?.key} viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" />{timer && <circle class="run" cx="50" cy="50" r="46" pathLength="100" style={timer.st} />}</svg>
     <span class="face"><img class={mood > 0 ? 'off' : ''} src={face(ava, bot, 0, 'cut')} alt="" draggable={false} decoding="sync" />{mood > 0 && <img class="mood" key={mood} src={face(ava, bot, mood, 'cut')} alt="" draggable={false} decoding="sync" />}</span>
   </span>;
   const box = { x: 2, y: 2, width: 96, height: 96, rx: 30, pathLength: 100 };

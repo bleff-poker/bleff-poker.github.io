@@ -22,7 +22,8 @@ function Seat({ s, v, big, k }) {
   const show = v.phase === 'show', idle = s.offline ? 'нет связи' : s.away ? 'отошёл' : !s.inHand ? (s.stack ? 'ждёт' : 'без фишек') : '';
   const tag = s.combo && !s.folded ? [short(s.combo), 'combo'] : idle ? [idle, 'mutd'] : s.allin ? ['All-in', 'hot'] : s.last ? [LAST[s.last], TONE[s.last] || ''] : null;
   return <button type="button" data-i={s.i} class={`seat ${turn ? 'turn' : ''} ${s.folded || !s.inHand ? 'out' : ''} ${s.win ? 'won' : ''} ${s.folded && s.cards.every((c) => c < 0) ? 'gone' : ''} h${v.hole}`} style={{ '--k': Math.abs(k) }} onClick={() => open('player', { id: s.id, bot: s.bot })} aria-label={`${s.name}, ${fmt(s.stack)} фишек${tag ? ', ' + tag[0] : ''}`}>
-    <span class="head"><Ava cut ava={s.ava} bot={s.bot} s={big} timer={st ? { key, st } : undefined} mood={moodOf(s, v, b)} /><Pos v={v} i={s.i} />{b && <span class={`bub ${REACT[b.text] ? 'emo' : ''}`} key={b.ts}><Say t={b.text} /></span>}</span>
+    {st && <span class="spot" key={key} aria-hidden="true"><i style={st} /><i style={st} /></span>}
+    <span class="head"><Ava cut ava={s.ava} bot={s.bot} s={big} mood={moodOf(s, v, b)} /><Pos v={v} i={s.i} />{b && <span class={`bub ${REACT[b.text] ? 'emo' : ''}`} key={b.ts}><Say t={b.text} /></span>}</span>
     <span class="minis">{s.cards.map((c, i) => <Flip key={`${v.hand}-${i}`} c={c} d={i * 110} k="xs" back={s.back} i={i} wild={v.rule?.wild} hit={s.win > 0 && (!s.best || s.best.includes(c))} dim={s.best && c >= 0 && !s.best.includes(c) && (s.win > 0 || !v.result?.winners.length)} />)}</span>
     <span class="who"><b>{s.name}</b><span class="stk">{s.win ? <Num v={s.win} sign /> : <Count v={s.stack} />}</span></span>
     <span class="under">{s.bet > 0 && !show ? <Bet n={s.bet} /> : tag && <span class={`tag ${tag[1]}`}>{tag[0]}</span>}</span>

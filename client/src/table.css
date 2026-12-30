@@ -498,8 +498,8 @@
 /* ---------- лица без фона, стоят прямо на столе; время хода тает нимбом за головой ---------- */
 .cut { isolation: isolate; } .cut::before { content: ''; position: absolute; z-index: -2; inset: -8%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 255 255 / .13), transparent); } .tbl[data-b=light] .cut::before { background: radial-gradient(closest-side, rgb(20 30 45 / .1), transparent); }
 .cut .face, .tbl .seat.won .cut .face, .tbl .mine.won .cut .face { border-radius: 0; background: none; overflow: visible; box-shadow: none; } .cut .face { -webkit-mask-image: linear-gradient(#000 76%, transparent 99%); mask-image: linear-gradient(#000 76%, transparent 99%); } .cut img.off { visibility: hidden; }
-.halo { position: absolute; z-index: -1; inset: 3%; width: 94%; height: 94%; overflow: visible; fill: none; transform: rotate(-90deg); } .halo circle { stroke: transparent; stroke-width: 4; stroke-linecap: round; } .halo circle:first-child:not(:last-child) { stroke: var(--fill); }
-.halo .run { stroke: var(--go); stroke-dasharray: 100; animation: dash linear both, late linear both; } @keyframes late { 0%, 72% { stroke: var(--go); } 78%, 100% { stroke: var(--late); } }  .tbl[data-sure] .mine .halo .run { stroke: #ff5a34; animation-name: dash, none; }
+  
+   
 
 /* соперники */
 .seat { grid-template-columns: 100%; } .seat .minis { margin-top: -22px; } .seat .minis .card { --w: 25px; } .who b { font-size: 14px; } .stk { font-size: 16px; } .tag { font-size: 12.5px; min-height: 22px; } .seat .d { left: 2px; top: 6px; }
@@ -572,3 +572,14 @@
 
 /* свои эмоции: шесть штук и кнопка «Изменить» */
 .emo-w .reacts.reacts { grid-template-columns: repeat(3, 62px); } .emo-w .reacts button { width: 62px; } .emo-w .reacts .redit { grid-column: 1 / -1; width: auto; height: 32px; font-size: 13.5px; color: var(--mut); border-top: .5px solid var(--line); } .chatbox .reacts.reacts, .quickr .reacts.reacts { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+
+/* ход соперника: прожектор на его месте, луч сужается вместе со временем, остальные в тени */
+.seat { position: relative; z-index: 1; transition: filter .35s; } .seat.turn { z-index: 0; isolation: isolate; } .tbl:not(.show) .lgl:has(.seat.turn) .seat:not(.turn) { filter: opacity(.45); }
+.spot { position: absolute; z-index: -1; left: -35%; right: -35%; top: -12px; bottom: 16px; pointer-events: none; animation: spotin .35s var(--ease) both; } .spot i { position: absolute; background-color: var(--go); animation-timing-function: linear; animation-fill-mode: both; }
+.spot i:first-child { inset: 0; -webkit-mask: linear-gradient(rgb(0 0 0 / .14), rgb(0 0 0 / .42) 60%, rgb(0 0 0 / .8)); mask: linear-gradient(rgb(0 0 0 / .14), rgb(0 0 0 / .42) 60%, rgb(0 0 0 / .8)); animation-name: beam; }
+.spot i:last-child { left: 3%; right: 3%; bottom: -6px; height: 13px; border-radius: 50%; filter: blur(3px); animation-name: pool; }
+@keyframes spotin { from { opacity: 0; } }
+@keyframes beam { 0% { clip-path: polygon(45% 0, 55% 0, 97% 100%, 3% 100%); background-color: var(--go); } 50% { background-color: var(--go); } 68% { background-color: #ffb02e; } 82%, 100% { background-color: #ff4d3d; } 100% { clip-path: polygon(45% 0, 55% 0, 63% 100%, 37% 100%); } }
+@keyframes pool { 0% { transform: scaleX(1); background-color: var(--go); } 50% { background-color: var(--go); } 68% { background-color: #ffb02e; } 82%, 100% { background-color: #ff4d3d; } 100% { transform: scaleX(.3); } }
+[data-l=land] .spot { left: -4%; right: -4%; top: -4px; bottom: -2px; }
+.seat:has(.bub) { z-index: 2; }
