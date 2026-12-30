@@ -93,7 +93,7 @@ function leaveBoot() {
   Promise.race([Promise.all([document.fonts?.ready, img.decode?.().catch(() => {})]), new Promise((r) => setTimeout(r, 500))]).then(() => requestAnimationFrame(() => requestAnimationFrame(() => {
     b.classList.add('bye'); setTimeout(() => b.remove(), 260); window.__shown = performance.now();
     // Впрок: рейтинг, история и лица друзей
-    warm('top:friends', 'top', { scope: 'friends' }); warm('top:all', 'top', { scope: 'all' }); warm('history', 'history', {});
+    warm('top:friends', 'top', { scope: 'friends' }); warm('top:all', 'top', { scope: 'all' }); warm('top:all:xp', 'top', { scope: 'all', by: 'xp' }); warm('history', 'history', {});
     for (const f of S.friends?.list || []) { const i = new Image(); i.src = `./img/a-${f.ava % AVAS}-0.webp`; i.decode?.().catch(() => {}); }
   })));
 }

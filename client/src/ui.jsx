@@ -160,9 +160,9 @@ export function useDrag(ref, end) {
   const fin = useRef(); fin.current = end;
   useEffect(() => {
     const el = ref.current; if (!el) return; let p = null;
-    const d = (e) => { if (e.pointerType === 'mouse') p = { x: e.clientX, s: el.scrollLeft, on: false }; };
+    const d = (e) => { if (e.pointerType === 'mouse' && !e.button) p = { x: e.clientX, s: el.scrollLeft, on: false }; };
     const m = (e) => { if (!p) return; const dx = e.clientX - p.x; if (!p.on && Math.abs(dx) > 6) { p.on = true; el.classList.add('dragging'); } if (p.on) el.scrollLeft = p.s - dx; };
-    const u = () => { if (p?.on) { const stop = (e) => { e.stopPropagation(); e.preventDefault(); }; el.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => el.removeEventListener('click', stop, true), 0); el.classList.remove('dragging'); fin.current?.(); } p = null; };
+    const u = () => { if (p?.on) { const stop = (e) => { e.stopPropagation(); e.preventDefault(); }; el.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => el.removeEventListener('click', stop, true), 0); if (fin.current) fin.current(p.s, () => el.classList.remove('dragging')); else el.classList.remove('dragging'); } p = null; };
     el.addEventListener('pointerdown', d); addEventListener('pointermove', m); addEventListener('pointerup', u);
     return () => { el.removeEventListener('pointerdown', d); removeEventListener('pointermove', m); removeEventListener('pointerup', u); };
   }, []);

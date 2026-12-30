@@ -11,6 +11,7 @@ import { BOTS } from './bots.js';
 import { RANKS, rankOf } from './ranks.js';
 import { OPEN, MODES, STAKES, SILLY, dayRule, today } from './rules.js';
 import { riddle } from './riddle.js';
+import { BOARDS, PAID, prizeFor, botScore } from './board.js';
 import { authList, authStart, authBack, authTake, PACKS, payOn, payNew, payGet } from './services.js';
 import { shuffle, unpack, comboName } from './cards.js';
 
@@ -33,6 +34,7 @@ CREATE INDEX IF NOT EXISTS hist_uid ON hist (uid, id);
 CREATE TABLE IF NOT EXISTS tickets (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, kind TEXT, text TEXT, ts INTEGER);
 CREATE TABLE IF NOT EXISTS moves (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, ts INTEGER, title TEXT, delta INTEGER);
 CREATE INDEX IF NOT EXISTS moves_uid ON moves (uid, id);
+CREATE TABLE IF NOT EXISTS awards (uid INTEGER, k INTEGER, by TEXT, place INTEGER, sum INTEGER, got INTEGER DEFAULT 0, PRIMARY KEY (uid, k, by));
 `);
 // После перезапуска возвращаем всё, что лежало на столах и во взносах
 db.exec('UPDATE users SET chips = chips + escrow + entry, escrow = 0, entry = 0 WHERE escrow > 0 OR entry > 0');
@@ -92,9 +94,27 @@ const SHOP = {
 // Что игрок настраивает под себя. Темп ботов действует, только пока он за столом один живой
 const PREFS = ['sound', 'vibro', 'theme', 'four', 'hint', 'bg', 'suit', 'sure', 'swipe', 'emo', 'lefty', 'calm', 'wake', 'peek', 'pace', 'deco'];
 const PACE = { slow: 1.7, fast: 0.4 };
-const day = today, GUESS = 500;
+const day = today, GUESS = 250;
 const guessView = (u) => { const r = riddle(day()), g = u.data.guess, done = g?.d === r.d; return { board: r.board, hands: r.hands, prize: GUESS, ...(done && { pick: g.pick, win: r.win, names: r.names, five: r.five }) }; };
-const week = () => Math.floor((day() + 3) / 7);
+const week = () => Math.floor((day() + 3) / 7), WEEK = 7 * 86400e3, weekFrom = (k) => (k * 7 - 3) * 86400e3 - 5 * 3600e3;
+// Итоги прошедшей недели подводятся один раз, прежде чем кто-то начнёт новую. Строка с uid 0 отмечает, что неделя закрыта
+let closed;
+function closeWeeks() {
+  if (closed === week()) return; closed = week();
+  for (const { k } of db.prepare("SELECT DISTINCT json_extract(data, '$.week.k') k FROM users WHERE json_extract(data, '$.week.k') < ? AND json_extract(data, '$.week.xp') IS NOT NULL").all(week())) {
+    if (db.prepare('SELECT 1 x FROM awards WHERE uid = 0 AND k = ?').get(k)) continue;
+    db.transaction(() => {
+      for (const by of Object.keys(BOARDS)) for (const p of standings(by, k, 1).slice(0, PAID)) if (!p.bot && p.n > 0) db.prepare('INSERT OR IGNORE INTO awards (uid, k, by, place, sum) VALUES (?, ?, ?, ?, ?)').run(p.id, k, by, p.place, prizeFor(by, p.place));
+      db.prepare("INSERT OR IGNORE INTO awards (uid, k, by, place, sum, got) VALUES (0, ?, '', 0, 0, 1)").run(k);
+    })();
+  }
+}
+const weekOf = (u) => { if (u.data.week.k !== week()) { closeWeeks(); u.data.week = { k: week(), n: 0, xp: 0, wins: 0, bluff: 0, cup: 0 }; } u.data.week.xp ??= 0; return u.data.week; };
+function standings(by, k, part) {
+  const l = db.prepare(`SELECT id, coalesce(json_extract(data, '$.week.${by}'), 0) n FROM users WHERE json_extract(data, '$.week.k') = ? AND json_extract(data, '$.week.xp') > 0`).all(k);
+  if (l.length < 12) l.push(...BOTS.map((b, i) => ({ bot: b.id, name: b.name, n: botScore(k, by, i, part) })));
+  return l.filter((x) => x.n > 0 || by === 'n').sort((a, b) => b.n - a.n || (a.id || 1e9) - (b.id || 1e9)).map((x, i) => ({ ...x, place: i + 1 }));
+}
 // Характер бота для карточки: доверчивость, напор, блеф — от 1 до 5
 const styleOf = (b) => { const k = (v, a, z) => Math.max(1, Math.min(5, 1 + Math.round(((v - a) / (z - a)) * 4))); return [k(b.loose, -0.09, 0.12), k(b.aggr, 0.2, 0.85), k(b.bluff, 0.02, 0.2)]; };
 const levelOf = (xp) => Math.floor((Math.sqrt(1 + (8 * xp) / 100) - 1) / 2) + 1;
@@ -145,7 +165,7 @@ function ach(u, id, n) {
   a.n = Math.min(ACH[id].need, n ?? a.n + 1);
   if (a.n >= ACH[id].need) toast(u.id, ACH[id].name, 'award');
 }
-function xp(u, n) { if (isPlus(u)) n *= PLUS.xp; const a = levelOf(u.data.xp); u.data.xp += n; const b = levelOf(u.data.xp); if (b > a) { let p = 0; for (let l = a + 1; l <= b; l++) p += l * 500; u.chips += p; move(u, `Ранг «${rankOf(b)}»`, p); toast(u.id, `Новый ранг: ${rankOf(b)}, +${p}`, 'level'); } }
+function xp(u, n) { weekOf(u).xp += n; if (isPlus(u)) n *= PLUS.xp; const a = levelOf(u.data.xp); u.data.xp += n; const b = levelOf(u.data.xp); if (b > a) { let p = 0; for (let l = a + 1; l <= b; l++) p += l * 500; u.chips += p; move(u, `Ранг «${rankOf(b)}»`, p); toast(u.id, `Новый ранг: ${rankOf(b)}, +${p}`, 'level'); } }
 
 function meView(u) {
   const D = u.data, l = levelOf(D.xp), d = day();
@@ -159,7 +179,7 @@ function meView(u) {
     ach: Object.entries(ACH).map(([id, a]) => ({ id, ...a, n: Math.min(a.need, D.ach[id]?.n || 0), got: !!D.ach[id]?.got })),
     week: D.week.k === week() ? D.week.n : 0, giftLeft: Math.max(0, giftDay(u) - (D.gift.d === d ? D.gift.s : 0)), plus: isPlus(u) ? D.plus.till : 0, trialUsed: !!D.plus, toursLeft: toursLeft(u),
     unread: Q.unread.all(u.id).reduce((a, x) => a + x.n, 0), requests: Q.friends.all(u.id, u.id).filter((f) => f.b === u.id && !f.ok).length,
-    tour: r.tour?.card(u.id) || null, inTable: !!r.table, guess: guessView(u), ruleDay: dayRule(),
+    tour: r.tour?.card(u.id) || null, inTable: !!r.table, guess: guessView(u), ruleDay: dayRule(), awards: closeWeeks() || db.prepare('SELECT by, place, sum FROM awards WHERE uid = ? AND got = 0 ORDER BY sum DESC').all(u.id),
   };
 }
 const pushMe = (u) => { if (online(u.id)) push(u.id, { t: 'me', me: meView(u) }); };
@@ -179,11 +199,11 @@ const tableHooks = {
       if (t.mode === 'silly') bump(u, 'silly');
       if (res.kind === 'show' && !s.folded) S.shows++;
       if (won) {
-        S.wins++; bump(u, 'wins'); ach(u, 'first');
+        S.wins++; weekOf(u).wins = (weekOf(u).wins || 0) + 1; bump(u, 'wins'); ach(u, 'first');
         if (!t.tour) { S.bigpot = Math.max(S.bigpot, s.win); S.potSum = (S.potSum || 0) + s.win; S.potN = (S.potN || 0) + 1; }
         if (s.win >= t.bb * 30) bump(u, 'big');
         if (t.rule.name && !S.rules.includes(t.rule.id)) { S.rules.push(t.rule.id); ach(u, 'rules', S.rules.length); }
-        if (res.kind === 'fold') { S.bluff++; bump(u, 'bluff'); ach(u, 'bluff25', S.bluff); } else {
+        if (res.kind === 'fold') { S.bluff++; weekOf(u).bluff = (weekOf(u).bluff || 0) + 1; bump(u, 'bluff'); ach(u, 'bluff25', S.bluff); } else {
           S.showWins++;
           const { cat } = unpack(s.score, t.rule);
           if (!t.rule.low) { if (cat >= 4) bump(u, 'combo'); if (cat === 6) ach(u, 'full'); if (cat === 7) ach(u, 'quads'); if (cat === 8) ach(u, 'sf'); }
@@ -192,8 +212,7 @@ const tableHooks = {
       }
       if (!t.tour) {
         u.escrow = s.stack; S.net += delta;
-        if (u.data.week.k !== week()) u.data.week = { k: week(), n: 0 };
-        u.data.week.n += delta;
+        weekOf(u).n += delta;
         if (delta) { Q.hist.run(u.id, Date.now(), `${MODES[t.mode].name}${t.rule.name ? ': ' + t.rule.name : ''}`, delta, s.combo || (won ? 'Все сбросили' : 'Fold'), JSON.stringify(s.cards)); if (S.hands % 50 === 0) Q.trim.run(u.id); }
       }
       save(u); pushMe(u);
@@ -244,7 +263,7 @@ function leaveCash(u, note) {
   const r = R(u.id), t = r.table; if (!t || t.tour) return;
   const s = t.seats[t.seatOf(u.id)];
   if (s && t.live() && s.inHand && s.total > 0) {
-    u.data.stats.net -= s.total; u.data.stats.hands++; u.data.stats.run = 0; if (u.data.week.k !== week()) u.data.week = { k: week(), n: 0 }; u.data.week.n -= s.total;
+    u.data.stats.net -= s.total; u.data.stats.hands++; u.data.stats.run = 0; weekOf(u).n -= s.total;
     Q.hist.run(u.id, Date.now(), MODES[t.mode].name, -s.total, 'Вышел из раздачи', JSON.stringify(s.cards));
   }
   r.table = null; u.chips += t.leave(u.id); u.escrow = 0; save(u);
@@ -274,7 +293,7 @@ const tourHooks = {
     r.table = null; r.tour = null; u.entry = 0; u.chips += p.prize; S.tours++; xp(u, 20 + (p.prize ? 40 : 0));
     if (p.prize) bump(u, 'tour');
     if (p.place === 1) { S.tourWins++; ach(u, 'twin'); ach(u, 'twin5', S.tourWins); }
-    const d = p.prize - tour.buy; S.net += d; if (u.data.week.k !== week()) u.data.week = { k: week(), n: 0 }; u.data.week.n += d;
+    const d = p.prize - tour.buy; S.net += d; weekOf(u).n += d; if (p.prize && p.place <= 3 && tour.total >= 6) weekOf(u).cup = (weekOf(u).cup || 0) + 4 - p.place;
     Q.hist.run(u.id, Date.now(), tour.name, d, `${p.place} место из ${tour.total}`, '[]');
     save(u);
     push(u.id, { t: 'tourEnd', name: tour.name, place: p.place, total: tour.total, prize: p.prize, buy: tour.buy, again: tour.kind === 'quick' ? tour.buy : 0 }); pushMe(u);
@@ -342,7 +361,7 @@ const seat = (u) => { const t = R(u.id).table; const i = t ? t.seatOf(u.id) : -1
 const wake = (t, s) => { s.timeouts = 0; if (s.away) { s.away = false; t.changed(); t.kick(); } };
 
 const API = {
-  sync: (u) => { demoFriends(u); const t = R(u.id).table; return { me: meView(u), table: t ? t.view(u.id) : null, tours: tourList(u.id), friends: friendList(u.id), info: { modes: Object.fromEntries([...OPEN, 'duel'].map((m) => [m, MODES[m]])), stakes: STAKES.map((s) => ({ ...s, blitz: buyIn('blitz', s) })), rules: Object.entries(SILLY).map(([id, r]) => ({ id, name: r.name, text: ({ wild: 'Одно из достоинств заменяет любую карту.', trump: 'Одна масть — козырь. Для козырного флеша хватит четырёх карт.' })[id] || r.make().text })), shop: SHOP, plus: PLUS, tourFree: TOUR_FREE, ranks: RANKS.map(([level, name]) => ({ level, name, xp: xpAt(level) })), auth: authList, packs: Object.entries(PACKS).map(([id, p]) => ({ id, ...p })), pay: payOn, bots: BOTS.map((b) => ({ id: b.id, name: b.name, about: b.about, style: styleOf(b) })), speeds: SPEEDS } }; },
+  sync: (u) => { demoFriends(u); const t = R(u.id).table; return { me: meView(u), table: t ? t.view(u.id) : null, tours: tourList(u.id), friends: friendList(u.id), info: { boards: Object.entries(BOARDS).map(([id, b]) => ({ id, name: b.name, text: b.text })), modes: Object.fromEntries([...OPEN, 'duel'].map((m) => [m, MODES[m]])), stakes: STAKES.map((s) => ({ ...s, blitz: buyIn('blitz', s) })), rules: Object.entries(SILLY).map(([id, r]) => ({ id, name: r.name, text: ({ wild: 'Одно из достоинств заменяет любую карту.', trump: 'Одна масть — козырь. Для козырного флеша хватит четырёх карт.' })[id] || r.make().text })), shop: SHOP, plus: PLUS, tourFree: TOUR_FREE, ranks: RANKS.map(([level, name]) => ({ level, name, xp: xpAt(level) })), auth: authList, packs: Object.entries(PACKS).map(([id, p]) => ({ id, ...p })), pay: payOn, bots: BOTS.map((b) => ({ id: b.id, name: b.name, about: b.about, style: styleOf(b) })), speeds: SPEEDS } }; },
   name: (u, { name }) => {
     name = cleanText(name, 14).replace(/\s+/g, ' ');
     if (!/^[a-z0-9][a-z0-9 _-]{1,13}$/i.test(name)) fail('Имя: 2–14 знаков, английские буквы и цифры');
@@ -389,7 +408,7 @@ const API = {
     for (const x of conns) switchTo(x, n);
     db.prepare('DELETE FROM users WHERE id = ?').run(id);
     for (const q of ['DELETE FROM friends WHERE a = ? OR b = ?', 'DELETE FROM dms WHERE a = ? OR b = ?']) db.prepare(q).run(id, id);
-    for (const t of ['hist', 'links', 'moves', 'tickets', 'visitors']) db.prepare(`DELETE FROM ${t} WHERE uid = ?`).run(id);
+    for (const t of ['hist', 'links', 'moves', 'tickets', 'visitors', 'awards']) db.prepare(`DELETE FROM ${t} WHERE uid = ?`).run(id);
     if (c.visitor) Q.setVis.run(c.visitor, n.id);
     cache.delete(id); rt.delete(id); for (const f of friends) if (online(f)) pushFriends(f);
     return { switched: true };
@@ -405,6 +424,7 @@ const API = {
   daily: (u) => { const D = u.data, d = day(); if (D.daily >= d) fail('Сегодня бонус уже получен'); D.streak = D.daily === d - 1 ? (D.streak % 7) + 1 : 1; D.daily = d; const p = DAILY[D.streak - 1] * (isPlus(u) ? 2 : 1); u.chips += p; move(u, 'Бонус дня', p); save(u); pushMe(u); return { got: p }; },
   refill: (u) => { if (u.chips + u.escrow + u.entry >= 1000) fail('Подъёмные доступны, когда осталось меньше 1000 фишек'); if (u.data.refill > Date.now()) fail('Подъёмные ещё не готовы'); u.data.refill = Date.now() + 3600e3; u.chips += 2000; move(u, 'Помощь новичку', 2000); save(u); pushMe(u); return { got: 2000 }; },
   guess: (u, { pick }) => { const r = riddle(day()); if (pick !== 0 && pick !== 1) fail('Выберите руку'); if (u.data.guess?.d === r.d) fail('Сегодня вы уже отвечали'); u.data.guess = { d: r.d, pick }; const got = pick === r.win ? GUESS : 0; if (got) { u.chips += got; move(u, 'Раздача дня', got); } save(u); pushMe(u); return { got }; },
+  award: (u) => { const l = db.prepare('SELECT sum FROM awards WHERE uid = ? AND got = 0').all(u.id), got = l.reduce((a, x) => a + x.sum, 0); if (!got) fail('Призов пока нет'); db.prepare('UPDATE awards SET got = 1 WHERE uid = ?').run(u.id); u.chips += got; move(u, 'Рейтинг недели', got); save(u); pushMe(u); return { got }; },
   quest: (u, { id }) => { const q = quests(u).find((x) => x.id === id); if (!q || q.got || q.n < QUESTS[id].need) fail('Задание ещё не выполнено'); q.got = true; u.chips += QUESTS[id].prize; move(u, 'Задание', QUESTS[id].prize); save(u); pushMe(u); return { got: QUESTS[id].prize }; },
   achieve: (u, { id }) => { const a = Object.hasOwn(ACH, id) && u.data.ach[id]; if (!a || a.got || a.n < ACH[id].need) fail('Награда ещё не открыта'); a.got = true; u.chips += ACH[id].prize; move(u, `Награда «${ACH[id].name}»`, ACH[id].prize); save(u); pushMe(u); return { got: ACH[id].prize }; },
   buy: (u, { id }) => { const it = Object.hasOwn(SHOP, id) && SHOP[id]; if (!it) fail('Нет такого товара'); if (it.plus) { if (!isPlus(u)) fail('Это входит в BLEFF Plus'); } else if (!u.data.items.includes(id)) { if (u.chips < it.price) fail('Не хватает фишек'); u.chips -= it.price; u.data.items.push(id); if (it.price) move(u, `${{ back: 'Рубашка', face: 'Вид карт', toss: 'Сброс карт', room: 'Тема' }[id.split(':')[0]]} «${it.name}»`, -it.price); } const [k, v] = id.split(':'); u.data[k] = v; save(u); const t = R(u.id).table; if (t && k !== 'face' && k !== 'room') { t.seats[t.seatOf(u.id)][k] = v; t.changed(); } pushMe(u); },
@@ -456,9 +476,12 @@ const API = {
   },
   invite: (u, { id }) => { if (!areFriends(u.id, id)) fail('Приглашать можно друзей'); const r = R(u.id), code = r.table?.code || (r.tour?.status === 'open' && r.tour.code); if (!code) fail('Сначала создайте свой стол или турнир'); sendDm(u.id, id, r.table?.code ? `Садись за мой стол: ${MODES[r.table.mode].name}` : `Приходи на турнир «${r.tour.name}»`, 0, code); push(id, { t: 'invite', from: u.name, code }); },
   profile: (u, { id }) => { const o = getUser(Number(id)); if (!o) fail('Игрок не найден'); const f = Q.rel.get(u.id, o.id, o.id, u.id), S = o.data.stats; return { id: o.id, name: o.name, ava: o.data.ava, level: levelOf(o.data.xp), rank: rankOf(levelOf(o.data.xp)), hands: S.hands, wins: S.wins, tourWins: S.tourWins, best: S.best, runMax: S.runMax || 0, bigpot: S.bigpot, plus: isPlus(o), ...skinOf(o), demo: !!o.data.demo, online: online(o.id) || !!o.data.demo, friend: o.id === u.id ? 'me' : f?.ok ? 'yes' : f ? (f.a === u.id ? 'sent' : 'in') : 'no' }; },
-  top: (u, { scope }) => {
-    const ids = scope === 'friends' ? [u.id, ...friendIds(u.id)] : db.prepare("SELECT id FROM users WHERE json_extract(data, '$.week.k') = ? ORDER BY json_extract(data, '$.week.n') DESC LIMIT 30").all(week()).map((x) => x.id);
-    return [...new Set(ids)].map((i) => { const o = getUser(i); return { id: i, name: o.name, ava: o.data.ava, level: levelOf(o.data.xp), n: o.data.week.k === week() ? o.data.week.n : 0, me: i === u.id }; }).sort((a, b) => b.n - a.n).slice(0, 30);
+  top: (u, { scope, by = 'n' }) => {
+    if (!Object.hasOwn(BOARDS, by)) fail('Такого рейтинга нет'); closeWeeks();
+    const k = week(), end = weekFrom(k + 1), all = standings(by, k, 1 - (end - Date.now()) / WEEK), pals = scope === 'friends' && new Set([u.id, ...friendIds(u.id)]);
+    const face = (x) => { if (x.bot) return { ...x, key: x.bot }; const o = getUser(x.id); return { ...x, key: x.id, name: o.name, ava: o.data.ava, me: x.id === u.id }; };
+    const list = pals ? all.filter((x) => pals.has(x.id)).map((x, i) => ({ ...x, place: i + 1 })) : all.map((x) => ({ ...x, prize: x.n > 0 ? prizeFor(by, x.place) : 0 })), mine = list.find((x) => x.id === u.id);
+    return { list: list.slice(0, 30).map(face), mine: mine ? face(mine) : null, next: mine && mine.place > 1 ? list[mine.place - 2].n - mine.n : 0, endsIn: end - Date.now(), prize: BOARDS[by].prize };
   },
   tours: (u) => tourList(u.id),
   tourJoin: (u, { id }) => { const t = tours.get(id); if (!t) fail('Турнир уже закончился'); if (t.kind === 'own' && t.host !== u.id && !areFriends(t.host, u.id)) fail('Введите код турнира'); register(u, t); },
