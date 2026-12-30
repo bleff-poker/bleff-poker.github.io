@@ -6,7 +6,7 @@ import { useS, S, set, start, Shown, warm, LOCAL } from './store.js';
 import { setSound, unlock } from './sound.js';
 import { TableScreen } from './table.jsx';
 import { Play, Tours, Friends, Cabinet, Shop, Sheets, Welcome, SUBS, SubPage } from './screens.jsx';
-import { Ava, AVAS, Coin, Logo, Plus2 as PlusTag, Burst, Count, LIVE, glass, open, turned } from './ui.jsx';
+import { Ava, AVAS, Coin, Logo, Plus2 as PlusTag, Burst, Count, LIVE, BEND, glass, open, turned } from './ui.jsx';
 
 const TABS = [['tours', 'Турниры', Trophy, Tours], ['friends', 'Друзья', Users, Friends], ['play', 'Играть', SpadeLine, Play], ['shop', 'Магазин', Storefront, Shop], ['me', 'Кабинет', User, Cabinet]];
 const claims = (me) => (me.daily.ready ? 1 : 0) + (me.refill.ok && !me.refill.inMs ? 1 : 0);
@@ -15,7 +15,7 @@ const go = (id) => set({ tab: id, sub: null });
 const Bal = ({ me }) => <button type="button" class="bal" {...glass('button')} onClick={() => open('wallet')} aria-haspopup="dialog" aria-label={`Фишек: ${me.chips}. Открыть кошелёк`}><Coin s={18} /><b><Count v={me.chips} /></b><PlusS size={18} /></button>;
 const MENU = [[SquarePlus, 'Свой стол', () => open('create')], ...(LOCAL ? [] : [[Hash, 'Войти по коду', () => open('join')]]), [Trophy, 'Новый турнир', () => open('tourCreate')], [BookOpen, 'Правила', () => open('rules')]];
 function More({ s }) {
-  const [on, setOn] = useState(false), live = LIVE && !turned(), list = s.big ? MENU : [...MENU, [Rotate, 'Повернуть экран', () => set({ rot: !s.rot })]];
+  const [on, setOn] = useState(false), live = BEND && !turned(), list = s.big ? MENU : [...MENU, [Rotate, 'Повернуть экран', () => set({ rot: !s.rot })]];
   const items = list.map(([I, t, f]) => <button type="button" key={t} onClick={() => { setOn(false); f(); }}><I size={24} />{t}</button>);
   // В Chrome кнопка сама перетекает в меню, в остальных меню раскрывается из угла
   if (live) return <div class="more" data-glass="menu"><button type="button" aria-label="Ещё"><Dots size={24} /></button><div>{items}</div></div>;
@@ -36,7 +36,14 @@ const STILL = { to() {}, destroy() {} };
 function GlassNav({ s }) {
   const el = useRef();
   useLayoutEffect(() => { const t = lib.get(el.current) || lib(el.current); if (t?.give) { t.give.destroy(); t.give = STILL; } }, []);
-  return <nav class="tabs lens" ref={el} data-glass="tabs" aria-label="Разделы">{TABS.map(([id, t, I]) => { const on = s.tab === id, n = bits(id, s.me); return <button type="button" key={id} data-t={id} aria-current={on ? 'page' : undefined} onClick={() => go(id)}><Two I={I} s={25} /><span>{t}</span>{n > 0 && <i class="badge">{n}</i>}</button>; })}</nav>;
+  // Вкладку выбирает отпущенный палец, а не click: он пропадает, если палец съехал на пару точек или касание прервалось.
+  // Застрявшее касание библиотеки снимаем, иначе она не примет следующее
+  const hit = useRef(null);
+  const down = (e) => { const t = lib.get(el.current), b = e.target.closest?.('button'); if (t?.p) t.p = null; hit.current = b && !e.button ? { id: b.dataset.t, x: e.clientX, y: e.clientY, far: false } : null; };
+  const slip = (e) => { const h = hit.current; if (h && Math.hypot(e.clientX - h.x, e.clientY - h.y) >= 16) h.far = true; };
+  const up = (e) => { const h = hit.current; hit.current = null; if (h && Math.hypot(e.clientX - h.x, e.clientY - h.y) < 16) go(h.id); };
+  const lost = () => { const h = hit.current; hit.current = null; if (h && !h.far) go(h.id); }; // системный жест от нижнего края вкладку не меняет
+  return <nav class="tabs lens" ref={el} onPointerDownCapture={down} onPointerMoveCapture={slip} onPointerUpCapture={up} onPointerCancelCapture={lost} data-glass="tabs" aria-label="Разделы">{TABS.map(([id, t, I]) => { const on = s.tab === id, n = bits(id, s.me); return <button type="button" key={id} data-t={id} aria-current={on ? 'page' : undefined} onClick={() => go(id)}><Two I={I} s={25} /><span>{t}</span>{n > 0 && <i class="badge">{n}</i>}</button>; })}</nav>;
 }
 // В Safari и на компьютере своя панель. На телефоне «Играть» в середине, на компьютере первой строкой. Капля: идёт за пальцем без перерисовки,
 // значок загорается сразу. Стекло лежит отдельным слоем под подписями и не искажает их
@@ -45,9 +52,9 @@ function Nav({ s }) {
   const nav = useRef(), th = useRef(), drag = useRef(null), skip = useRef(false);
   const idx = (e) => { const r = nav.current.getBoundingClientRect(), f = turned() ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width; return Math.max(-0.5, Math.min(4.5, f * 5 - 0.5)); };
   const mark = (i) => nav.current.querySelectorAll('button').forEach((b, k) => { if (k === i) b.dataset.hot = ''; else delete b.dataset.hot; });
-  const move = (e) => { const d = drag.current; if (!d) return; if (!d.on) { if (Math.abs(idx(e) - d.x) < 0.14) return; d.on = true; nav.current.dataset.drag = ''; try { nav.current.setPointerCapture(e.pointerId); } catch { /* указатель уже отпущен */ } } const x = Math.max(0, Math.min(4, idx(e))); d.to = Math.round(x); th.current.style.transform = `translate3d(${x * 100}%, 0, 0) scale(1.07, 1.05)`; mark(d.to); };
-  const end = (e) => { const d = drag.current; drag.current = null; if (!d?.on) return; delete nav.current.dataset.drag; th.current.style.transform = ''; mark(-1); if (e.type === 'pointerup') { skip.current = true; setTimeout(() => { skip.current = false; }, 60); go(list[d.to][0]); } };
-  return <nav class="tabs" ref={nav} style={{ '--at': at }} aria-label="Разделы" onPointerDown={(e) => { if (port && !e.button) drag.current = { x: idx(e), on: false, to: at }; }} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>{s.layout !== 'desk' && <i class="gl" key={LIVE && !turned() ? 'live' : 'flat'} {...(LIVE && !turned() ? { 'data-glass': 'panel' } : { 'data-flat': 'tabs' })} />}<i class="thumb" ref={th} />{list.map(([id, t, I]) => { const on = s.tab === id, n = bits(id, me); return <button type="button" key={id} data-t={id} aria-current={on ? 'page' : undefined} onClick={() => { if (!skip.current) go(id); }}><Two I={I} s={24} /><span>{t}</span>{n > 0 && <i class="badge">{n}</i>}</button>; })}</nav>;
+  const move = (e) => { const d = drag.current; if (!d) return; if (Math.hypot(e.clientX - d.cx, e.clientY - d.cy) >= 16) d.far = true; if (!d.on) { if (Math.abs(idx(e) - d.x) < 0.14) return; d.on = true; nav.current.dataset.drag = ''; try { nav.current.setPointerCapture(e.pointerId); } catch { /* указатель уже отпущен */ } } const x = Math.max(0, Math.min(4, idx(e))); d.to = Math.round(x); th.current.style.transform = `translate3d(${x * 100}%, 0, 0) scale(1.07, 1.05)`; mark(d.to); };
+  const end = (e) => { const d = drag.current; drag.current = null; if (!d) return; if (!d.on) { if (!d.far) go(list[Math.max(0, Math.min(4, Math.round(d.x)))][0]); return; } delete nav.current.dataset.drag; th.current.style.transform = ''; mark(-1); if (e.type === 'pointerup') { skip.current = true; setTimeout(() => { skip.current = false; }, 60); go(list[d.to][0]); } };
+  return <nav class="tabs" ref={nav} style={{ '--at': at }} aria-label="Разделы" onPointerDown={(e) => { if (port && !e.button) drag.current = { x: idx(e), cx: e.clientX, cy: e.clientY, far: false, on: false, to: at }; }} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>{s.layout !== 'desk' && <i class="gl" key={LIVE && !turned() ? 'live' : 'flat'} {...(LIVE && !turned() ? { 'data-glass': 'panel' } : { 'data-flat': 'tabs' })} />}<i class="thumb" ref={th} />{list.map(([id, t, I]) => { const on = s.tab === id, n = bits(id, me); return <button type="button" key={id} data-t={id} aria-current={on ? 'page' : undefined} onClick={() => { if (!skip.current) go(id); }}><Two I={I} s={24} /><span>{t}</span>{n > 0 && <i class="badge">{n}</i>}</button>; })}</nav>;
 }
 // Раздел собирается один раз и дальше только прячется: возврат мгновенный, прокрутка на месте
 function Keep({ on, C, under }) {
@@ -129,7 +136,7 @@ function App() {
         <Views s={s} />
         <Head s={s} />
         {s.tab === 'me' && layout !== 'desk' && <Layer s={s} />}
-        {LIVE && layout === 'port' && !turned() ? <GlassNav s={s} key="lens" /> : <Nav s={s} key="own" />}
+        {BEND && layout === 'port' && !turned() ? <GlassNav s={s} key="lens" /> : <Nav s={s} key="own" />}
       </div>}
       {s.burst > 0 && <Burst key={s.burst} />}
       {s.ready && <Sheets />}

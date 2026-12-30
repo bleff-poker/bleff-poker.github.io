@@ -3,9 +3,10 @@ import { Spade, Heart, Diamond, Club, X, ChevronRight, Check, Sparkle, Sort, Lay
 import { S, set, fmt } from './store.js';
 
 // Стекло из библиотеки включено везде. Chrome гнёт живой фон. Safari и все браузеры iPhone так не умеют: там та же
-// библиотека рисует матовое стекло с бликом и каплей. Фон по имени (data-glass-source) не называем: копия страницы тормозит
-export const LIVE = true;
-if (!/Chrom(e|ium)\//.test(navigator.userAgent)) document.documentElement.dataset.wk = '';
+// библиотека рисует матовое стекло с бликом. Подвижные части (вкладки, меню, ползунок) там свои: библиотечные роняют
+// плавность до 16 кадров. Фон по имени (data-glass-source) не называем: копия страницы тормозит
+export const LIVE = true, BEND = /Chrom(e|ium)\//.test(navigator.userAgent);
+if (!BEND) document.documentElement.dataset.wk = '';
 export const turned = () => S.rot && !S.big;
 export const glass = (k) => (LIVE && !turned() ? { 'data-glass': k } : { 'data-flat': k });
 
@@ -92,7 +93,7 @@ export const affordable = (list, v, chips, buy) => { let i = Math.max(0, list.fi
 // Где живого стекла нет, там обычный ползунок с той же логикой
 const FINE = 1000;
 export function Slide({ label, text, pos, onPos, onStep, disabled }) {
-  const ref = useRef(), held = useRef(false), last = useRef(pos), flat = !LIVE || turned(); last.current = pos;
+  const ref = useRef(), held = useRef(false), last = useRef(pos), flat = !BEND || turned(); last.current = pos;
   const paint = () => { const e = ref.current; if (e && flat) e.style.setProperty('--p', `calc(20px + (100% - 40px) * ${e.value / FINE})`); };
   const settle = () => { const e = ref.current; if (e && +e.value !== Math.round(last.current * FINE)) e.value = Math.round(last.current * FINE); paint(); };
   useLayoutEffect(() => { if (!held.current) settle(); }, [pos, flat]);

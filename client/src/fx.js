@@ -128,6 +128,13 @@ export function fit(on) {
   const el = tbl(), mid = el?.querySelector('.mid'); if (!mid) return;
   if (!on) { mid.style.transform = ''; el.removeAttribute('data-tight'); return; }
   const R = el.querySelector('.raise'), all = [...mid.querySelectorAll('.pot, .rule-now, .boards, .rule-big, .hint')].filter((x) => x.offsetHeight), top = mid.offsetTop, free = spot(R, el)[1] - R.offsetHeight / 2 - top - 12;
+  // Экран лёжа: панель занимает правую половину, общие карты уходят в свободное место слева
+  if (el.closest('[data-l=land]')) {
+    const bs = [...mid.querySelectorAll('.boards')].filter((x) => x.offsetHeight), mine = el.querySelector('.mine .hand') || el.querySelector('.mine'); if (!bs.length) return;
+    const p = bs.map((x) => spot(x, el)), l = Math.min(...bs.map((x, i) => p[i][0] - x.offsetWidth / 2)), r = Math.max(...bs.map((x, i) => p[i][0] + x.offsetWidth / 2)), t = Math.min(...bs.map((x, i) => p[i][1] - x.offsetHeight / 2)), b = Math.max(...bs.map((x, i) => p[i][1] + x.offsetHeight / 2));
+    const w = spot(R, el)[0] - R.offsetWidth / 2, h = spot(mine, el)[1] - mine.offsetHeight / 2, z = Math.min(1, (w - 28) / (r - l), (h - top - 20) / (b - t)), cx = (l + r) / 2, cy = (t + b) / 2;
+    el.toggleAttribute('data-tight', true); mid.style.transformOrigin = `${cx - mid.offsetLeft}px ${cy - top}px`; mid.style.transform = `translate(${w / 2 - cx}px, ${(top + h) / 2 - cy}px) scale(${z})`; return;
+  }
   const box = (l) => { const y = l.map((x) => spot(x, el)[1] - x.offsetHeight / 2 - top), a = Math.min(...y), b = Math.max(...l.map((x, i) => y[i] + x.offsetHeight)); return [a, b]; };
   let [a, b] = box(all); const tight = free / (b - a) < 0.74; if (tight) [a, b] = box(all.filter((x) => !x.matches('.pot, .rule-now, .hint'))); // тесно: оставляем одни карты, банк есть на панели
   const c = (a + b) / 2, z = Math.max(0.4, Math.min(1, free / (b - a))); el.toggleAttribute('data-tight', tight);

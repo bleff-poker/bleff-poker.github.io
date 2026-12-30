@@ -294,3 +294,7 @@ button.idc { text-align: left; width: 100%; transition: transform .18s var(--eas
 /* Safari и все браузеры iPhone: фон под стеклом не гнётся, поэтому добавляем матовость, чтобы подписи читались поверх списка */
 html[data-wk] [data-glass=tabs] { --glass-blur: 9; --glass-tint: color-mix(in srgb, var(--bg) 62%, transparent); --glass-contrast: .8; --glass-shine: .5; --glass-side: .25; }
 html[data-wk] :is([data-glass=button], .bal[data-glass]) { --glass-blur: 8; --glass-shine: .45; --glass-side: .2; }
+.tabs.tabs { touch-action: none !important; } /* библиотека ставит pan-y, и нажатие с лёгким сдвигом отменялось */
+/* Safari: под панелью вкладок плотнее, чтобы содержимое не спорило с подписями */
+html[data-wk] .tabs .gl::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: color-mix(in srgb, var(--sur) 72%, transparent); }
+html[data-wk] .popm[data-flat] { background: var(--sur); }

@@ -43,11 +43,11 @@ function Pot({ v }) {
 // До флопа правило показано крупно посреди стола, потом сжимается в табличку с тем же текстом и остаётся до конца раздачи
 const RuleNow = ({ v }) => v.rule && (v.boards[0].length > 0 || v.phase === 'show') && <button type="button" class="rule-now" key={v.hand} onClick={() => open('help')} aria-label={`Правило раздачи: ${v.rule.name}. ${v.rule.text}`}><RuleTile id={v.rule.id} s={44} /><span><b>{v.rule.name}{v.rule.trump !== undefined && <Suit s={v.rule.trump} size={15} />}</b><small>{v.rule.text}</small></span></button>;
 
-// Время хода: секунды цифрой и толстая полоса
+// Время хода: рамка своего блока тает по кругу, секунды рядом с портретом
 function MyTimer({ v }) {
   const [key, st] = useTimer(v, true), [, t] = useState(0); useEffect(() => { const i = setInterval(() => t((x) => x + 1), 250); return () => clearInterval(i); }, []);
   const n = Math.max(0, Math.ceil((v.left - (performance.now() - v.at)) / 1000));
-  return <span class={`timer ${n <= 5 ? 'hurry' : ''}`}><b>{n}</b><span key={key}><i style={st} /></span></span>;
+  return <span class={`clock ${n <= 5 ? 'hurry' : ''}`} role="timer" aria-label={`Осталось секунд: ${n}`}><b>{n}</b><svg key={key} aria-hidden="true"><rect width="100%" height="100%" rx="19" pathLength="100" style={st} /></svg></span>;
 }
 const canFold = (v, me) => v.legal && me.inHand && !me.folded && !me.allin && v.phase !== 'show' && v.phase !== 'swap' && v.phase !== 'idle';
 const fold = (v) => run('act', { a: 'fold', hand: v.hand });
@@ -84,7 +84,12 @@ function Actions({ v, me }) {
     const k = (e) => { if (e.repeat || S.sheet || /INPUT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range') return; if (e.code === 'KeyF') tap('fold'); if (e.code === 'KeyC') tap(L.toCall ? 'call' : 'check', 0, callAll); if (e.code === 'KeyR' && L.canRaise) { if (raise) tap('raise', to, all); else setRaise(true); } if (e.code === 'Escape') setRaise(false); };
     addEventListener('keydown', k); return () => removeEventListener('keydown', k);
   });
-  useLayoutEffect(() => { fit(raise && !!L); }, [raise, turnKey]);
+  useLayoutEffect(() => {
+    const on = raise && !!L; fit(on); if (!on) return;
+    // Экран повернули при открытой ставке: место под картами считаем заново
+    let i; const again = () => { clearTimeout(i); i = setTimeout(() => { fit(false); setTimeout(() => fit(true), 340); }, 120); };
+    addEventListener('resize', again); return () => { clearTimeout(i); removeEventListener('resize', again); };
+  }, [raise, turnKey]);
   if (!me) return null;
   if (!me.stack && !me.inHand || (!me.stack && v.phase === 'show' && !v.tour)) return <div class="acts two"><button type="button" class="abtn" onClick={() => run('leave')}><b>Встать</b></button><button type="button" class="abtn main" onClick={() => run('rebuy')}><b>Докупить</b><small>{fmt(v.buy)}</small></button></div>;
   if (me.away) return <div class="acts one"><button type="button" class="abtn main" onClick={() => run('back')}><b>Вернуться в игру</b></button></div>;
@@ -105,7 +110,6 @@ function Actions({ v, me }) {
   // All-in: ряд превращается в одну кнопку, сумма набегает, полоска показывает, сколько ждём ответа
   const ask = sure && <div class="btns ask" key="ask"><button type="button" class="abtn" onClick={() => setSure('')}><b>Отмена</b></button><button type="button" class="abtn allin" disabled={busy} onClick={() => tap(sure, sure === 'raise' ? L.maxTo : 0, true)}><i class="drain" /><b>All-in</b><span><Count v={sure === 'raise' ? L.maxTo : Math.min(L.toCall, me.stack)} from={0} /></span></button></div>;
   return <div class={`acts turn ${raise ? 'raising' : ''}`}>
-    <MyTimer v={v} />
     {raise && picker}
     {ask || <div class="btns" key="btns">{raise ? <><button type="button" class="abtn" onClick={() => setRaise(false)}><b>Назад</b></button>{doRaise}</> : <>
       <button type="button" class="abtn fold" disabled={busy} onClick={() => tap('fold')}><b>Fold</b></button>
@@ -117,7 +121,7 @@ function Actions({ v, me }) {
 }
 function SwapActs({ v }) {
   const n = S.picked?.length || 0, one = !!v.pick, send = (idx) => { set({ picked: [] }); run('swap', { idx }); };
-  return <div class="acts turn"><MyTimer v={{ ...v, turn: 99 }} /><div class="btns">{!one && <button type="button" class="abtn" onClick={() => send([])}><b>Оставить</b></button>}<button type="button" class="abtn main" disabled={!n} onClick={() => send(S.picked)}><b>{one ? (!n ? 'Выберите одну карту' : v.pick === 'give' ? 'Отдать соседу слева' : 'Выбросить') : n ? `Поменять ${n > 1 ? 'обе' : 'одну'}` : 'Выберите карты'}</b></button></div></div>;
+  return <div class="acts turn"><div class="btns">{!one && <button type="button" class="abtn" onClick={() => send([])}><b>Оставить</b></button>}<button type="button" class="abtn main" disabled={!n} onClick={() => send(S.picked)}><b>{one ? (!n ? 'Выберите одну карту' : v.pick === 'give' ? 'Отдать соседу слева' : 'Выбросить') : n ? `Поменять ${n > 1 ? 'обе' : 'одну'}` : 'Выберите карты'}</b></button></div></div>;
 }
 
 export function Reacts({ onPick }) { return <div class="reacts">{Object.entries(REACT).map(([k, [I, t]]) => <button type="button" aria-label={t} onClick={() => { run('chat', { text: k }); onPick?.(); }}><span class="em">{I}</span></button>)}</div>; }
@@ -147,8 +151,8 @@ export function TableScreen() {
   const n = v.seats.length, others = Array.from({ length: n - 1 }, (_, k) => v.seats[(v.you + 1 + k) % n]).filter(Boolean), t = v.tour, few = others.length < 3, L = s.layout;
   const [, tick] = useState(0); useEffect(() => { if (!t) return; const i = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(i); }, [!!t]);
   const left = t && Math.max(0, Math.round((t.nextIn - (performance.now() - v.at)) / 1000)), mb = me && S.bubbles[me.id];
-  const word = me?.combo || v.hint || '', quiet = v.phase === 'show' ? me?.win > 0 : s.me.prefs.hint === false || (!v.boards[0].length && word.startsWith('Старшая'));
-  const look = tableOf(s.me), hint = quiet ? '' : word; // до флопа старшую карту и так видно, а победу называет банк
+  const word = me?.combo || v.hint || '', quiet = s.me.prefs.hint === false || (!v.boards[0].length && word.startsWith('Старшая'));
+  const look = tableOf(s.me), hint = quiet ? '' : word; // до флопа старшую карту и так видно
   return <main data-m={v.mode} data-b={look} ref={root} class={`tbl tone ${v.phase} ${few ? 'few' : ''}`}>
     <header class="thead">
       <button type="button" class="ic" data-flat="button" aria-label="Выйти из-за стола" onClick={() => (t || (me?.inHand && !me.folded && v.phase !== 'show' && v.phase !== 'idle') ? open('exit') : run('leave'))}><Door size={24} /></button>
@@ -159,15 +163,16 @@ export function TableScreen() {
     </header>
     {look === 'oval' && <i class="rim" aria-hidden="true" />}
     <section class={`ledger c${others.length}`} aria-label="Соперники"><div class="lgl">{others.map((x, k) => <Seat k={k - (others.length - 1) / 2} key={x.id || x.bot + x.i} s={x} v={v} big={L === 'desk' ? 76 : L === 'land' ? 40 : few ? 84 : others.length < 5 ? 68 : 58} />)}</div></section>
-    <section class="mid"><div class="potcol"><Pot v={v} /><RuleNow v={v} /></div><div class="bw"><Board v={v} />{me && <p class="hint">{hint}</p>}</div></section>
+    <section class="mid"><div class="potcol"><Pot v={v} /><RuleNow v={v} /></div><div class="bw"><Board v={v} /></div></section>
     <section class="foot"><Actions v={v} me={me} /></section>
     {me && <section class={`mine ${v.turn === v.you ? 'turn' : ''} ${me.folded && me.inHand ? 'out' : ''} ${me.win ? 'won' : ''} h${v.hole}`} aria-label="Ваше место">
       <Hand2 v={v} me={me}>{me.cards.map((c, i) => { const card = <Flip key={v.pick === 'drop' ? `${v.hand}-${c}` : `${v.hand}-${i}-${v.rule?.swap ? c : ''}`} c={c} k="lg" back={me.back} i={i} d={v.phase === 'show' || v.boards[0].length ? 0 : wait + i * 130} wild={v.rule?.wild} hit={me.win > 0 && (!me.best || me.best.includes(c))} dim={me.win > 0 && me.best && c >= 0 && !me.best.includes(c)} note={c < 0 ? (v.rule?.id !== 'blind' ? 'видят все, кроме вас' : i ? 'откроется на тёрне' : 'откроется на флопе') : ''} />; return v.swap ? <button type="button" class={`pick ${picked.includes(i) ? 'on' : ''}`} aria-pressed={picked.includes(i)} aria-label={`Карта ${i + 1}: ${v.pick === 'give' ? 'отдать' : v.pick ? 'выбросить' : 'поменять'}`} onClick={() => set({ picked: picked.includes(i) ? picked.filter((x) => x !== i) : v.pick ? [i] : [...picked, i] })}>{card}</button> : card; })}</Hand2>
-      <div class="plate">
-        <span class="meb"><Ava ava={me.ava} s={L === 'land' ? 42 : 46} mood={moodOf(me, v, mb)} />{mb && <span class={`bub ${REACT[mb.text] ? 'emo' : ''}`} key={mb.ts}><Say t={mb.text} /></span>}</span>
-        <span class="pn"><small>{me.name}{v.button === v.you && <i class="d" title="Дилер">D</i>}</small><strong class="stack" aria-label={`У вас ${fmt(me.stack)} фишек`}><Count v={me.stack} /></strong></span>
-        {me.bet > 0 && <span class="myb" aria-label={`Ваша ставка ${fmt(me.bet)}`}><small>Ставка</small><b>{fmt(me.bet)}</b></span>}
-        <div class="emo-w">{emo && <Reacts onPick={() => setEmo(false)} />}<button type="button" class="smb" aria-label="Отправить реакцию" aria-expanded={emo} onClick={() => setEmo(!emo)}><Smile size={24} /></button></div>
+      <div class="plate self">
+        <span class="meb"><Ava ava={me.ava} s={42} mood={moodOf(me, v, mb)} />{v.button === v.you && <i class="d" title="Дилер">D</i>}{mb && <span class={`bub ${REACT[mb.text] ? 'emo' : ''}`} key={mb.ts}><Say t={mb.text} /></span>}</span>
+        {(v.swap || v.legal) && <MyTimer v={v.swap ? { ...v, turn: 99 } : v} />}
+        <div class="emo-w">{emo && <Reacts onPick={() => setEmo(false)} />}<button type="button" class="smb" aria-label="Отправить реакцию" aria-expanded={emo} onClick={() => setEmo(!emo)}><Smile size={22} /></button></div>
+        <span class="pn"><small>{me.bet > 0 ? <>Ставка <b>{fmt(me.bet)}</b></> : me.name}</small><strong class="stack" aria-label={`У вас ${fmt(me.stack)} фишек`}><Count v={me.stack} /></strong></span>
+        <p class="combo" aria-live="polite">{hint.split(' · ').map((x) => <span key={x}>{x}</span>)}</p>
       </div>
     </section>}
     <div class="fx" aria-hidden="true" />

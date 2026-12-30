@@ -205,7 +205,7 @@ let botN = 1;
 // Тех, кто закрыл игру или отошёл, за соперников не считаем: иначе стол ждёт их и не играет
 const here = (t) => t.seats.filter((s) => s && !s.bot && !s.away && !s.offline).length;
 function fillBots(t) {
-  const want = Math.min(t.max - t.humans(), t.pub ? Math.max(0, (t.max === 2 ? 2 : 5) - here(t)) : t.wantBots || 0);
+  const want = Math.min(t.max - t.humans(), t.pub ? Math.max(0, t.max - here(t)) : t.wantBots || 0);
   let have = t.count() - t.humans();
   for (const s of t.seats) if (s?.bot && have > want && !(t.live() && s.inHand)) { t.seats[t.seatOf(s.id)] = null; have--; }
   while (have < want && t.free() >= 0) {
