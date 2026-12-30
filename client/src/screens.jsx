@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { EyeOff, Smile, Sparkle, Hash, UserPlus, Check, Timer, SpadeLine, ChevronLeft, ChevronRight, Copy, Pencil, Sun, Moon, SunMoon, Sound, Bulb, Palette, Key, Swap, LogOut, Hand, Vibrate, Lock, User, Users, ArrowUp, X, Bot, Plus, PlusS, Chat, Gift, UserMinus, Flash, Apple, Art } from './icons.jsx';
+import { EyeOff, Smile, Sparkle, Hash, UserPlus, Check, Timer, SpadeLine, ChevronLeft, ChevronRight, Copy, Pencil, Sun, Moon, SunMoon, Sound, Bulb, Palette, Key, Swap, LogOut, Hand, Vibrate, Lock, User, ArrowUp, X, Bot, Plus, PlusS, Chat, Gift, UserMinus, Flash, Apple, Art } from './icons.jsx';
 import { useS, useData, useShown, S, set, run, call, fmt, toast, plural, sync, party, away, LOCAL } from './store.js';
 import { still, foldFx } from './fx.js';
 import { canVibrate, apple } from './hap.js';
@@ -9,7 +9,7 @@ import { ChatBox, copy } from './table.jsx';
 
 const Img = ({ n, class: k = '' }) => <img class={`im ${k}`} src={`./img/${n}.webp`} alt="" draggable={false} decoding="sync" />;
 // Картинки для окон берём заранее, чтобы окно открывалось сразу целым
-setTimeout(() => ['chip-4', ...Array.from({ length: AVAS }, (_, i) => `a-${i}-0`), 'duel-l', 'duel-r', 'peek'].forEach((n) => { new Image().src = `./img/${n}.webp`; }), 1500);
+setTimeout(() => ['chip-4', ...Array.from({ length: AVAS }, (_, i) => `a-${i}-0`), 'face-l', 'face-r', 'peek'].forEach((n) => { new Image().src = `./img/${n}.webp`; }), 1500);
 
 const clock = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 function Left({ c }) { const box = useShown(), [, t] = useState(0); useEffect(() => { const i = setInterval(() => box.on && t((x) => x + 1), 1000); return () => clearInterval(i); }, []); return <>{clock(c.startIn - (performance.now() - S.toursAt))}</>; }
@@ -26,9 +26,11 @@ const Medal = ({ id, s = 64 }) => { const m = MEDAL[id] || 'chip-0'; return <spa
 // Нажали на режим и сели за стол
 // Буквы прыгают вразнобой, одна перевёрнута
 const Goofy = ({ t }) => <span class="goofy">{[...t].map((c, i) => <i key={i} style={{ '--i': i }}>{c}</i>)}</span>;
+// Закрытая карта дуэли: замочная скважина, за которой горит красный и зелёный свет соперников
+const Sealed = () => <span class="slc"><svg viewBox="0 0 50 70" aria-hidden="true"><defs><linearGradient id="slg" x1="0" x2="1"><stop offset=".12" stop-color="#ff5a45" /><stop offset=".5" stop-color="#fff3e2" /><stop offset=".88" stop-color="#2fd6ae" /></linearGradient></defs><rect x="3.6" y="3.6" width="42.8" height="62.8" rx="5" fill="none" stroke="url(#slg)" stroke-width=".7" opacity=".55" /><path class="kh" d="M25 23.5a7.2 7.2 0 0 1 3.7 13.4l2.7 11.2a1.2 1.2 0 0 1-1.2 1.5H19.8a1.2 1.2 0 0 1-1.2-1.5l2.7-11.2A7.2 7.2 0 0 1 25 23.5z" fill="url(#slg)" /></svg></span>;
 const DECK = ['classic', 'silly', 'short', 'duel'];
 const nick = (n) => n.replace('Короткая колода', 'Короткая');
-const ModeFace = ({ id, name }) => <><span class="mt"><b class="nm">{id === 'silly' ? <Goofy t={name} /> : nick(name)}</b><small>{MODE[id]}</small></span>{id === 'duel' ? <><span class="duelists" aria-hidden="true"><Img n="duel-l" /><Img n="duel-r" /></span><em class="soon">Скоро</em></> : id === 'silly' ? <Pic id={id} /> : <Pic id={id} />}</>;
+const ModeFace = ({ id, name }) => <><span class="mt"><b class="nm">{id === 'silly' ? <Goofy t={name} /> : nick(name)}</b><small>{MODE[id]}</small></span>{id === 'duel' ? <><span class="duelists" aria-hidden="true"><Img n="face-l" /><Img n="face-r" /></span><span class="sealed" aria-hidden="true"><Sealed /></span><em class="soon">Скоро</em></> : id === 'silly' ? <Pic id={id} /> : <Pic id={id} />}</>;
 // На телефоне режимы листаются по одному, на большом экране лежат рядом. Первым открывается тот, в который играли последним
 const LAST = 'bleff-mode', lastMode = () => { try { return Math.max(0, DECK.indexOf(localStorage.getItem(LAST))); } catch { return 0; } };
 // Шут подсматривает из-за края и зовёт к себе, пока «Дурацкий» ни разу не открывали. Потом заглядывает раз за визит
@@ -166,13 +168,12 @@ function PlusSheet() {
       <section><table class="ptab"><thead><tr><th /><th>Обычно</th><th>Plus</th></tr></thead><tbody>{rows.map(([t, a, b]) => <tr key={t}><th scope="row">{t}</th><td>{a}</td><td>{b}</td></tr>)}</tbody></table><small class="mut">На карты и шансы подписка не влияет</small></section>
     </div></Sheet>;
 }
-// Дуэль ещё закрыта: показываем настроение и ровно столько, чтобы хотелось узнать остальное
-const Ink = ({ w }) => <s class="inkb" style={{ width: `${w}px` }} />;
+// Дуэль ещё закрыта. Правила лежат на столе тремя картами: две открыты, третья рубашкой вверх. Её можно потянуть, но она захлопнется
 function Duel() {
+  const [n, setN] = useState(0);
   return <Sheet title="Дуэль" m="duel" bare cta={<button type="button" class="btn big" disabled>Скоро</button>}>
-    <div class="duelp"><h2>Дуэль</h2><p>Один на один</p>
-      <div class="dscene" aria-hidden="true"><Img n="duel-l" /><Img n="chip-0" class="last" /><Img n="duel-r" /></div>
-      <ol><li><i><Users size={22} /></i>За столом только двое</li><li><i><Coin s={24} /></i>Игра до последней фишки</li><li><i><Lock size={18} /></i><span aria-label="Третье условие пока закрыто"><span class="inks"><Ink w={64} /><Ink w={26} /><Ink w={84} /></span><small>Узнаете в день открытия</small></span></li></ol></div></Sheet>;
+    <div class="duelp"><div class="dhero" aria-hidden="true"><Img n="face-l" /><Img n="face-r" /></div><h2>Дуэль</h2>
+      <ul class="drules"><li><Card c={0} k="dr2" />За столом только двое</li><li><span class="drc"><Img n="chip-0" /></span>До последней фишки</li><li><button type="button" class={`drc shut ${n ? (n % 2 ? 'pa' : 'pb') : ''}`} aria-label="Третье правило, пока закрыто" onClick={() => setN(n + 1)}><Sealed /></button><span aria-live="polite">{n ? 'Ещё не время' : 'Третье правило'}</span></li></ul></div></Sheet>;
 }
 const NoPay = () => <div class="soonb"><button type="button" class="btn big" disabled>Скоро</button><small>Оплата ещё не подключена, деньги не спишутся</small></div>;
 export function Shop() {
