@@ -7,7 +7,7 @@ import { setSound, unlock } from './sound.js';
 import { setVibro } from './hap.js';
 import { TableScreen } from './table.jsx';
 import { Play, Tours, Friends, Cabinet, Shop, Sheets, Welcome, SUBS, SubPage } from './screens.jsx';
-import { Ava, AVAS, Coin, Logo, Plus2 as PlusTag, Burst, Count, LIVE, BEND, glass, open, turned, roomOf } from './ui.jsx';
+import { Ava, AVAS, Coin, Logo, Plus2 as PlusTag, Burst, Count, LIVE, BEND, glass, open, turned, roomOf, GLOSS } from './ui.jsx';
 
 const TABS = [['tours', 'Турниры', Trophy, Tours], ['friends', 'Друзья', Users, Friends], ['play', 'Играть', SpadeLine, Play], ['shop', 'Магазин', Storefront, Shop], ['me', 'Кабинет', User, Cabinet]];
 const claims = (me) => (me.daily.ready ? 1 : 0) + (me.refill.ok && !me.refill.inMs ? 1 : 0);
@@ -116,6 +116,7 @@ function App() {
   }
   for (const k in box) if (typeof box[k] === 'number') box[k] += 'px';
   S.layout = layout; S.big = big;
+  useEffect(() => { document.documentElement.toggleAttribute('data-glossy', GLOSS && !p.calm); }, [p.calm]);
   const dark = p.theme === 'dark' || (p.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches), tbl = s.ready && s.table && !s.me.fresh;
   useLayoutEffect(() => { const el = document.documentElement; el.dataset.swap = ''; el.dataset.theme = dark ? 'dark' : 'light';
     document.querySelectorAll('[data-glass=tabs]').forEach((e) => { const c = getComputedStyle(e); for (const [k, v] of [['--lg-idle', '--mut'], ['--lg-accent', '--pri']]) if (e.style.getPropertyValue(k)) e.style.setProperty(k, c.getPropertyValue(v).trim()); });

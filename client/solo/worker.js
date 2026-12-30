@@ -14,6 +14,7 @@ const alone = (m) => {
   else if (q.t === 'join' || (q.t === 'addFriend' && !q.d.id)) return postMessage({ k: 'msg', m: JSON.stringify({ re: q.id, ok: false, err: 'Здесь играют только с ботами' }) });
   return JSON.stringify(q);
 };
+process.env.SOLO = '1';
 load().then(() => import('../../server/server.js')).then(() => {
   const S = link.server; let ws;
   const take = ({ k, m }) => {

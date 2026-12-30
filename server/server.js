@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS hist (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEG
 CREATE TABLE IF NOT EXISTS links (provider TEXT, sub TEXT, uid INTEGER, PRIMARY KEY (provider, sub));
 CREATE TABLE IF NOT EXISTS orders (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, pack TEXT, chips INTEGER, rub INTEGER, pay TEXT UNIQUE, status TEXT DEFAULT 'new', ts INTEGER);
 CREATE INDEX IF NOT EXISTS hist_uid ON hist (uid, id);
+CREATE TABLE IF NOT EXISTS tickets (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, kind TEXT, text TEXT, ts INTEGER);
 CREATE TABLE IF NOT EXISTS moves (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, ts INTEGER, title TEXT, delta INTEGER);
 CREATE INDEX IF NOT EXISTS moves_uid ON moves (uid, id);
 `);
@@ -88,7 +89,7 @@ const SHOP = {
   'room:classic': { name: 'Стандарт', price: 0 }, 'room:night': { name: 'Полночь', price: 0 }, 'room:emerald': { name: 'Изумруд', price: 10000 }, 'room:wine': { name: 'Бордо', price: 25000 }, 'room:plum': { name: 'Аметист', price: 40000 }, 'room:walnut': { name: 'Орех', price: 75000 }, 'room:gold': { name: 'Золото', price: 0, plus: true },
 };
 // Что игрок настраивает под себя. Темп ботов действует, только пока он за столом один живой
-const PREFS = ['sound', 'vibro', 'theme', 'four', 'hint', 'bg', 'suit', 'sure', 'swipe', 'emo', 'lefty', 'calm', 'wake', 'peek', 'pace'];
+const PREFS = ['sound', 'vibro', 'theme', 'four', 'hint', 'bg', 'suit', 'sure', 'swipe', 'emo', 'lefty', 'calm', 'wake', 'peek', 'pace', 'deco'];
 const PACE = { slow: 1.7, fast: 0.4 };
 const day = (t = Date.now()) => Math.floor((t + 5 * 3600e3) / 86400e3);
 const week = () => Math.floor((day() + 3) / 7);
@@ -373,6 +374,27 @@ const API = {
     db.prepare("UPDATE orders SET pay = ?, status = 'pending' WHERE id = ?").run(p.id, order); return { url: p.confirmation?.confirmation_url };
   },
   logout: (u, _, c) => { if (!u.pass && !Q.links.get(u.id)) fail('Сначала задайте пароль, иначе в аккаунт будет не вернуться'); if (R(u.id).table?.tour) fail('Сначала доиграйте турнир'); leaveCash(u); unregister(u); const n = newUser(); if (c.visitor) Q.setVis.run(c.visitor, n.id); switchTo(c, n); return { switched: true }; },
+  // Демо без паролей: выход возвращает на первый экран, прогресс остаётся в браузере
+  signOut: (u) => { if (!process.env.SOLO) fail('Недоступно'); if (R(u.id).table?.tour) fail('Сначала доиграйте турнир'); leaveCash(u); unregister(u); u.data.fresh = true; save(u); pushMe(u); return { switched: true }; },
+  delAccount: (u, _, c) => {
+    if (R(u.id).table?.tour) fail('Сначала доиграйте турнир');
+    leaveCash(u); unregister(u);
+    const friends = friendIds(u.id), conns = [...R(u.id).conns], n = newUser(), id = u.id;
+    for (const x of conns) switchTo(x, n);
+    db.prepare('DELETE FROM users WHERE id = ?').run(id);
+    for (const q of ['DELETE FROM friends WHERE a = ? OR b = ?', 'DELETE FROM dms WHERE a = ? OR b = ?']) db.prepare(q).run(id, id);
+    for (const t of ['hist', 'links', 'moves', 'tickets', 'visitors']) db.prepare(`DELETE FROM ${t} WHERE uid = ?`).run(id);
+    if (c.visitor) Q.setVis.run(c.visitor, n.id);
+    cache.delete(id); rt.delete(id); for (const f of friends) if (online(f)) pushFriends(f);
+    return { switched: true };
+  },
+  ticket: (u, { kind, text }) => {
+    text = String(text || '').trim().slice(0, 1000); if (text.length < 5) fail('Напишите чуть подробнее');
+    if (db.prepare('SELECT COUNT(*) n FROM tickets WHERE uid = ? AND ts > ?').get(u.id, Date.now() - 86400e3).n >= 10) fail('На сегодня хватит, напишите завтра');
+    db.prepare('INSERT INTO tickets (uid, kind, text, ts) VALUES (?, ?, ?, ?)').run(u.id, ['bug', 'idea', 'ask'].includes(kind) ? kind : 'ask', text, Date.now());
+    return tickets(u);
+  },
+  tickets: (u) => tickets(u),
 
   daily: (u) => { const D = u.data, d = day(); if (D.daily >= d) fail('Сегодня бонус уже получен'); D.streak = D.daily === d - 1 ? (D.streak % 7) + 1 : 1; D.daily = d; const p = DAILY[D.streak - 1] * (isPlus(u) ? 2 : 1); u.chips += p; move(u, 'Бонус дня', p); save(u); pushMe(u); return { got: p }; },
   refill: (u) => { if (u.chips + u.escrow + u.entry >= 1000) fail('Подъёмные доступны, когда осталось меньше 1000 фишек'); if (u.data.refill > Date.now()) fail('Подъёмные ещё не готовы'); u.data.refill = Date.now() + 3600e3; u.chips += 2000; move(u, 'Помощь новичку', 2000); save(u); pushMe(u); return { got: 2000 }; },
@@ -426,7 +448,7 @@ const API = {
     db.transaction(() => { save(u); save(o); })(); sendDm(u.id, id, '', amount); toast(id, `${u.name} передал вам ${amount} фишек`, 'good'); pushMe(u); pushMe(o);
   },
   invite: (u, { id }) => { if (!areFriends(u.id, id)) fail('Приглашать можно друзей'); const r = R(u.id), code = r.table?.code || (r.tour?.status === 'open' && r.tour.code); if (!code) fail('Сначала создайте свой стол или турнир'); sendDm(u.id, id, r.table?.code ? `Садись за мой стол: ${MODES[r.table.mode].name}` : `Приходи на турнир «${r.tour.name}»`, 0, code); push(id, { t: 'invite', from: u.name, code }); },
-  profile: (u, { id }) => { const o = getUser(Number(id)); if (!o) fail('Игрок не найден'); const f = Q.rel.get(u.id, o.id, o.id, u.id), S = o.data.stats; return { id: o.id, name: o.name, ava: o.data.ava, level: levelOf(o.data.xp), rank: rankOf(levelOf(o.data.xp)), hands: S.hands, wins: S.wins, tourWins: S.tourWins, best: S.best, runMax: S.runMax || 0, bigpot: S.bigpot, plus: isPlus(o), demo: !!o.data.demo, online: online(o.id) || !!o.data.demo, friend: o.id === u.id ? 'me' : f?.ok ? 'yes' : f ? (f.a === u.id ? 'sent' : 'in') : 'no' }; },
+  profile: (u, { id }) => { const o = getUser(Number(id)); if (!o) fail('Игрок не найден'); const f = Q.rel.get(u.id, o.id, o.id, u.id), S = o.data.stats; return { id: o.id, name: o.name, ava: o.data.ava, level: levelOf(o.data.xp), rank: rankOf(levelOf(o.data.xp)), hands: S.hands, wins: S.wins, tourWins: S.tourWins, best: S.best, runMax: S.runMax || 0, bigpot: S.bigpot, plus: isPlus(o), deco: isPlus(o) && o.data.prefs.deco !== false, demo: !!o.data.demo, online: online(o.id) || !!o.data.demo, friend: o.id === u.id ? 'me' : f?.ok ? 'yes' : f ? (f.a === u.id ? 'sent' : 'in') : 'no' }; },
   top: (u, { scope }) => {
     const ids = scope === 'friends' ? [u.id, ...friendIds(u.id)] : db.prepare("SELECT id FROM users WHERE json_extract(data, '$.week.k') = ? ORDER BY json_extract(data, '$.week.n') DESC LIMIT 30").all(week()).map((x) => x.id);
     return [...new Set(ids)].map((i) => { const o = getUser(i); return { id: i, name: o.name, ava: o.data.ava, level: levelOf(o.data.xp), n: o.data.week.k === week() ? o.data.week.n : 0, me: i === u.id }; }).sort((a, b) => b.n - a.n).slice(0, 30);
@@ -461,6 +483,7 @@ if (payOn) setInterval(() => { for (const o of db.prepare("SELECT pay FROM order
 
 function attach(c, u) { c.uid = u.id; const r = R(u.id), was = r.conns.size; r.conns.add(c); r.off = 0; if (r.table) { const s = r.table.seats[r.table.seatOf(u.id)]; if (s) { s.offline = false; r.table.changed(); } } if (!was) presence(u.id); }
 function detach(c) { const r = rt.get(c.uid); if (!r || !r.conns.delete(c) || r.conns.size) return; presence(c.uid); if (r.table) { const s = r.table.seats[r.table.seatOf(c.uid)]; if (s) { s.offline = true; r.table.changed(); } } }
+const tickets = (u) => ({ list: db.prepare('SELECT id, kind, text, ts FROM tickets WHERE uid = ? ORDER BY id DESC LIMIT 20').all(u.id) });
 function switchTo(c, u) { detach(c); attach(c, u); }
 function handle(c, m) {
   if (!m || typeof m.t !== 'string' || !Object.hasOwn(API, m.t)) return;

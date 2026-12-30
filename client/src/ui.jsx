@@ -1,3 +1,4 @@
+import { cloneElement } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Spade, Heart, Diamond, Club, X, ChevronRight, Check, Sparkle, Sort, Layers, Eye, EyeOff, Seven, Rows, Cut, Crown, SquarePlus, Repeat, Bomb, Fog, Art, ArrowRight, Rotate, Flash, Moon, Sound, SunMoon, Minus } from './icons.jsx';
 import { S, set, fmt } from './store.js';
@@ -89,7 +90,10 @@ export function Seg({ label, value, options, onChange }) {
   return <div class="seg" style={{ '--n': options.length, '--at': Math.max(0, options.findIndex((o) => o[0] === value)) }} role="radiogroup" aria-label={label}><i class="thumb" />{options.map(([v, t, dis]) => <button type="button" role="radio" key={String(v)} aria-checked={v === value} disabled={dis} onClick={() => onChange(v)}>{t}</button>)}</div>;
 }
 export const Row = ({ label, children }) => <div class="field"><span class="lab">{label}</span>{children}</div>;
-export const Switch = ({ label, sub, value, onChange, icon }) => <label class="li switch">{icon && <Tile i={icon} />}<span class="lt"><b>{label}</b>{sub && <small>{sub}</small>}</span><input type="checkbox" class="tgl" role="switch" checked={!!value} onChange={(e) => onChange(e.target.checked)} /></label>;
+// Жидкое стекло только там, где браузер умеет размытие и устройство не слабое
+const blur = typeof CSS !== 'undefined' && (CSS.supports('backdrop-filter', 'blur(2px)') || CSS.supports('-webkit-backdrop-filter', 'blur(2px)'));
+export const GLOSS = blur && !(navigator.deviceMemory < 4) && !(navigator.hardwareConcurrency < 4) && !matchMedia('(prefers-reduced-transparency: reduce)').matches;
+export const Switch = ({ label, sub, value, onChange, icon }) => { const box = <input type="checkbox" class="tgl" role="switch" checked={!!value} onChange={(e) => onChange(e.target.checked)} />; return <label class="li switch">{icon && <Tile i={icon} />}<span class="lt"><b>{label}</b>{sub && <small>{sub}</small>}</span>{GLOSS && !S.me?.prefs.calm ? <span class="gl" data-glass="switch" key="glass">{cloneElement(box, { class: '' })}</span> : box}</label>; };
 export const Bar = ({ v, n }) => <span class="bar" role="progressbar" aria-valuenow={v} aria-valuemax={n}><i style={{ transform: `scaleX(${Math.min(1, v / n)})` }} /></span>;
 // Строка списка: картинка или иконка, текст, значение, стрелка
 export function Li({ icon, art, pic, title, sub, end, go, onClick, class: k = '', danger }) {

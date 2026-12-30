@@ -75,7 +75,7 @@
 [data-room=wine] { --r-acc: #a01f42; --r-acc2: #ff8ba0; --r-on: #35040f; --r-lbg: #fbf2f3; --r-bg: #16070b; --r-sur: #2a1117; --r-glow: rgb(200 40 80 / .28); --r-top: #6a1b2e; --r-mid: #3d0f1b; --r-low: #16050a; --r-bk: #a8324c; --r-tex: linear-gradient(transparent, transparent); }
 [data-room=plum] { --r-acc: #6b3fbf; --r-acc2: #c2a2ff; --r-on: #1d0a3d; --r-lbg: #f6f3fc; --r-bg: #100a1b; --r-sur: #201733; --r-glow: rgb(150 100 255 / .26); --r-top: #46306f; --r-mid: #261a42; --r-low: #0d0819; --r-bk: #7a56bd; --r-tex: linear-gradient(transparent, transparent); }
 [data-room=walnut] { --r-acc: #8a5422; --r-acc2: #e3b27a; --r-on: #2c1604; --r-lbg: #f8f3ec; --r-bg: #140d08; --r-sur: #261a11; --r-glow: rgb(200 130 60 / .2); --r-top: #4a3020; --r-mid: #2a1b11; --r-low: #120b06; --r-bk: #9a6a3c; --r-tex: url(./img/room-walnut.webp); }
-[data-room=gold] { --r-acc: #8a6414; --r-acc2: #ecd193; --r-on: #2b1d02; --r-lbg: #faf6ec; --r-bg: #0d0b08; --r-sur: #1d1912; --r-glow: rgb(236 200 120 / .1); --r-top: #2e2718; --r-mid: #18150f; --r-low: #0a0907; --r-bk: #b8964f; --r-tex: url(./img/room-gold.webp); }
+[data-room=gold] { --r-acc: #1c1a16; --r-acc2: #e9dcbc; --r-on: #17130a; --r-lbg: #fbf9f4; --r-bg: #090908; --r-sur: #171613; --r-glow: rgb(233 214 168 / .07); --r-top: #22201b; --r-mid: #131210; --r-low: #070706; --r-bk: #15130f; --r-tex: url(./img/room-gold.webp); }
 :root[data-room] { --bg: var(--r-lbg); --soft: color-mix(in srgb, var(--r-acc) 6%, #fff); --pri: var(--r-acc); --pos: var(--r-acc); --tint: color-mix(in srgb, var(--r-acc) 12%, transparent); }
 :root[data-room][data-theme=dark] { --bg: var(--r-bg); --sur: var(--r-sur); --soft: var(--r-sur); --pri: var(--r-acc2); --on: var(--r-on); --pos: var(--r-acc2); --tint: color-mix(in srgb, var(--r-acc2) 16%, transparent); --thumb: color-mix(in srgb, var(--r-sur) 78%, #fff); }
 :root[data-room] .stage { background: radial-gradient(130% 60% at 50% 100%, color-mix(in srgb, var(--r-acc) 14%, transparent), transparent 70%), var(--bg); }
@@ -88,7 +88,28 @@
 .roomp { position: relative; display: block; width: 100%; height: 84px; border-radius: 16px; overflow: hidden; background: radial-gradient(100% 70% at 50% 40%, var(--r-glow), transparent 75%), var(--r-tex) 50% / cover, var(--r-low); box-shadow: inset 0 0 0 .75px rgb(255 255 255 / .16); }
 .roomp:not([data-room=walnut], [data-room=gold]) { background: radial-gradient(110% 75% at 50% 40%, var(--r-top), var(--r-mid) 55%, var(--r-low)); }
 .roomp i { position: absolute; width: 17px; height: 24px; border-radius: 4px; background: #fff; top: 22px; left: calc(50% - 19px); box-shadow: 0 2px 6px rgb(0 0 0 / .35); } .roomp i + i { left: calc(50% + 2px); } .roomp u { position: absolute; bottom: 12px; left: 22%; right: 22%; height: 9px; border-radius: 5px; background: var(--r-acc2); }
+/* Золото: чёрный атлас, рубашки чёрные с тонкой золотой рамкой */
+:root[data-room=gold] .tbl.tone .card.hid.b-plain { background: radial-gradient(circle, #d9c187 0 9%, transparent 11%), linear-gradient(150deg, #1f1d18, #0d0c0a); box-shadow: inset 0 0 0 1px #12100c, inset 0 0 0 2px #cdb477, 0 3px 8px rgb(0 0 0 / .45); }
 .roomp.big { width: 190px; height: 300px; border-radius: 28px; } .roomp.big i { width: 52px; height: 74px; border-radius: 9px; top: 105px; left: calc(50% - 56px); } .roomp.big i + i { left: calc(50% + 4px); } .roomp.big u { height: 34px; border-radius: 17px; bottom: 22px; left: 24px; right: 24px; } .pbox .roomp { width: 116px; }
 .rooms { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 8px; margin-top: 4px; } .rooms button { display: grid; gap: 5px; justify-items: center; align-content: start; min-width: 0; } .rooms b { font-size: 13.5px; font-weight: 500; } .rooms small { font-size: 12.5px; } .rooms .roomp { height: 76px; } .rooms [aria-checked=true] .roomp { box-shadow: 0 0 0 2.5px var(--bg), 0 0 0 5px var(--pri); }
 .goods.g-room .roomp { height: 92px; }
 .g-room .gd { display: block; position: relative; width: 100%; } .g-room .gd .tick { position: absolute; right: -4px; bottom: -4px; } .rooms small { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+
+/* Обложка профиля: у всех своя полоса в цвет темы, у Plus золотой шёлк и рамка вокруг лица */
+.cover { display: block; height: 76px; border-radius: 16px; background: radial-gradient(90% 140% at 85% 0, color-mix(in srgb, var(--pri) 55%, transparent), transparent 70%), linear-gradient(120deg, color-mix(in srgb, var(--pri) 22%, var(--bg)), color-mix(in srgb, var(--pri) 8%, var(--bg))); }
+[data-deco=plus] > .cover, .covp { background: url(./img/cover-plus.webp) 78% 50% / cover, #0b0b0b; box-shadow: inset 0 0 0 1px rgb(217 193 135 / .45); }
+.idc { padding: 10px 10px 16px; } .idc > .rk { padding: 0 8px; } .idc > .ida { align-items: flex-end; margin-top: -48px; padding: 0 10px; position: relative; } .idc > .ida h2 { padding-bottom: 2px; } .idc > .ida .pen { align-self: flex-end; margin-bottom: 6px; }
+.idc .ida > :first-child { border-radius: 50%; box-shadow: 0 0 0 4px var(--soft); }
+.center.pl > .cover { justify-self: stretch; width: 100%; height: 96px; margin-bottom: -58px; }
+[data-deco=plus] .ida > :first-child, .center.pl[data-deco=plus] .heroa img { border-radius: 50%; box-shadow: 0 0 0 2px #0f0e0b, 0 0 0 4px #d9c187, 0 4px 14px rgb(0 0 0 / .25); }
+.center.pl .heroa { position: relative; }
+.covp { display: block; width: 116px; height: 66px; border-radius: 12px; }
+/* Переключатели из жидкого стекла */
+.gl { flex: none; display: flex; --glass-scale: .9; --glass-accent: var(--pri); }
+html[data-glossy] .sets .seg .thumb { background: linear-gradient(rgb(255 255 255 / .55), rgb(255 255 255 / .2)), color-mix(in srgb, var(--thumb, #fff) 55%, transparent); -webkit-backdrop-filter: blur(8px) saturate(1.8); backdrop-filter: blur(8px) saturate(1.8); box-shadow: inset 0 1px 1px rgb(255 255 255 / .9), inset 0 -1px 1px rgb(255 255 255 / .35), inset 0 0 0 .5px rgb(255 255 255 / .4), 0 3px 12px rgb(0 0 0 / .16); }
+html[data-glossy][data-theme=dark] .sets .seg .thumb { background: linear-gradient(rgb(255 255 255 / .2), rgb(255 255 255 / .07)); box-shadow: inset 0 1px 1px rgb(255 255 255 / .4), inset 0 -1px 1px rgb(255 255 255 / .12), 0 3px 12px rgb(0 0 0 / .4); }
+/* Поддержка и выход */
+textarea.ta { width: 100%; resize: none; font: inherit; font-size: 16px; color: inherit; background: var(--fill); border: 0; border-radius: 18px; padding: 14px 16px; }
+.li.tk .lt small { white-space: pre-wrap; overflow-wrap: anywhere; }
+.btn.red { background: #d5303e; color: #fff; }
+.ask { margin: 0; text-align: center; color: var(--mut); }
