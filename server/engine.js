@@ -89,6 +89,7 @@ export class Table {
     if (R.queen) this.plantQueen(r);
     if (R.name) this.say(`${R.name}. ${R.text}`, 'rule');
     const sbI = r.length === 2 ? this.button : this.after(this.button, r), bbI = this.after(sbI, r);
+    this.sbI = R.bomb ? -1 : sbI; this.bbI = R.bomb ? -1 : bbI;
     if (R.bomb) {
       for (const i of r) this.put(i, this.bb * 2);
       for (const i of r) this.seats[i].bet = 0;
@@ -383,7 +384,7 @@ export class Table {
       id: this.id, seq: this.seq, mode: this.mode, modeName: MODES[this.mode].name, sb: this.sb, bb: this.bb, buy: this.buy, code: this.code || '', host: this.host || null,
       hand: this.handNo, phase: this.phase, boards, slots: R.six ? 6 : 5, hole: R.extra && this.swapped ? 2 : R.hole,
       rule: R.name ? { id: R.id, name: R.name, text: R.text, trump: R.trump, wild: R.wild, swap: !!(R.swap || R.pass || R.carousel || R.extra) } : null,
-      pot: this.pot(), button: this.button, turn: this.turn, you: me,
+      pot: this.pot(), button: this.button, sbI: this.sbI, bbI: this.bbI, turn: this.turn, you: me,
       left: this.turn >= 0 || this.phase === 'swap' ? Math.max(0, this.turnEnds - Date.now()) : 0, turnMs: this.turnFor || this.turnMs,
       legal: me >= 0 && this.turn === me ? this.legal(me) : null,
       swap: this.phase === 'swap' && me >= 0 && this.swapWait.has(me), pick: R.pass ? 'give' : R.extra ? 'drop' : '',

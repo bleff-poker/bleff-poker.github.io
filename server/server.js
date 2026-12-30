@@ -342,7 +342,7 @@ const API = {
     const t = R(u.id).table; if (t) { t.seats[t.seatOf(u.id)].name = name; t.changed(); }
     pushMe(u);
   },
-  prefs: (u, p) => { for (const k of ['sound', 'theme', 'four', 'hint', 'bg', 'suit']) if (k in p && ['string', 'boolean'].includes(typeof p[k])) u.data.prefs[k] = typeof p[k] === 'string' ? p[k].slice(0, 10) : p[k]; if (Number.isInteger(p.ava) && p.ava >= 0 && p.ava < 12) u.data.ava = p.ava; save(u); pushMe(u); },
+  prefs: (u, p) => { if (typeof p.react === 'string') u.data.prefs.react = p.react.split(' ').filter((x) => /^:[a-z]{2,10}:$/.test(x)).slice(0, 6).join(' '); for (const k of ['sound', 'theme', 'four', 'hint', 'bg', 'suit'])  if (k in p && ['string', 'boolean'].includes(typeof p[k])) u.data.prefs[k] = typeof p[k] === 'string' ? p[k].slice(0, 10) : p[k]; if (Number.isInteger(p.ava) && p.ava >= 0 && p.ava < 12) u.data.ava = p.ava; save(u); pushMe(u); },
   password: (u, { pass }) => { pass = String(pass || ''); if (pass.length < 6 || pass.length > 72) fail('Пароль: не короче 6 символов'); if (u.data.fresh) fail('Сначала выберите имя'); u.pass = hash(pass); save(u); pushMe(u); },
   login: (u, { name, pass }, c) => {
     const key = cleanText(name, 14).toLowerCase(), k = key + '|' + u.id, n = tries.get(key) || { n: 0, t: 0 };

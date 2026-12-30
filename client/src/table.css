@@ -499,7 +499,7 @@
 .cut { isolation: isolate; } .cut::before { content: ''; position: absolute; z-index: -2; inset: -8%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 255 255 / .13), transparent); } .tbl[data-b=light] .cut::before { background: radial-gradient(closest-side, rgb(20 30 45 / .1), transparent); }
 .cut .face, .tbl .seat.won .cut .face, .tbl .mine.won .cut .face { border-radius: 0; background: none; overflow: visible; box-shadow: none; } .cut .face { -webkit-mask-image: linear-gradient(#000 76%, transparent 99%); mask-image: linear-gradient(#000 76%, transparent 99%); } .cut img.off { visibility: hidden; }
 .halo { position: absolute; z-index: -1; inset: 3%; width: 94%; height: 94%; overflow: visible; fill: none; transform: rotate(-90deg); } .halo circle { stroke: transparent; stroke-width: 4; stroke-linecap: round; } .halo circle:first-child:not(:last-child) { stroke: var(--fill); }
-.halo .run { stroke: var(--go); stroke-dasharray: 100; animation: dash linear both, late linear both; } @keyframes late { 0%, 72% { stroke: var(--go); } 78%, 100% { stroke: var(--late); } } .won .halo circle:first-child { stroke: var(--go); transition: stroke .3s .7s; } .tbl[data-sure] .mine .halo .run { stroke: #ff5a34; animation-name: dash, none; }
+.halo .run { stroke: var(--go); stroke-dasharray: 100; animation: dash linear both, late linear both; } @keyframes late { 0%, 72% { stroke: var(--go); } 78%, 100% { stroke: var(--late); } }  .tbl[data-sure] .mine .halo .run { stroke: #ff5a34; animation-name: dash, none; }
 
 /* соперники */
 .seat { grid-template-columns: 100%; } .seat .minis { margin-top: -22px; } .seat .minis .card { --w: 25px; } .who b { font-size: 14px; } .stk { font-size: 16px; } .tag { font-size: 12.5px; min-height: 22px; } .seat .d { left: 2px; top: 6px; }
@@ -526,7 +526,7 @@
 /* карты настолько крупные, насколько хватает ширины рядом с блоком и высоты под общими картами */
 [data-l=port] .mid { padding: 4px 10px 5cqh; } [data-l=port] .tbl:not([data-b=oval]) .boards:not(.m6, .n2) :is(.card, .slot) { --w: min(calc((100cqw - 40px) / 5), 11.4cqh, 82px); } [data-l=port] .boards:not(.n2) .board { gap: 5px; }
 [data-l=port] .bw, [data-l=port] .tbl[data-m=silly] .bw { min-height: 0; }
-[data-l=port] .mine { --mw: min(calc((100cqw - 166px) / 2), calc((100cqh - 440px) / 1.4), 132px); padding: 0 12px 12px; } [data-l=port] .tbl[data-m=silly] .mine { --mw: clamp(68px, calc((100cqh - 492px) / 1.4), min(calc((100cqw - 166px) / 2), 132px)); }
+[data-l=port] .mine { --mw: min(calc((100cqw - 166px) / 2), calc((100cqh - 440px) / 1.4), 132px); padding: 0 12px 12px; }
 [data-l=port] .mine .card { --w: var(--mw); } [data-l=port] .mine.h3 .card { --w: min(var(--mw), calc((100cqw - 170px) / 3)); } [data-l=port] .mine.h4 .card { --w: min(var(--mw), calc((100cqw - 177px) / 4)); }
 [data-l=port] .acts { height: auto; min-height: 66px; padding: 6px 12px 10px; } [data-l=port] .abtn { height: 52px; font-size: 17px; } [data-l=port]:has(.tbl) .toasts { bottom: 36%; }
 [data-l=desk] .acts { height: 76px; } [data-l=desk] .mine { width: min(100%, 580px); grid-template-columns: auto 210px; justify-content: center; column-gap: 14px; --me: 96px; } [data-l=desk] .mine:not(.h3, .h4) .card { --w: min(124px, 15cqh); }
@@ -542,10 +542,7 @@
 
 /* дурацкий режим: банк, правило и карты делят одно место */
 .tbl[data-m=silly] .mid:has(.rule-now) .pot.pot { min-height: 0 !important; } .tbl[data-m=silly] .potcol { gap: 5px; }
-[data-l=port] .tbl[data-m=silly] .mid { padding-bottom: 6px; } [data-l=port] .tbl[data-m=silly]:not([data-b=oval]) .boards:not(.m6, .n2) :is(.card, .slot) { --w: min(calc((100cqw - 40px) / 5), 10cqh, 80px); }
-[data-l=port] .tbl[data-m=silly] .boards.n2 :is(.card, .slot) { --w: min(calc((100cqw - 40px) / 5), 6.1cqh); }
 @container (max-height: 720px) and (max-width: 500px) { [data-l=port] .mid:has(.n2) .potcol { display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: center; padding: 0 4px; } [data-l=port] .mid:has(.n2) .rule-now { width: auto; min-height: 40px; } [data-l=port] .mid:has(.n2) .rule-now small { display: none; } [data-l=port] .mid:has(.n2) .rule-now > .obj { width: 30px; height: 30px; } [data-l=port] .tbl[data-m=silly] .boards.n2 :is(.card, .slot) { --w: 7cqh; } }
-@container (max-height: 600px) and (max-width: 500px) { [data-l=port] .tbl[data-m=silly]:not([data-b=oval]) .boards:not(.n2) :is(.card, .slot) { --w: 8.2cqh; } [data-l=port] .tbl[data-m=silly] .boards.n2 :is(.card, .slot) { --w: 6cqh; } }
 .tbl .mine .plate.plate.self { background: none !important; box-shadow: none !important; }
 .res .pt { min-width: 0; } .res .pt small, .res .pt strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: min(66cqw, 300px); } [data-l=port] .acts.idle { max-height: 66px; }
 
@@ -566,6 +563,12 @@
 
 /* низкий экран: всё ужимается, чтобы банк не прятался за картами */
 @container (max-height: 610px) and (max-width: 500px) { [data-l=port] .tbl .seat .ava, [data-l=port] .tbl :is(.c3, .c4) .seat .ava { --s: 56px !important; } [data-l=port] .tbl.few .seat .ava { --s: 66px !important; } [data-l=port] .tbl .mine { --me: 56px; } [data-l=port] .acts.acts, [data-l=port] .acts.acts.idle { min-height: 88px; gap: 5px; padding-bottom: 6px; } [data-l=port] .abtn { height: 46px; } [data-l=port] .tbl .boards:not(.m6, .n2) { --ar: 1.45; } [data-l=port] .tbl .bw { gap: 4px; } [data-l=port] .tbl .mid { gap: 5px; padding-block: 2px 4px; } }
-[data-l=port] .tbl[data-m=silly] .mine { --mw: clamp(66px, calc((100cqh - 525px) / 1.4), min(calc((100cqw - 196px) / 2), 116px)); }
-@container (max-height: 720px) and (max-width: 500px) { [data-l=port] .tbl[data-m=silly] .mine { --me: 62px; } [data-l=port] .tbl[data-m=silly] .self .stack { font-size: 24px; } [data-l=port] .tbl[data-m=silly] .boards.n2 :is(.card, .slot) { --w: 6.7cqh; } }
-@container (max-height: 610px) and (max-width: 500px) { [data-l=port] .tbl[data-m=silly] .mine { --me: 52px; } [data-l=port] .tbl[data-m=silly]:not([data-b=oval]) .boards:not(.n2, .m6) :is(.card, .slot) { --w: 7.4cqh; } [data-l=port] .tbl[data-m=silly] .boards.n2 :is(.card, .slot) { --w: 5.8cqh; } }
+
+/* дилер и блайнды: один значок в углу портрета */
+.self .meb { position: relative; } .pos { position: absolute; z-index: 3; left: 0; top: 2px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; display: grid; place-items: center; font-style: normal; font-size: 10.5px; font-weight: 700; line-height: 1; color: var(--ink); background: color-mix(in srgb, var(--ink) 16%, var(--ta, #222)); box-shadow: 0 1px 4px rgb(0 0 0 / .35); } .pos.deal { background: #fff; color: #15171a; font-size: 11.5px; } .tbl[data-b=light] .pos { background: #fff; color: #15171a; } .tbl[data-b=light] .pos.deal { background: #15171a; color: #fff; } .self .pos { left: -4px; top: 6px; min-width: 22px; height: 22px; font-size: 11.5px; } [data-l=land] .pos { min-width: 16px; height: 16px; font-size: 9px; padding: 0 3px; top: 0; left: -3px; }
+
+/* правило раздачи в шапке */
+.rtop { display: flex; align-items: center; gap: 8px; max-width: 100%; height: 44px; padding: 0 14px 0 8px; border-radius: 99px; background: var(--fill); color: var(--ink); text-align: left; position: relative; z-index: 6; } .rtop > .obj { width: 30px; height: 30px; flex: none; } .rtop > .obj img { width: 100%; height: 100%; } .rtop > span:last-child { display: grid; line-height: 1.15; min-width: 0; } .rtop b { font-size: 14.5px; font-weight: 600; display: flex; align-items: center; gap: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .rtop small { font-size: 11.5px; color: var(--mut); } .tinfo:has(.rtop) { display: flex; }
+
+/* свои эмоции: шесть штук и кнопка «Изменить» */
+.emo-w .reacts.reacts { grid-template-columns: repeat(3, 62px); } .emo-w .reacts button { width: 62px; } .emo-w .reacts .redit { grid-column: 1 / -1; width: auto; height: 32px; font-size: 13.5px; color: var(--mut); border-top: .5px solid var(--line); } .chatbox .reacts.reacts, .quickr .reacts.reacts { grid-template-columns: repeat(6, minmax(0, 1fr)); }

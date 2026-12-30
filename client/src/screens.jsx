@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { Hash, UserPlus, Check, Timer, SpadeLine, ChevronLeft, ChevronRight, Copy, Pencil, Sun, Moon, SunMoon, Sound, Bulb, Palette, Key, Swap, LogOut, Monitor, Smartphone, Rotate, Lock, LockS, User, ArrowUp, X, Bot, PlusS, Chat, Gift, UserMinus, Flash, Apple, Art } from './icons.jsx';
 import { useS, useData, useShown, S, set, run, call, fmt, toast, plural, sync, party, away, LOCAL } from './store.js';
 import { calm, foldFx } from './fx.js';
-import { TablePick, tableOf, affordable, Ava, AVAS, Hero, Ring, Bar, Card, Coin, Count, Done, Fan, Li, Num, Row, RuleTile, Seg, Sheet, PCard, Pic, Plus2, REACT, Stakes, Sum, Switch, Logo, open, close, short } from './ui.jsx';
+import { TablePick, tableOf, affordable, Ava, AVAS, Hero, Ring, Bar, Card, Coin, Count, Done, Fan, Li, Num, Row, RuleTile, Seg, Sheet, PCard, Pic, Plus2, REACT, Emo, myReacts, LIMIT, Stakes, Sum, Switch, Logo, open, close, short } from './ui.jsx';
 import { ChatBox, copy } from './table.jsx';
 
 const Img = ({ n, class: k = '' }) => <img class={`im ${k}`} src={`./img/${n}.webp`} alt="" draggable={false} decoding="sync" />;
@@ -342,10 +342,17 @@ function Name() {
 }
 function Pass() { const [p, setP] = useState(''), s = useS(); return <Sheet title="Пароль"><form class="stack-v" onSubmit={(e) => { e.preventDefault(); run('password', { pass: p }, () => { close(); toast('Пароль сохранён', 'good'); }); }}><div class="center"><small class="mut">Имя «{s.me.name}» и этот пароль откроют аккаунт на другом устройстве</small></div><label class="inp"><input type="password" aria-label="Новый пароль" placeholder="Не короче 6 знаков" autocomplete="new-password" value={p} onInput={(e) => setP(e.target.value)} /></label><button class="btn pri big" disabled={p.length < 6} type="submit">Сохранить</button></form></Sheet>; }
 function Login() { const [n, setN] = useState(''), [p, setP] = useState(''); return <Sheet title="Вход"><form class="stack-v" onSubmit={(e) => { e.preventDefault(); run('login', { name: n, pass: p }, () => { close(); sync(); }); }}><label class="inp"><input aria-label="Имя в игре" placeholder="Имя в игре" autocomplete="username" value={n} onInput={(e) => setN(e.target.value)} /></label><label class="inp"><input type="password" aria-label="Пароль" placeholder="Пароль" autocomplete="current-password" value={p} onInput={(e) => setP(e.target.value)} /></label><button class="btn pri big" type="submit" disabled={!n || !p}>Войти</button></form><Social /></Sheet>; }
+// Выбор своих эмоций: не больше шести за столом
+function Emotes() {
+  const s = useS(), [list, setList] = useState(() => myReacts(s.me));
+  const flip = (k) => { const l = list.includes(k) ? list.filter((x) => x !== k) : [...list, k]; if (!l.length || l.length > LIMIT) return; setList(l); run('prefs', { react: l.join(' ') }, null); };
+  const group = (title, pic) => <div><h3>{title}</h3><div class="grid">{Object.keys(REACT).filter((k) => REACT[k][0].startsWith('e-') === pic).map((k) => <button type="button" key={k} aria-label={REACT[k][1]} aria-pressed={list.includes(k)} disabled={!list.includes(k) && list.length >= LIMIT} onClick={() => flip(k)}><Emo k={k} /></button>)}</div></div>;
+  return <Sheet title="Мои эмоции"><div class="epick">{group('Обычные', false)}{group('Особые', true)}<small>Выбрано {list.length} из {LIMIT}. Чтобы взять другую, сначала уберите одну.</small></div></Sheet>;
+}
 const Meter = ({ t, v }) => <div class="meter"><span>{t}</span>{Array.from({ length: 5 }, (_, i) => <i class={i < v ? 'on' : ''} />)}</div>;
 const Act = ({ i: I, t, off, onClick }) => <button type="button" class="act" disabled={off} onClick={onClick}><span><I size={26} /></span>{t}</button>;
 // За столом любому можно бросить реакцию, она видна всем
-const Quick = () => S.table && <div class="quickr"><small>Реакция за столом</small><div class="reacts">{Object.entries(REACT).map(([k, [e, t]]) => <button type="button" key={k} aria-label={t} onClick={() => { run('chat', { text: k }); close(); }}><span class="em">{e}</span></button>)}</div></div>;
+const Quick = () => S.table && <div class="quickr"><small>Реакция за столом</small><div class="reacts">{myReacts(S.me).map((k) => <button type="button" key={k} aria-label={REACT[k][1]} onClick={() => { run('chat', { text: k }); close(); }}><Emo k={k} /></button>)}</div></div>;
 function Player({ id, bot, f }) {
   const s = useS(), [p, setP] = useState(null), b = bot && s.info.bots.find((x) => x.id === bot);
   const load = () => call('profile', { id }).then(setP, close); useEffect(() => { if (id) load(); }, []);
@@ -378,7 +385,7 @@ export function Sheets() {
   if (s.tourEnd) return <TourEnd e={s.tourEnd} />;
   if (s.invite) { const i = s.invite, done = () => set({ invite: null }); return <Sheet title="Приглашение" onClose={done}><div class="center"><Fan id="classic" /><p><b>{i.from}</b> зовёт играть</p></div><div class="pair"><button type="button" class="btn" onClick={done}>Не сейчас</button><button type="button" class="btn pri" onClick={() => { run('join', { code: i.code }, (r) => { close(); if (r.tour) set({ tab: 'tours' }); }); done(); }}>Войти</button></div></Sheet>; }
   if (!sh) return null;
-  const V = { sit: Sit, stat: Stat, wallet: Wallet, pack: Pack, plus: PlusSheet, ach: AchCard, item: Item, create: CreateTable, tourCreate: TourCreate, join: Join, name: Name, pass: Pass, login: Login, player: Player, invite: Invite, help: Help, rules: Rules, exit: Exit, dm: Dm, add: AddFriend, chat: ChatSheet }[sh.k];
+  const V = { emotes: Emotes, sit: Sit, stat: Stat, wallet: Wallet, pack: Pack, plus: PlusSheet, ach: AchCard, item: Item, create: CreateTable, tourCreate: TourCreate, join: Join, name: Name, pass: Pass, login: Login, player: Player, invite: Invite, help: Help, rules: Rules, exit: Exit, dm: Dm, add: AddFriend, chat: ChatSheet }[sh.k];
   return <V key={sh.k + (sh.id || '')} {...sh} />;
 }
 const ChatSheet = () => <Sheet title="Чат" tall><ChatBox /></Sheet>;

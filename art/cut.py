@@ -43,3 +43,5 @@ if __name__ == '__main__':
     row('packs2.png', ['chip-6', 'chip-7', 'chip-8'], (400, 360))
 # Крупные наборы: переполненный кейс, сундук, гора. В каждом следующем фишек заметно больше
 sheet('chips-big.png', 2, 2, ['-', 'chip-9', 'chip-10', 'chip-11'], 0, (420, 420))
+# Особые эмоции за столом
+sheet('react.png', 4, 2, ['e-face', 'e-clown', 'e-fish', 'e-snail', 'e-popcorn', 'e-duck', 'e-money', 'e-tea'], 0, (200, 200))

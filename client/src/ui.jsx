@@ -43,9 +43,13 @@ const RULE = { wild: Sparkle, low: Sort, three: Layers, forehead: EyeOff, open: 
 // Крупно правило показано предметом. Мельче 28 пикселей тёмные предметы сливаются со столом, там линейная иконка
 export const RuleTile = ({ id, s = 32 }) => (s < 28 || !RULE[id] ? <Tile i={RULE[id] || Sparkle} s={s} /> : <span class="tile obj" aria-hidden="true"><img src={`./img/r-${id}.webp`} width={s} height={s} alt="" draggable={false} decoding="sync" /></span>);
 
-// Обычные эмодзи: каждая система рисует их по-своему, на iPhone и Mac это эмодзи Apple
-export const REACT = { ':ok:': ['👍', 'Класс'], ':clap:': ['👏', 'Браво'], ':ha:': ['😂', 'Смешно'], ':fire:': ['🔥', 'Огонь'], ':cool:': ['😎', 'Легко'], ':sly:': ['😏', 'Ну-ну'], ':hmm:': ['🤔', 'Думаю'], ':party:': ['🎉', 'Ура'], ':wow:': ['😱', 'Ничего себе'], ':boom:': ['🤯', 'Не может быть'], ':sad:': ['😭', 'Жаль'], ':grr:': ['😡', 'Злюсь'], ':clown:': ['🤡', 'Клоун'], ':dead:': ['💀', 'Всё пропало'], ':pray:': ['🙏', 'Пожалуйста'], ':luck:': ['🍀', 'На удачу'] };
-export const Say = ({ t }) => { const r = REACT[t]; return r ? <span class="react" role="img" aria-label={r[1]}><span class="em">{r[0]}</span></span> : t; };
+// Эмоции: обычные рисует система, особые сняты теми же предметами, что и вся игра. За столом под рукой до шести своих
+export const REACT = { ':ok:': ['👍', 'Класс'], ':ha:': ['😂', 'Смешно'], ':cool:': ['😎', 'Легко'], ':hmm:': ['🤔', 'Думаю'], ':wow:': ['😱', 'Ничего себе'], ':sad:': ['😭', 'Жаль'], ':grr:': ['😡', 'Злюсь'], ':fire:': ['🔥', 'Огонь'],
+  ':face:': ['e-face', 'Рука-лицо'], ':clown:': ['e-clown', 'Клоун'], ':fish:': ['e-fish', 'Рыба'], ':snail:': ['e-snail', 'Долго думаешь'], ':popcorn:': ['e-popcorn', 'Смотрю кино'], ':duck:': ['e-duck', 'Кря'], ':money:': ['e-money', 'Мешок денег'], ':tea:': ['e-tea', 'Подожду'] };
+export const MINE = [':ok:', ':ha:', ':hmm:', ':face:', ':fish:', ':popcorn:'], LIMIT = 6;
+export const myReacts = (me) => { const l = (me?.prefs.react || '').split(' ').filter((k) => REACT[k]); return l.length ? l.slice(0, LIMIT) : MINE; };
+export const Emo = ({ k }) => { const i = REACT[k][0]; return <span class="em">{i.startsWith('e-') ? <img src={`./img/${i}.webp`} alt="" draggable={false} /> : i}</span>; };
+export const Say = ({ t }) => (REACT[t] ? <span class="react" role="img" aria-label={REACT[t][1]}><Emo k={t} /></span> : t);
 
 // ---------- аватар: персонаж с четырьмя выражениями лица ----------
 // 0 спокоен, 1 торжествует, 2 потрясён, 3 хитрит. Люди выбирают героя, у ботов он свой по имени
@@ -55,7 +59,7 @@ const botN = (id) => Math.max(0, S.info?.bots.findIndex((b) => b.id === id));
 const face = (ava, bot, m, big) => `./img/${big === 'cut' ? (bot ? 'd' : 'c') : bot ? (big ? 'q' : 'b') : big ? 'p' : 'a'}-${bot ? botN(bot) : ava % AVAS}-${m}.webp`;
 const seen = new Set();
 export const warmFaces = (ava, bot, big) => { for (let m = 0; m < 4; m++) { const u = face(ava, bot, m, big); if (!seen.has(u)) { seen.add(u); const i = new Image(); i.src = u; i.decode?.().catch(() => {}); } } };
-export const MOOD = { ':ok:': 3, ':ha:': 1, ':fire:': 3, ':party:': 1, ':cool:': 3, ':hmm:': 0, ':sad:': 2, ':grr:': 2, ':clap:': 1, ':sly:': 3, ':wow:': 2, ':boom:': 2, ':clown:': 1, ':dead:': 2, ':pray:': 0, ':luck:': 1 };
+export const MOOD = { ':ok:': 3, ':ha:': 1, ':fire:': 3, ':cool:': 3, ':hmm:': 0, ':sad:': 2, ':grr:': 2, ':clap:': 1, ':sly:': 3, ':wow:': 2, ':clown:': 1, ':face:': 2, ':fish:': 2, ':snail:': 0, ':popcorn:': 3, ':duck:': 3, ':money:': 1, ':tea:': 0 };
 
 export function Ava({ ava = 0, bot, on, s = 40, ring, timer, mood = 0, cut, class: c = '' }) {
   // На столе бюст стоит без фона, время хода тает нимбом у него за головой
@@ -159,14 +163,15 @@ export function useDrag(ref, end) {
   }, []);
 }
 
-// Цифры перелистываются, как на механическом счётчике: у каждого разряда своя лента от 0 до 9.
-// Разряды считаем справа, поэтому при 990 → 1 000 старые остаются на местах, а новый выезжает
-const TEN = '0\n1\n2\n3\n4\n5\n6\n7\n8\n9';
-const Dg = ({ c, k, fresh }) => { const [nw] = useState(fresh); return <span class={nw ? 'dg nw' : 'dg'} aria-hidden="true"><i style={{ '--n': c, '--k': k }}>{TEN}</i></span>; };
+// Сумма быстро досчитывает до новой. Цифры стоят на одной строке и по высоте не двигаются
 export function Count({ v, from }) {
-  const [n, setN] = useState(from ?? v), was = useRef(from === undefined ? 99 : 0), ref = useRef(), t = [...fmt(n)], had = was.current;
-  useLayoutEffect(() => { was.current = t.length; if (n !== v) { ref.current.offsetWidth; setN(v); } });
-  return <span class="roll" ref={ref} role="text" aria-label={fmt(v)}>{t.map((c, i) => { const k = t.length - i; return /\d/.test(c) ? <Dg key={k} c={c} k={k} fresh={k > had} /> : <span key={k} aria-hidden="true">{c}</span>; })}</span>;
+  const [n, setN] = useState(from ?? v), now = useRef(from ?? v);
+  useEffect(() => {
+    const a = now.current, t0 = performance.now(); if (a === v) return;
+    let f; const step = (t) => { const p = Math.min(1, (t - t0) / 420); now.current = p < 1 ? Math.round(a + (v - a) * (1 - (1 - p) ** 3)) : v; setN(now.current); if (p < 1) f = requestAnimationFrame(step); };
+    f = requestAnimationFrame(step); return () => cancelAnimationFrame(f);
+  }, [v]);
+  return <span class="roll" role="text" aria-label={fmt(v)}>{fmt(n)}</span>;
 }
 export const Burst = () => <div class="burst" aria-hidden="true">{Array.from({ length: 18 }, (_, i) => { const a = (i / 18) * Math.PI * 2, r = 110 + ((i * 53) % 90); return <i style={{ '--x': `${Math.cos(a) * r}px`, '--y': `${Math.sin(a) * r - 40}px`, '--r': `${(i % 2 ? 1 : -1) * (40 + i * 9)}deg`, '--d': `${(i % 4) * 40}ms` }}><Suit s={i % 4} size={14 + (i % 3) * 6} /></i>; })}</div>;
 
