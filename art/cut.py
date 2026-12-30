@@ -15,6 +15,7 @@ def cut(im, _):
 def sheet(f, cols, rows, names, holes, H):
     im = Image.open(f'{art}/{f}'); w, h = im.width / cols, im.height / rows
     for i, n in enumerate(names):
+        if n == '-': continue
         x, y = i % cols, i // cols
         c = cut(im.crop((round(x * w), round(y * h), round((x + 1) * w), round((y + 1) * h))), holes); c.thumbnail(H, Image.LANCZOS)
         c.save(f'{out}/{n}.webp', quality=84, method=6, alpha_quality=90); print(n, c.size)
@@ -40,3 +41,5 @@ def row(f, names, H):
 if __name__ == '__main__':
     row('cups2.png', ['cup-1', 'cup-2', 'cup-3'], (400, 440))
     row('packs2.png', ['chip-6', 'chip-7', 'chip-8'], (400, 360))
+# Крупные наборы: переполненный кейс, сундук, гора. В каждом следующем фишек заметно больше
+sheet('chips-big.png', 2, 2, ['-', 'chip-9', 'chip-10', 'chip-11'], 0, (420, 420))

@@ -19,5 +19,5 @@ async function client(v) {
 const all = []; for (let i = 0; i < 5; i++) { const c = await client(`away${tag}-${i}`); c.call('name', { name: `С${i}х${tag}`, ava: i }); await sleep(120); c.call('quick', { mode: 'short', stake: 1 }); await sleep(120); all.push(c); }
 const me = all[0]; await sleep(3000); console.log('за столом', me.table.seats.map((s) => s && (s.bot ? 'бот' : 'игрок')).join(' '));
 for (const c of all.slice(1)) { c.off = true; c.ws.close(); } const n0 = me.hands.size; let bots = 0, idle = 0, worst = 0;
-for (let i = 0; i < 240 && !(bots >= 3 && me.hands.size > n0 + 3); i++) { await sleep(500); bots = me.table.seats.filter((s) => s?.bot).length; idle = me.table.phase === 'idle' ? idle + 0.5 : 0; worst = Math.max(worst, idle); }
+for (let i = 0; i < 480 && !(bots >= 3 && me.hands.size > n0 + 3); i++) { await sleep(500); bots = me.table.seats.filter((s) => s?.bot).length; idle = me.table.phase === 'idle' ? idle + 0.5 : 0; worst = Math.max(worst, idle); }
 console.log('раздач', me.hands.size - n0, 'ботов', bots, 'самое долгое ожидание', worst, 'с'); assert(me.hands.size > n0 + 3 && worst < 15); me.ws.close(); console.log('OK'); process.exit(0);

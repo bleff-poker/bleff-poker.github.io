@@ -111,21 +111,20 @@ export function Slide({ label, text, pos, onPos, onStep, disabled }) {
 }
 export function Stakes({ value, onChange, list, chips, buy }) {
   // Ползунок ходит только по уровням, которые сейчас по карману
-  const i = affordable(list, value, chips, buy), x = list[i], ok = list.filter((y) => chips >= buy(y)), top = Math.max(0, ok.length - 1), next = list[top + 1], part = top ? i / top : 1;
+  const i = affordable(list, value, chips, buy), x = list[i], ok = list.filter((y) => chips >= buy(y)), top = Math.max(0, ok.length - 1), part = top ? i / top : 1;
   return <div class="take" role="group" aria-label="Сколько беру за стол">
     <small>Беру за стол</small>
     <strong><Count v={buy(x)} /></strong>
     <p>Блайнды <Count v={x.sb} /> / <Count v={x.bb} /></p>
     <Slide label="Сколько беру за стол" text={`${fmt(buy(x))}, блайнды ${x.sb} и ${x.bb}`} pos={part} disabled={!top} onPos={(f) => { const k = Math.round(f * top); if (k !== i) onChange(list[k].id); }} onStep={(d) => { const y = list[i + d]; if (y && i + d <= top) onChange(y.id); }} />
     <span class="ends"><i>{fmt(buy(list[0]))}</i>{top > 0 && <i>{fmt(buy(list[top]))}</i>}</span>
-    {next && <small class="nxt"><Lock size={14} /><Count v={next.sb} /> / <Count v={next.bb} /> откроется с <Count v={buy(next)} /></small>}
   </div>;
 }
 export const short = (n) => (n >= 1e6 ? +(n / 1e6).toFixed(1) + 'M' : n >= 1000 && n % 100 === 0 ? n / 1000 + 'K' : fmt(n)).toString().replace('.', ',');
 
 // ---------- окно снизу: тянется вниз, чтобы закрыть ----------
 export const close = () => set({ sheet: null, dm: null });
-export function Sheet({ title, children, onClose = close, cta, tall, left }) {
+export function Sheet({ title, children, onClose = close, cta, tall, left, m, bare }) {
   const ref = useRef(), drag = useRef(null), [dy, setDy] = useState(0), [out, setOut] = useState(false);
   const bye = () => { if (out) return; setOut(true); setTimeout(onClose, 220); };
   useEffect(() => {
@@ -137,8 +136,8 @@ export function Sheet({ title, children, onClose = close, cta, tall, left }) {
   const move = (e) => { if (drag.current) setDy(Math.max(0, e.clientY - drag.current.y)); };
   const up = (e) => { if (!drag.current) return; const d = e.clientY - drag.current.y, v = d / Math.max(1, e.timeStamp - drag.current.t); drag.current = null; if (d > 110 || (d > 30 && v > 0.6)) bye(); else setDy(0); };
   return <div class={`veil ${out ? 'bye' : ''}`}><i class="shade" onClick={bye} />
-    <section class={`sheet ${tall ? 'tall' : ''} ${drag.current ? 'drag' : ''}`} style={dy && !out ? { transform: `translateY(${dy}px)` } : undefined} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref}>
-      <header onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}><i class="grab" /><span class="hl">{left}</span><h2>{title}</h2><button type="button" class="ic x" aria-label="Закрыть" onClick={bye}><X size={18} /></button></header>
+    <section data-m={m} class={`sheet ${m ? 'color' : ''} ${tall ? 'tall' : ''} ${drag.current ? 'drag' : ''}`} style={dy && !out ? { transform: `translateY(${dy}px)` } : undefined} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref}>
+      <header onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}><i class="grab" /><span class="hl">{left}</span>{bare ? <i /> : <h2>{title}</h2>}<button type="button" class="ic x" aria-label="Закрыть" onClick={bye}><X size={18} /></button></header>
       <div class="body">{children}</div>
       {cta && <footer>{cta}</footer>}
     </section>

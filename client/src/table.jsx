@@ -44,15 +44,15 @@ function Pot({ v }) {
 // До флопа правило показано крупно посреди стола, потом сжимается в табличку с тем же текстом и остаётся до конца раздачи
 const RuleNow = ({ v }) => v.rule && (v.boards[0].length > 0 || v.phase === 'show') && <button type="button" class="rule-now" key={v.hand} onClick={() => open('help')} aria-label={`Правило раздачи: ${v.rule.name}. ${v.rule.text}`}><RuleTile id={v.rule.id} s={44} /><span><b>{v.rule.name}{v.rule.trump !== undefined && <Suit s={v.rule.trump} size={15} />}</b><small>{v.rule.text}</small></span></button>;
 
-// Секунды хода в углу своего места, сам нимб рисует Ava
-function MyTimer({ v }) {
+// Сколько осталось думать: полоса прямо над кнопками, в конце желтеет
+function TurnBar({ v, k, st, sure }) {
   const [, t] = useState(0); useEffect(() => { const i = setInterval(() => t((x) => x + 1), 250); return () => clearInterval(i); }, []);
   const n = Math.max(0, Math.ceil((v.left - (performance.now() - v.at)) / 1000));
-  return <span class={`clock ${n <= 5 ? 'hurry' : ''}`} role="timer" aria-label={`Осталось секунд: ${n}`}><b>{n}</b></span>;
+  return <div class={`tline ${n <= 5 ? 'hurry' : ''}`} role="timer" aria-label={`Осталось секунд: ${n}`}><span>{sure ? 'Точно?' : 'Ваш ход'}</span><span class="tr"><i key={k} style={st} /></span><b>{n}</b></div>;
 }
 const canFold = (v, me) => v.legal && me.inHand && !me.folded && !me.allin && v.phase !== 'show' && v.phase !== 'swap' && v.phase !== 'idle';
 const fold = (v) => run('act', { a: 'fold', hand: v.hand });
-// Карты едут за пальцем: двигаем сам элемент, без перерисовки. Смахнули вверх, значит Fold
+// Карты едут за пальцем только вверх, вбок не сдвигаются. Смахнули вверх, значит Fold
 const NEED = 70;
 function Hand2({ v, me, children }) {
   const el = useRef(), tag = useRef(), p = useRef(null), ok = canFold(v, me);
@@ -61,15 +61,15 @@ function Hand2({ v, me, children }) {
   const say = (up) => { const k = up > NEED ? 'go' : up > 14 ? 'near' : ''; if (tag.current.dataset.k !== k) { tag.current.dataset.k = k; tag.current.textContent = k === 'go' ? 'Отпустите: Fold' : 'Fold'; if (k === 'go') try { navigator.vibrate?.(12); } catch { /* не поддерживается */ } } };
   const at = (e) => { const q = p.current, a = (e.clientX - q.x) / q.z, b = (e.clientY - q.y) / q.z; return isTurned() ? [b, a] : [a, -b]; };
   const down = (e) => { if (!ok || e.button || v.swap || el.current.dataset.gone) return; const r = el.current.getBoundingClientRect(); p.current = { x: e.clientX, y: e.clientY, t: e.timeStamp, z: isTurned() ? 1 : r.width / el.current.offsetWidth || 1 }; el.current.getAnimations().forEach((x) => x.cancel()); el.current.setPointerCapture(e.pointerId); };
-  const move = (e) => { if (!p.current) return; let [dx, up] = at(e); up = up < 0 ? up * 0.18 : up > 170 ? 170 + (up - 170) * 0.3 : up; el.current.style.transform = `translate(${dx * 0.7}px, ${-up}px) rotate(${Math.max(-16, Math.min(16, dx * 0.07))}deg)`; say(up); };
+  const move = (e) => { if (!p.current) return; let [, up] = at(e); up = up < 0 ? up * 0.12 : up > 170 ? 170 + (up - 170) * 0.3 : up; el.current.style.transform = `translateY(${-up}px)`; say(up); };
   const end = (e) => {
-    if (!p.current) return; const h = el.current, [, up] = at(e), quick = up > 34 && up / Math.max(1, e.timeStamp - p.current.t) > 0.55, from = h.style.transform; p.current = null; say(0);
+    if (!p.current) return; const h = el.current, [dx, up] = at(e), quick = up > 34 && up > Math.abs(dx) && up / Math.max(1, e.timeStamp - p.current.t) > 0.55, from = h.style.transform; p.current = null; say(0);
     if (e.type === 'pointerup' && (up > NEED || quick) && canFold(v, me)) { tossMine(v, from); return fold(v); }
     h.style.transform = ''; if (from && !calm.matches) h.animate([{ transform: from }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3, 1.45, .45, 1)' });
   };
   return <><div ref={el} class={`hand ${ok ? 'can' : ''}`} onPointerDown={down} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>{children}</div><span class="pulltag" ref={tag} data-k="" aria-hidden="true">Fold</span></>;
 }
-function Actions({ v, me }) {
+function Actions({ v, me, time }) {
   const L = v.legal, [raise, setRaise] = useState(false), [to, setTo] = useState(0), [busy, setBusy] = useState(false), [sure, setSure] = useState(''), born = useRef(0);
   const turnKey = `${v.hand}|${v.phase}|${v.pot}|${v.turn}`;
   useEffect(() => { setBusy(false); setRaise(false); setSure(''); born.current = performance.now(); if (L) setTo(L.minTo); }, [turnKey]);
@@ -94,7 +94,7 @@ function Actions({ v, me }) {
   if (!me) return null;
   if (!me.stack && !me.inHand || (!me.stack && v.phase === 'show' && !v.tour)) return <div class="acts two"><button type="button" class="abtn" onClick={() => run('leave')}><b>Встать</b></button><button type="button" class="abtn main" onClick={() => run('rebuy')}><b>Докупить</b><small>{fmt(v.buy)}</small></button></div>;
   if (me.away) return <div class="acts one"><button type="button" class="abtn main" onClick={() => run('back')}><b>Вернуться в игру</b></button></div>;
-  if (v.phase === 'swap') return v.swap ? <SwapActs v={v} /> : <div class="acts idle"><p>{v.pick ? 'Остальные выбирают карту' : 'Остальные меняют карты'}</p></div>;
+  if (v.phase === 'swap') return v.swap ? <SwapActs v={v} time={time} /> : <div class="acts idle"><p>{v.pick ? 'Остальные выбирают карту' : 'Остальные меняют карты'}</p></div>;
   if (!L) {
     const who = v.seats[v.turn];
     if (v.phase === 'show' && v.result?.winners.length) return <div class="acts idle"><Won v={v} /></div>;
@@ -103,8 +103,9 @@ function Actions({ v, me }) {
   const word = v.seats.some((s) => s?.bet > 0) ? 'Raise' : 'Bet', only = L.minTo >= L.maxTo;
   const opts = L.canRaise && [['Мин.', L.minTo], ['½ банка', potTo(0.5)], ['Банк', potTo(1)], ['All-in', L.maxTo]];
   const picker = L.canRaise && !only && <div class="raise">
-    <div class="rsum"><button type="button" class="ic" aria-label="Меньше" disabled={to <= L.minTo} onClick={() => bump(-1)}><Minus size={24} /></button><div><strong><Count v={to} /></strong><small>{all ? 'Все ваши фишки' : <>Останется <Count v={L.maxTo - to} /></>}<i> · банк {fmt(v.pot)}</i></small></div><button type="button" class="ic" aria-label="Больше" disabled={all} onClick={() => bump(1)}><Plus size={24} /></button></div>
+    <button type="button" class="ic" aria-label="Меньше" disabled={to <= L.minTo} onClick={() => bump(-1)}><Minus size={22} /></button>
     <Slide label="Размер ставки" text={fmt(to)} pos={(to - L.minTo) / (L.maxTo - L.minTo || 1)} onPos={(f) => { const x = L.minTo + Math.round((f * (L.maxTo - L.minTo)) / v.sb) * v.sb; put(f > 0.995 || x > L.maxTo ? L.maxTo : x); }} onStep={bump} />
+    <button type="button" class="ic" aria-label="Больше" disabled={all} onClick={() => bump(1)}><Plus size={22} /></button>
     <div class="presets">{opts.map(([t, n], i) => <button type="button" key={t} class={to === n && opts.findIndex((o) => o[1] === n) === i ? 'on' : ''} onClick={() => put(n)}><b>{t}</b><small>{fmt(n)}</small></button>)}</div>
   </div>;
   const lng = (n) => (n >= 1e5 ? 'lng' : ''), sum = only ? L.maxTo : to;
@@ -113,6 +114,7 @@ function Actions({ v, me }) {
   const ask = sure && <div class="btns ask" key="ask"><button type="button" class="abtn" onClick={() => setSure('')}><b>Отмена</b></button><button type="button" class="abtn allin" disabled={busy} onClick={() => tap(sure, sure === 'raise' ? L.maxTo : 0, true)}><i class="drain" /><b>All-in</b><span><Count v={sure === 'raise' ? L.maxTo : Math.min(L.toCall, me.stack)} from={0} /></span></button></div>;
   return <div class={`acts turn ${raise ? 'raising' : ''}`}>
     {raise && picker}
+    {time && <TurnBar {...time} sure={!!sure} />}
     {ask || <div class="btns" key="btns">{raise ? <><button type="button" class="abtn" onClick={() => setRaise(false)}><b>Назад</b></button>{doRaise}</> : <>
       <button type="button" class="abtn fold" disabled={busy} onClick={() => tap('fold')}><b>Fold</b></button>
       <button type="button" class={`abtn main ${lng(L.toCall)}`} disabled={busy} onClick={() => tap(L.toCall ? 'call' : 'check', 0, callAll)}><b>{!L.toCall ? 'Check' : callAll ? 'All-in' : 'Call'}</b>{L.toCall > 0 && <span>{fmt(Math.min(L.toCall, me.stack))}</span>}</button>
@@ -121,9 +123,9 @@ function Actions({ v, me }) {
     </>}</div>}
   </div>;
 }
-function SwapActs({ v }) {
+function SwapActs({ v, time }) {
   const n = S.picked?.length || 0, one = !!v.pick, send = (idx) => { set({ picked: [] }); run('swap', { idx }); };
-  return <div class="acts turn"><div class="btns">{!one && <button type="button" class="abtn" onClick={() => send([])}><b>Оставить</b></button>}<button type="button" class="abtn main" disabled={!n} onClick={() => send(S.picked)}><b>{one ? (!n ? 'Выберите одну карту' : v.pick === 'give' ? 'Отдать соседу слева' : 'Выбросить') : n ? `Поменять ${n > 1 ? 'обе' : 'одну'}` : 'Выберите карты'}</b></button></div></div>;
+  return <div class="acts turn">{time && <TurnBar {...time} />}<div class="btns">{!one && <button type="button" class="abtn" onClick={() => send([])}><b>Оставить</b></button>}<button type="button" class="abtn main" disabled={!n} onClick={() => send(S.picked)}><b>{one ? (!n ? 'Выберите одну карту' : v.pick === 'give' ? 'Отдать соседу слева' : 'Выбросить') : n ? `Поменять ${n > 1 ? 'обе' : 'одну'}` : 'Выберите карты'}</b></button></div></div>;
 }
 
 export function Reacts({ onPick }) { return <div class="reacts">{Object.entries(REACT).map(([k, [I, t]]) => <button type="button" aria-label={t} onClick={() => { run('chat', { text: k }); onPick?.(); }}><span class="em">{I}</span></button>)}</div>; }
@@ -165,14 +167,13 @@ export function TableScreen() {
       <button type="button" class="ic chatbtn" data-flat="button" aria-label={`Чат${s.unreadChat ? `, новых: ${s.unreadChat}` : ''}`} onClick={() => { set({ unreadChat: 0 }); open('chat'); }}><Chat size={24} />{s.unreadChat > 0 && <i class="badge">{Math.min(9, s.unreadChat)}</i>}</button>
     </header>
     {look === 'oval' && <i class="rim" aria-hidden="true" />}
-    <section class={`ledger c${others.length}`} aria-label="Соперники"><div class="lgl">{others.map((x, k) => <Seat k={k - (others.length - 1) / 2} key={x.id || x.bot + x.i} s={x} v={v} big={L === 'desk' ? 104 : L === 'land' ? 52 : few ? 116 : others.length < 5 ? 96 : 88} />)}</div></section>
+    <section class={`ledger c${others.length}`} aria-label="Соперники"><div class="lgl">{others.map((x, k) => <Seat k={k - (others.length - 1) / 2} key={x.id || x.bot + x.i} s={x} v={v} big={L === 'desk' ? 88 : L === 'land' ? 48 : few ? 92 : others.length < 5 ? 78 : 70} />)}</div></section>
     <section class="mid"><div class="potcol"><Pot v={v} /><RuleNow v={v} /></div><div class="bw"><Board v={v} /></div></section>
-    <section class="foot"><Actions v={v} me={me} /></section>
+    <section class="foot"><Actions v={v} me={me} time={myst ? { v: myv, k: mykey, st: myst } : null} /></section>
     {me && <section class={`mine ${v.turn === v.you ? 'turn' : ''} ${me.folded && me.inHand ? 'out' : ''} ${me.win ? 'won' : ''} h${v.hole}`} aria-label="Ваше место">
       <Hand2 v={v} me={me}>{me.cards.map((c, i) => { const card = <Flip key={v.pick === 'drop' ? `${v.hand}-${c}` : `${v.hand}-${i}-${v.rule?.swap ? c : ''}`} c={c} k="lg" back={me.back} i={i} d={v.phase === 'show' || v.boards[0].length ? 0 : wait + i * 130} wild={v.rule?.wild} hit={me.win > 0 && (!me.best || me.best.includes(c))} dim={me.win > 0 && me.best && c >= 0 && !me.best.includes(c)} note={c < 0 ? (v.rule?.id !== 'blind' ? 'видят все, кроме вас' : i ? 'откроется на тёрне' : 'откроется на флопе') : ''} />; return v.swap ? <button type="button" class={`pick ${picked.includes(i) ? 'on' : ''}`} aria-pressed={picked.includes(i)} aria-label={`Карта ${i + 1}: ${v.pick === 'give' ? 'отдать' : v.pick ? 'выбросить' : 'поменять'}`} onClick={() => set({ picked: picked.includes(i) ? picked.filter((x) => x !== i) : v.pick ? [i] : [...picked, i] })}>{card}</button> : card; })}</Hand2>
       <div class="plate self">
-        <span class="meb"><Ava cut ava={me.ava} s={96} timer={myst ? { key: mykey, st: myst } : undefined} mood={moodOf(me, v, mb)} />{me.bet > 0 && <span class="mybet"><Bet n={me.bet} /></span>}{mb && <span class={`bub ${REACT[mb.text] ? 'emo' : ''}`} key={mb.ts}><Say t={mb.text} /></span>}</span>
-        {(v.swap || v.legal) && <MyTimer v={myv} />}
+        <span class="meb"><Ava cut ava={me.ava} s={96} mood={moodOf(me, v, mb)} />{me.bet > 0 && <span class="mybet"><Bet n={me.bet} /></span>}{mb && <span class={`bub ${REACT[mb.text] ? 'emo' : ''}`} key={mb.ts}><Say t={mb.text} /></span>}</span>
         <div class="emo-w">{emo && <Reacts onPick={() => setEmo(false)} />}<button type="button" class="smb" aria-label="Отправить реакцию" aria-expanded={emo} onClick={() => setEmo(!emo)}><Smile size={22} /></button></div>
         <span class="pn">{v.button === v.you && <i class="d" title="Дилер">D</i>}<strong class="stack" aria-label={`У вас ${fmt(me.stack)} фишек`}><Count v={me.stack} /></strong></span>
         <p class="combo" aria-live="polite">{hint.split(' · ').map((x) => <span key={x}>{x}</span>)}</p>

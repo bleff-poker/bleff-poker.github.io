@@ -7,7 +7,7 @@
 .tbl, .atbl .status { color: var(--ink); --ink: #fff; --mut: rgb(255 255 255 / .88); --fill: rgb(255 255 255 / .16); --fill2: rgb(255 255 255 / .28); --line: rgb(255 255 255 / .22); --pri: #35c78e; --on: #06281b; --red: #ffc2c5; --pos: #fff; --glass-tint: rgb(255 255 255 / .13); --glass-tone: dark; --glass-blur: 2; --glass-shine: .5; --glass-accent: #fff; --glass-pill: rgb(255 255 255 / .24); --glass-track: rgb(255 255 255 / .3); }
 .tbl .thead .ic[data-flat] { background: var(--fill); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 0 0 .5px var(--line); }
 .msgs span { -webkit-user-select: text; user-select: text; }
-.card { --w: 60px; width: var(--w); height: calc(var(--w) * 1.4); border-radius: calc(var(--w) * .16); --k: var(--cardink); --r: var(--cardred); --d: var(--r); --c: var(--k); background: var(--paper, var(--card)); color: var(--k); box-shadow: 0 0 0 .75px var(--edge); position: relative; flex: none; display: block; overflow: hidden; transition: opacity .25s, transform .3s var(--ease); }
+.card { --w: 60px; width: var(--w); height: calc(var(--w) * var(--ar, 1.4)); border-radius: calc(var(--w) * .16); --k: var(--cardink); --r: var(--cardred); --d: var(--r); --c: var(--k); background: var(--paper, var(--card)); color: var(--k); box-shadow: 0 0 0 .75px var(--edge); position: relative; flex: none; display: block; overflow: hidden; transition: opacity .25s, transform .3s var(--ease); }
 .card b.ten { letter-spacing: -.045em; left: calc(var(--w) * .07); }
 .card .suit { position: absolute; right: calc(var(--w) * .1); bottom: calc(var(--w) * .11); width: calc(var(--w) * .5); height: calc(var(--w) * .5); }
 .suit.s1, .suit.s2 { color: var(--cardred); } .card.s1 { color: var(--r); } .card.s2 { color: var(--d); } .card.s3 { color: var(--c); } .card .suit.suit { color: inherit; }
@@ -250,7 +250,7 @@
 .tbl .btn { background: var(--fill); color: var(--ink); }
 .boards .card, .mine .card { box-shadow: 0 0 0 .5px rgb(0 0 0 / .16), 0 8px 22px rgb(0 0 0 / .26); }
 .boards .card.hit, .mine .card.hit { box-shadow: 0 0 0 2px var(--go), 0 0 20px color-mix(in srgb, var(--go) 55%, transparent); }
-.slot { width: var(--w); height: calc(var(--w) * 1.4); border-radius: calc(var(--w) * .16); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16); background: rgb(0 0 0 / .1); }
+.slot { width: var(--w); height: calc(var(--w) * var(--ar, 1.4)); border-radius: calc(var(--w) * .16); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16); background: rgb(0 0 0 / .1); }
 .pot { display: grid; justify-items: center; gap: 2px; text-align: center; } .pot small { color: var(--mut); font-size: 13.5px; } .pot.res { gap: 5px; }
 .pot strong { font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 34px; font-weight: 600; letter-spacing: -.02em; line-height: 1.1; }
 .hint { font-size: 14.5px; font-weight: 500; line-height: 1.25; color: var(--mut); text-align: center; min-height: 18px; }
@@ -548,3 +548,24 @@
 @container (max-height: 600px) and (max-width: 500px) { [data-l=port] .tbl[data-m=silly]:not([data-b=oval]) .boards:not(.n2) :is(.card, .slot) { --w: 8.2cqh; } [data-l=port] .tbl[data-m=silly] .boards.n2 :is(.card, .slot) { --w: 6cqh; } }
 .tbl .mine .plate.plate.self { background: none !important; box-shadow: none !important; }
 .res .pt { min-width: 0; } .res .pt small, .res .pt strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: min(66cqw, 300px); } [data-l=port] .acts.idle { max-height: 66px; }
+
+/* ---------- время хода: полоса над кнопками ---------- */
+.tline { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 0 3px; font-size: 16px; font-weight: 600; line-height: 24px; color: var(--ink); } .tline b { font-size: 21px; min-width: 1.25em; text-align: right; font-variant-numeric: tabular-nums; }
+.tline .tr { height: 8px; border-radius: 8px; overflow: hidden; background: color-mix(in srgb, var(--ink) 17%, transparent); } .tline i { display: block; height: 100%; border-radius: 8px; background: var(--go); animation: tline linear both; } @keyframes tline { 0%, 70% { background: var(--go); } 76% { background: var(--late); } to { transform: translateX(-100%); background: var(--late); } }
+.tline.hurry b { color: var(--late); } .tbl[data-sure] .tline i { background: #ff5a34; animation-name: tlinex; } @keyframes tlinex { to { transform: translateX(-100%); } }
+[data-l=port] .acts, [data-l=port] .acts.idle { min-height: 102px; max-height: none; gap: 9px; } [data-l=port] .acts.idle { min-height: 102px; }
+
+/* соперники мельче, общие карты крупнее, своё место чуть меньше */
+[data-l=port] .tbl .seat .ava { --s: 70px !important; } [data-l=port] .tbl :is(.c3, .c4) .seat .ava { --s: 78px !important; } [data-l=port] .tbl.few .seat .ava { --s: 92px !important; } [data-l=port] .tbl .seat .minis { margin-top: -15px; }
+[data-l=port] .tbl .boards:not(.m6, .n2) { --ar: 1.56; } [data-l=port] .tbl .boards:not(.m6, .n2) .board { gap: 4px; } [data-l=port] .tbl:not([data-b=oval]) .boards:not(.m6, .n2) :is(.card, .slot) { --w: min(calc((100cqw - 26px) / 5), 11.4cqh, 88px); } [data-l=port] .tbl .mid { padding-inline: 5px; }
+[data-l=port] .tbl .mine { --me: 78px; --mw: min(calc((100cqw - 196px) / 2), calc((100cqh - 455px) / 1.4), 116px); }
+
+/* своя ставка: ползунок и быстрые суммы, сама сумма стоит на кнопке */
+.tbl .acts .raise.raise { grid-template-columns: 40px minmax(0, 1fr) 40px; gap: 8px 12px; align-items: center; padding: 10px 12px 12px; bottom: calc(100% + 2px); } .tbl .acts .raise .ic { width: 40px; height: 40px; border-radius: 50%; background: var(--fill); } .tbl .acts .raise .slide { grid-row: 1; grid-column: 2; height: 40px; } .tbl .acts .raise .ic ~ .ic { grid-column: 3; grid-row: 1; } .tbl .acts .raise .presets { grid-column: 1 / -1; grid-row: 2; }
+.acts.raising .abtn.up { font-size: 20px !important; } :is([data-l=desk], [data-l=land]) .tbl .acts .raise.raise { bottom: calc(100% + 30px); } [data-l=land] .tbl .acts .raise.raise { padding: 6px 10px 8px; gap: 5px 12px; }
+
+/* низкий экран: всё ужимается, чтобы банк не прятался за картами */
+@container (max-height: 610px) and (max-width: 500px) { [data-l=port] .tbl .seat .ava, [data-l=port] .tbl :is(.c3, .c4) .seat .ava { --s: 56px !important; } [data-l=port] .tbl.few .seat .ava { --s: 66px !important; } [data-l=port] .tbl .mine { --me: 56px; } [data-l=port] .acts.acts, [data-l=port] .acts.acts.idle { min-height: 88px; gap: 5px; padding-bottom: 6px; } [data-l=port] .abtn { height: 46px; } [data-l=port] .tbl .boards:not(.m6, .n2) { --ar: 1.45; } [data-l=port] .tbl .bw { gap: 4px; } [data-l=port] .tbl .mid { gap: 5px; padding-block: 2px 4px; } }
+[data-l=port] .tbl[data-m=silly] .mine { --mw: clamp(66px, calc((100cqh - 525px) / 1.4), min(calc((100cqw - 196px) / 2), 116px)); }
+@container (max-height: 720px) and (max-width: 500px) { [data-l=port] .tbl[data-m=silly] .mine { --me: 62px; } [data-l=port] .tbl[data-m=silly] .self .stack { font-size: 24px; } [data-l=port] .tbl[data-m=silly] .boards.n2 :is(.card, .slot) { --w: 6.7cqh; } }
+@container (max-height: 610px) and (max-width: 500px) { [data-l=port] .tbl[data-m=silly] .mine { --me: 52px; } [data-l=port] .tbl[data-m=silly]:not([data-b=oval]) .boards:not(.n2, .m6) :is(.card, .slot) { --w: 7.4cqh; } [data-l=port] .tbl[data-m=silly] .boards.n2 :is(.card, .slot) { --w: 5.8cqh; } }
