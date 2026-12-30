@@ -68,20 +68,23 @@ const fold = (v) => run('act', { a: 'fold', hand: v.hand });
 // Карты едут за пальцем только вверх, вбок не сдвигаются. Смахнули вверх, значит Fold
 const NEED = 70;
 function Hand2({ v, me, peek, children }) {
-  const el = useRef(), tag = useRef(), p = useRef(null), ok = S.me.prefs.swipe !== false && canFold(v, me);
+  const el = useRef(), tag = useRef(), p = useRef(null), tap = useRef(null), ok = S.me.prefs.swipe !== false && canFold(v, me);
   // Раздача, в которую сели уже без карт, или Fold по времени
   useLayoutEffect(() => { const h = el.current; if (h.dataset.gone && h.dataset.gone !== String(v.hand)) delete h.dataset.gone; if (me.folded && me.inHand) tossMine(v, '', h.dataset.was !== String(v.hand)); else h.dataset.was = v.hand; }, [v.hand, me.folded, me.inHand]);
   const say = (up) => { const k = up > NEED ? 'go' : up > 14 ? 'near' : ''; if (tag.current.dataset.k !== k) { tag.current.dataset.k = k; tag.current.textContent = k === 'go' ? 'Отпустите: Fold' : 'Fold'; if (k === 'go') buzz(12); } };
   const at = (e) => { const q = p.current, a = (e.clientX - q.x) / q.z, b = (e.clientY - q.y) / q.z; return isTurned() ? [b, a] : [a, -b]; };
-  const down = (e) => { peek?.(true); if (!ok || e.button || v.swap || el.current.dataset.gone) return; const r = el.current.getBoundingClientRect(); p.current = { x: e.clientX, y: e.clientY, t: e.timeStamp, z: isTurned() ? 1 : r.width / el.current.offsetWidth || 1 }; el.current.getAnimations().forEach((x) => x.cancel()); el.current.setPointerCapture(e.pointerId); };
+  const down = (e) => { peek?.(true); tap.current = e.button || v.swap ? null : [e.clientX, e.clientY, e.timeStamp]; if (!ok || e.button || v.swap || el.current.dataset.gone) return; const r = el.current.getBoundingClientRect(); p.current = { x: e.clientX, y: e.clientY, t: e.timeStamp, z: isTurned() ? 1 : r.width / el.current.offsetWidth || 1 }; el.current.getAnimations().forEach((x) => x.cancel()); el.current.setPointerCapture(e.pointerId); };
   const move = (e) => { if (!p.current) return; let [, up] = at(e); up = up < 0 ? up * 0.12 : up > 170 ? 170 + (up - 170) * 0.3 : up; el.current.style.transform = `translateY(${-up}px)`; say(up); };
   const end = (e) => {
-    peek?.(false);
+    // Короткое касание без движения открывает комбинации, удержание и смахивание работают как раньше
+    peek?.(false); const q = tap.current; tap.current = q && e.type === 'pointerup' && e.timeStamp - q[2] < 300 && Math.hypot(e.clientX - q[0], e.clientY - q[1]) < 9;
     if (!p.current) return; const h = el.current, [dx, up] = at(e), quick = up > 34 && up > Math.abs(dx) && up / Math.max(1, e.timeStamp - p.current.t) > 0.55, from = h.style.transform; p.current = null; say(0);
     if (e.type === 'pointerup' && (up > NEED || quick) && canFold(v, me)) { tossMine(v, from); return fold(v); }
     h.style.transform = ''; if (from && !calm.matches) h.animate([{ transform: from }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3, 1.45, .45, 1)' });
   };
-  return <><div ref={el} class={`hand ${ok ? 'can' : ''}`} onPointerDown={down} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>{children}</div><span class="pulltag" ref={tag} data-k="" aria-hidden="true">Fold</span></>;
+  // Открываем по click, а не по отпусканию: иначе тот же click попал бы в затемнение и сразу закрыл лист
+  const click = () => { if (tap.current === true) open('help', { mode: 'mine' }); tap.current = null; };
+  return <><div ref={el} onClick={click} class={`hand ${ok ? 'can' : ''}`} onPointerDown={down} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>{children}</div><span class="pulltag" ref={tag} data-k="" aria-hidden="true">Fold</span></>;
 }
 function Actions({ v, me, time }) {
   const L = v.legal, [raise, setRaise] = useState(false), [to, setTo] = useState(0), [busy, setBusy] = useState(false), [sure, setSure] = useState(''), born = useRef(0);

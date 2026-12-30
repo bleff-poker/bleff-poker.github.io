@@ -3,7 +3,7 @@ import { EyeOff, Smile, Sparkle, Hash, UserPlus, Check, Timer, SpadeLine, Chevro
 import { useS, useData, useShown, S, set, run, call, fmt, toast, plural, sync, party, away, LOCAL } from './store.js';
 import { still, foldFx } from './fx.js';
 import { canVibrate, apple } from './hap.js';
-import { TablePick, tableOf, Slide, affordable, Ava, AVAS, Hero, Ring, Bar, Card, Coin, Count, Done, Fan, Li, Num, Row, RuleTile, Seg, Sheet, PCard, Pic, Plus2, REACT, Emo, myReacts, LIMIT, Stakes, Sum, Switch, Logo, open, close, short } from './ui.jsx';
+import { Rk, TablePick, tableOf, Slide, affordable, Ava, AVAS, Hero, Ring, Bar, Card, Coin, Count, Done, Fan, Li, Num, Row, RuleTile, Seg, Sheet, PCard, Pic, Plus2, REACT, Emo, myReacts, LIMIT, Stakes, Sum, Switch, Logo, open, close, short } from './ui.jsx';
 import { ChatBox, copy } from './table.jsx';
 
 const Img = ({ n, class: k = '' }) => <img class={`im ${k}`} src={`./img/${n}.webp`} alt="" draggable={false} decoding="sync" />;
@@ -227,10 +227,10 @@ export const SUBS = { stats: 'Статистика', ach: 'Награды', hist
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 export const SubPage = ({ id }) => { const P = { stats: Stats, ach: Achs, hist: Hist, set: Settings }[id]; return <div class="page subp"><P /></div>; };
 const Me = () => { const me = useS().me; return <div class="idc"><button type="button" class="ida" aria-label="Изменить имя и аватар" onClick={() => open('name')}><Ava ava={me.ava} s={60} /><h2>{me.name}{me.plus > 0 && <Plus2 />}</h2><Pencil size={20} class="pen" /></button>
-  <button type="button" class="rk" aria-label="Все ранги" onClick={() => open('ranks')}><span class="lv"><b>{me.rank}</b><small>{me.rankNext}</small></span><Bar v={me.xp} n={me.xpNeed} /><small>Ещё {fmt(me.xpNeed - me.xp)} опыта и приз {fmt(me.lvlPrize)}</small></button></div>; };
+  <button type="button" class="rk" aria-label="Все ранги" onClick={() => open('ranks')}><Rk level={me.level} s={64} /><span class="rkb"><span class="lv"><b>{me.rank}</b><small>{me.rankNext}</small></span><Bar v={me.xp} n={me.xpNeed} /><small>Ещё {fmt(me.xpNeed - me.xp)} опыта и приз {fmt(me.lvlPrize)}</small></span></button></div>; };
 function Ranks() {
   const s = useS(), me = s.me, L = s.info.ranks, at = L.findLastIndex((r) => r.level <= me.level);
-  return <Sheet title="Ранги" tall><ol class="ranks">{L.map((r, i) => <li key={r.level} class={i === at ? 'cur' : i < at ? 'was' : ''}><i>{i < at ? <Check size={16} /> : i + 1}</i><span><b>{r.name}</b>{i === at && <small>Вы здесь</small>}</span><em>{i > at ? `${fmt(r.xp)} опыта` : ''}</em></li>)}</ol><small class="mut note">Опыт идёт за каждую раздачу и победу{me.plus ? ', с Plus вдвое' : ''}.</small></Sheet>;
+  return <Sheet title="Ранги"><ol class="ranks">{L.map((r, i) => <li key={r.level} class={i === at ? 'cur' : i < at ? 'was' : ''}><Rk i={i} s={50} /><span><b>{r.name}</b>{i === at && <small>Вы здесь</small>}</span><em>{i > at ? `${fmt(r.xp)} опыта` : i < at ? <Check size={20} /> : ''}</em></li>)}</ol><small class="mut note">Опыт идёт за каждую раздачу и победу{me.plus ? ', с Plus вдвое' : ''}.</small></Sheet>;
 }
 const Hd = ({ t, k, e }) => <button type="button" class="hd" onClick={() => set({ sub: k })}><h2>{t}</h2><small>{e || 'Все'}</small><ChevronRight size={18} /></button>;
 // Пока нечего считать, показываем ближайшие цели и сколько до них осталось
@@ -392,7 +392,7 @@ function Player({ id, bot, f }) {
   // Имя и лицо уже известны из списка, остальное приходит следом
   if (!p) return <Sheet title={f?.name || 'Игрок'}><div class="center pl"><Hero ava={f?.ava || 0} on={f?.online ?? f?.on} /><span class="lvl">&nbsp;</span></div><div class="hold" /></Sheet>;
   const yes = p.friend === 'yes', can = s.table?.code || s.me.tour?.code;
-  return <Sheet title={p.name}><div class="center pl"><Hero ava={p.ava} on={p.online} /><span class="lvl">{p.rank}{p.plus && <Plus2 />}</span></div>
+  return <Sheet title={p.name}><div class="center pl"><Hero ava={p.ava} on={p.online} /><span class="lvl"><Rk level={p.level} s={34} />{p.rank}{p.plus && <Plus2 />}</span></div>
     {p.friend !== 'me' && <div class="actrow">{yes ? <Act i={Check} t="В друзьях" off /> : p.friend === 'sent' ? <Act i={Check} t="Заявка ушла" off /> : <Act i={UserPlus} t={p.friend === 'in' ? 'Принять' : 'В друзья'} onClick={() => run('addFriend', { id }, load)} />}<Act i={Chat} t="Написать" off={!yes} onClick={() => openDm(p)} /><Act i={Gift} t="Фишки" off={!yes} onClick={() => openDm(p, true)} /><Act i={SpadeLine} t="Позвать" off={!yes} onClick={() => (can ? run('invite', { id }, () => toast('Приглашение отправлено', 'good')) : open('create'))} /></div>}
     {p.friend !== 'me' && !yes && <small class="mut center">Сообщения, фишки и приглашения откроются, когда вы станете друзьями</small>}
     <dl class="six">{[[fmt(p.hands), plural(p.hands, 'раздача', 'раздачи', 'раздач')], [`${pct(p.wins, p.hands)}%`, 'побед'], [fmt(p.tourWins), plural(p.tourWins, 'турнир', 'турнира', 'турниров')]].map(([v, t]) => <div key={t}><dd>{v}</dd><dt>{t}</dt></div>)}</dl>
@@ -407,6 +407,8 @@ const Help = ({ back, mode }) => {
   const s = useS(), v = s.table, sh = mode === 'short' || v?.mode === 'short' || v?.rule?.id === 'short', list = COMBOS.slice(); if (sh) [list[3], list[4]] = [list[4], list[3]];
   const done = back && (() => set({ sheet: back }));
   if (HOW[mode]) return <Sheet title="Правила" m={mode} onClose={done}><Pages list={HOW[mode]} combos={<Combos list={list} />} /></Sheet>;
+  // Нажали на свои карты: только список, и в нём подсвечено то, что уже собрано
+  if (mode === 'mine') { const w = ((s.me.prefs.peek !== true && s.me.prefs.hint !== false && (v?.seats[v.you]?.combo || v?.hint)) || '').toLowerCase(); return <Sheet title="Комбинации"><Combos list={list} cur={w ? list.findIndex(([n]) => w.startsWith(n.toLowerCase().slice(0, 6))) : -1} /></Sheet>; }
   return <Sheet title={v ? 'Стол' : 'Комбинации'} onClose={done}>{v && <TablePick value={tableOf(s.me)} mode={v.mode} onChange={(b) => run('prefs', { bg: b })} />}{v?.rule && <div class="nowr"><RuleTile id={v.rule.id} s={64} /><span><b>{v.rule.name}</b><small>{v.rule.text}</small></span></div>}<Combos list={list} />{s.layout === 'desk' && <small class="mut keys"><kbd>F</kbd> Fold <kbd>C</kbd> Check или Call <kbd>R</kbd> Raise</small>}</Sheet>;
 };
 const Rules = ({ back }) => { const s = useS(), R = s.info.rules; return <Sheet title="Правила" m="silly" onClose={back && (() => set({ sheet: back }))}><Pages silly list={R.map((r) => [r.name, r.id, r.text])} won={s.me.stats.ruleIds || []} /></Sheet>; };

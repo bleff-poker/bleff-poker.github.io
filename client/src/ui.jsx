@@ -48,6 +48,8 @@ export const REACT = { ':ok:': ['👍', 'Класс'], ':ha:': ['😂', 'Сме�
   ':face:': ['e-face', 'Рука-лицо'], ':clown:': ['e-clown', 'Клоун'], ':fish:': ['e-fish', 'Рыба'], ':snail:': ['e-snail', 'Долго думаешь'], ':popcorn:': ['e-popcorn', 'Смотрю кино'], ':duck:': ['e-duck', 'Кря'], ':money:': ['e-money', 'Мешок денег'], ':tea:': ['e-tea', 'Подожду'] };
 export const MINE = [':ok:', ':ha:', ':hmm:', ':face:', ':fish:', ':popcorn:'], LIMIT = 6;
 export const myReacts = (me) => { const l = (me?.prefs.react || '').split(' ').filter((k) => REACT[k]); return l.length ? l.slice(0, LIMIT) : MINE; };
+// Эмблема ранга: у каждого звания своя вещь
+export const Rk = ({ level, i = S.info.ranks.findLastIndex((r) => r.level <= level), s = 44 }) => <span class="rke" style={{ '--s': `${s}px` }} aria-hidden="true"><img src={`./img/rk-${Math.max(0, i)}.webp`} alt="" draggable={false} decoding="async" /></span>;
 export const Emo = ({ k }) => { const i = REACT[k][0]; return <span class="em">{i.startsWith('e-') ? <img src={`./img/${i}.webp`} alt="" draggable={false} /> : i}</span>; };
 export const Say = ({ t }) => (REACT[t] ? <span class="react" role="img" aria-label={REACT[t][1]}><Emo k={t} /></span> : t);
 
