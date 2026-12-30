@@ -35,6 +35,7 @@ const FX = {
   raise: () => { chip(0.3, 0.26); rec('chips', 0.42, 0.24); }, allin: () => { tone(98, 0.7, 0.12, 0.1); rec('chips', 0.4, 0.34); rec('chips', 0.62, 0.3, 0.2); rec('chips', 0.84, 0.22, -0.2); },
   turn: (at = 0) => { tone(523, 0.32, 0.038, at); tone(784, 0.46, 0.031, at + 0.11); },
   win: () => { [523, 659, 784].forEach((f, i) => tone(f, 0.9, 0.026, 0.25 + i * 0.12)); rec('chips', 1.25, 0.3); rec('chips', 1.45, 0.24, 0.15); },
+  bell: () => [0, 0.13, 0.24].forEach((t, i) => { tone([2093, 2349, 2093][i], 0.3, 0.011, t); tone([3520, 3951, 3520][i], 0.18, 0.004, t); }),
   msg: () => tone(740, 0.16, 0.022), rule: () => { tone(392, 0.5, 0.03); tone(587, 0.7, 0.026, 0.14); },
 };
 export function beep(k, a) { if (on && ctx?.state === 'running') try { FX[k](a); } catch { /* звук необязателен */ } }

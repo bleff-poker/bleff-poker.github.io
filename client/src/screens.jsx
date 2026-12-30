@@ -3,12 +3,13 @@ import { EyeOff, Smile, Sparkle, Hash, UserPlus, Check, Timer, SpadeLine, Chevro
 import { useS, useData, useShown, S, set, run, call, fmt, toast, plural, sync, party, away, LOCAL } from './store.js';
 import { still, foldFx } from './fx.js';
 import { canVibrate, apple } from './hap.js';
+import { beep } from './sound.js';
 import { Rk, TablePick, tableOf, RoomPic, roomOf, Slide, affordable, Ava, AVAS, Hero, Ring, Bar, Card, Coin, Count, Done, Fan, Li, Num, Row, RuleTile, Seg, Sheet, PCard, Pic, Plus2, REACT, Emo, myReacts, LIMIT, Stakes, Sum, Switch, Logo, open, close, short } from './ui.jsx';
 import { ChatBox, copy } from './table.jsx';
 
 const Img = ({ n, class: k = '' }) => <img class={`im ${k}`} src={`./img/${n}.webp`} alt="" draggable={false} decoding="sync" />;
 // Картинки для окон берём заранее, чтобы окно открывалось сразу целым
-setTimeout(() => ['chip-4', ...Array.from({ length: AVAS }, (_, i) => `a-${i}-0`), 'duel-l', 'duel-r'].forEach((n) => { new Image().src = `./img/${n}.webp`; }), 1500);
+setTimeout(() => ['chip-4', ...Array.from({ length: AVAS }, (_, i) => `a-${i}-0`), 'duel-l', 'duel-r', 'peek', 'm-short'].forEach((n) => { new Image().src = `./img/${n}.webp`; }), 1500);
 
 const clock = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 function Left({ c }) { const box = useShown(), [, t] = useState(0); useEffect(() => { const i = setInterval(() => box.on && t((x) => x + 1), 1000); return () => clearInterval(i); }, []); return <>{clock(c.startIn - (performance.now() - S.toursAt))}</>; }
@@ -27,9 +28,21 @@ const Medal = ({ id, s = 64 }) => { const m = MEDAL[id] || 'chip-0'; return <spa
 const Goofy = ({ t }) => <span class="goofy">{[...t].map((c, i) => <i key={i} style={{ '--i': i }}>{c}</i>)}</span>;
 const DECK = ['classic', 'silly', 'short', 'duel'];
 const nick = (n) => n.replace('Короткая колода', 'Короткая');
-const ModeFace = ({ id, name }) => <><span class="mt"><b class="nm">{id === 'silly' ? <Goofy t={name} /> : nick(name)}</b><small>{MODE[id]}</small></span>{id === 'duel' ? <><span class="duelists" aria-hidden="true"><Img n="duel-l" /><Img n="duel-r" /></span><em class="soon">Скоро</em></> : <Pic id={id} />}</>;
+const ModeFace = ({ id, name }) => <><span class="mt"><b class="nm">{id === 'silly' ? <Goofy t={name} /> : nick(name)}</b><small>{MODE[id]}</small></span>{id === 'duel' ? <><span class="duelists" aria-hidden="true"><Img n="duel-l" /><Img n="duel-r" /></span><em class="soon">Скоро</em></> : id === 'silly' ? <Pic id={id} /> : <Img n={`m-${id}`} class="hnd" />}</>;
 // На телефоне режимы листаются по одному, на большом экране лежат рядом. Первым открывается тот, в который играли последним
 const LAST = 'bleff-mode', lastMode = () => { try { return Math.max(0, DECK.indexOf(localStorage.getItem(LAST))); } catch { return 0; } };
+// Шут подсматривает из-за края и зовёт к себе, пока «Дурацкий» ни разу не открывали. Потом заглядывает раз за визит
+const MET = 'bleff-jester'; let peeked = 0;
+function Peek({ go }) {
+  const [on, setOn] = useState(false), box = useRef();
+  useEffect(() => {
+    let met; try { met = localStorage.getItem(MET); } catch { /* не запомнили */ }
+    if (met && peeked) return; let t;
+    const show = () => { if (S.sheet || document.hidden) { t = setTimeout(show, 4000); return; } peeked++; setOn(true); t = setTimeout(hide, 5200); }, hide = () => { setOn(false); if (!met) t = setTimeout(show, 16000); };
+    t = setTimeout(show, peeked ? 6000 : 1700); return () => clearTimeout(t);
+  }, []);
+  return <div class={`peek ${on ? 'on' : ''}`} ref={box}><button type="button" tabIndex={on ? 0 : -1} aria-hidden={!on} aria-label="Показать Дурацкий режим" onClick={() => { setOn(false); beep('bell'); go(); }}><i>Псс, сюда</i><Img n="peek" /></button></div>;
+}
 function Deck() {
   const s = useS(), el = useRef(), [at, setAt] = useState(lastMode), flat = () => el.current.scrollWidth <= el.current.clientWidth + 2;
   const stepOf = () => el.current.children[1].offsetLeft - el.current.children[0].offsetLeft;
@@ -37,10 +50,25 @@ function Deck() {
   const draw = () => { const d = el.current; if (!d) return; const max = d.scrollWidth - d.clientWidth, x = d.scrollLeft, w = stepOf(); setAt(max > 2 && x > max - 4 ? DECK.length - 1 : max > 2 ? Math.min(DECK.length - 1, Math.round(x / w)) : 0); [...d.children].forEach((c, i) => c.style.setProperty('--p', max > 2 ? Math.max(-1, Math.min(1, (Math.min(i * w, max) - x) / w)).toFixed(3) : 0)); };
   const go = (i, how = 'smooth') => el.current.scrollTo({ left: i * stepOf(), behavior: how });
   useLayoutEffect(() => { if (!flat()) go(lastMode(), 'instant'); draw(); const o = new ResizeObserver(draw); o.observe(el.current); return () => o.disconnect(); }, []);
-  const tap = (id, soon) => { if (soon) return open('duel'); try { localStorage.setItem(LAST, id); } catch { /* не запомнили */ } set({ mode: id }); open('sit', { id }); };
+  const tap = (id, soon) => { if (soon) return open('duel'); try { localStorage.setItem(LAST, id); } catch { /* не запомнили */ } set({ mode: id }); if (id === 'silly') try { localStorage.setItem(MET, 1); } catch { /* не запомнили */ } open('sit', { id }); };
   return <section class="modes" aria-label="Режимы"><div class="deck" ref={el} onScroll={draw}>{DECK.map((id) => { const { name, soon } = s.info.modes[id]; return <button type="button" key={id} data-m={id} class="mode" onClick={() => tap(id, soon)} aria-label={soon ? `${name}, скоро. Что известно` : `Играть: ${name}`}><ModeFace id={id} name={name} />{!soon && <span class="mgo" aria-hidden="true">Играть</span>}</button>; })}</div>
+    {at === 0 && <Peek go={() => go(1)} />}
     <div class="mdots">{DECK.map((id, i) => <button type="button" key={id} aria-label={nick(s.info.modes[id].name)} aria-current={i === at || undefined} onClick={() => go(i)}><i /></button>)}</div></section>;
 }
+// Два маленьких окна: загадка на сегодня и правило, с которого сегодня начинаются «Дурацкие» столы
+const Today = () => { const { guess: g, ruleDay: r } = S.me, done = g.win !== undefined, R = S.info.rules.find((x) => x.id === r); return <section class="today">
+  <button type="button" class="tdy gs" onClick={() => open('riddle')}><span class="duoh" aria-hidden="true">{g.hands.map((h, i) => <span key={i} class={done && g.win !== i ? 'off' : ''}>{h.map((c) => <Card key={c} c={c} />)}</span>)}</span><b>Кто победил?</b><small>{!done ? <>Угадайте, <em>+{fmt(g.prize)}</em></> : g.pick === g.win ? 'Верно. Завтра новая' : 'Мимо. Завтра новая'}</small></button>
+  <button type="button" class="tdy rl" onClick={() => open('ruleday')}><RuleTile id={r} s={86} /><b>{R.name}</b><small>Дурацкое правило</small></button></section>; };
+const Cup = () => { const f = S.tours?.free, my = S.me.tour; if (!f) return null; return <section class="cupd"><button type="button" class="cm" onClick={() => set({ tab: 'tours', dir: '' })} aria-label="Открыть турниры"><Img n="cup-1" /><span class="lt"><small>Бесплатный турнир</small><b>{fmt(f.fund)} фишек</b><small class="tm">{f.in ? 'Ваш старт' : 'Старт'} через <Left c={f} /></small></span></button>{f.in ? <button type="button" class="btn sm" onClick={() => run('tourLeave')}>Отменить</button> : <button type="button" class="btn sm wh" disabled={!!my} onClick={() => run('tourJoin', { id: f.id })}>Участвую</button>}</section>; };
+function Riddle() {
+  const g = useS().me.guess, done = g.win !== undefined, [busy, setBusy] = useState(false), lit = done ? g.five[g.win] : [];
+  const pick = (i) => { if (done || busy) return; setBusy(true); beep('lift'); call('guess', { pick: i }).then((r) => { if (r.got) { won(r); beep('win'); } }, () => {}).finally(() => setBusy(false)); };
+  const C = ({ c }) => <Card c={c} hit={lit.includes(c)} dim={done && !lit.includes(c)} />;
+  return <Sheet title="Кто победил?" cta={done ? <button type="button" class="btn pri big" onClick={() => open('sit', { id: 'classic' })}>Играть</button> : <p class="rdn">{busy ? ' ' : <span>Выберите руку, приз <b>+{fmt(g.prize)}</b></span>}</p>}>
+    <div class={`riddle ${done ? 'done' : ''}`}><div class="rb" aria-label="Общие карты">{g.board.map((c) => <C key={c} c={c} />)}</div>
+      <div class="rh">{g.hands.map((h, i) => <button type="button" key={i} disabled={done} onClick={() => pick(i)} class={done ? (i === g.win ? 'w' : 'l') : ''} aria-label={`Рука ${i + 1}`}><span>{h.map((c) => <C key={c} c={c} />)}</span>{done && <><b>{g.names[i]}</b><small>{i === g.pick ? (i === g.win ? 'Вы угадали' : 'Ваш ответ') : i === g.win ? 'Победила' : ' '}</small></>}</button>)}</div></div></Sheet>;
+}
+const RuleDay = () => { const s = useS(), r = s.info.rules.find((x) => x.id === s.me.ruleDay); return <Sheet title="Правило дня" m="silly" cta={<div class="duo2"><button type="button" class="btn big" onClick={() => open('rules', { back: { k: 'ruleday' } })}>Все правила</button><button type="button" class="btn pri big" onClick={() => { set({ mode: 'silly' }); open('sit', { id: 'silly' }); }}>Играть</button></div>}><div class="pages"><div class="pg rday"><Face pic={r.id} silly s={150} /><h3>{r.name}</h3><p>{r.text}</p></div></div></Sheet>; };
 export function Play() {
   const s = useS(), me = s.me;
   return <div class="page play">
@@ -48,6 +76,8 @@ export function Play() {
     <div class="aside">
       {me.refill.ok && <section class="promo"><Art n="coin_multiple" s={36} /><span class="lt"><b>Фишки кончились</b><small>2 000 каждый час</small></span><button type="button" class="btn pri sm" disabled={me.refill.inMs > 0} onClick={refill}>{me.refill.inMs > 0 ? `${Math.ceil(me.refill.inMs / 60000)} мин` : 'Взять'}</button></section>}
       {me.daily.ready && <section class="promo"><Art n="gift" s={36} /><span class="lt"><b>Бонус дня</b><Days /></span><button type="button" class="btn pri sm" onClick={daily}>+{fmt(me.daily.list[me.daily.streak % 7])}</button></section>}
+      <Today />
+      <Cup />
       <Quests />
     </div>
   </div>;
@@ -491,7 +521,7 @@ export function Sheets() {
   if (s.tourEnd) return <TourEnd e={s.tourEnd} />;
   if (s.invite) { const i = s.invite, done = () => set({ invite: null }); return <Sheet title="Приглашение" onClose={done}><div class="center"><Fan id="classic" /><p><b>{i.from}</b> зовёт играть</p></div><div class="pair"><button type="button" class="btn" onClick={done}>Не сейчас</button><button type="button" class="btn pri" onClick={() => { run('join', { code: i.code }, (r) => { close(); if (r.tour) set({ tab: 'tours' }); }); done(); }}>Войти</button></div></Sheet>; }
   if (!sh) return null;
-  const V = { emotes: Emotes, duel: Duel, ranks: Ranks, sit: Sit, stat: Stat, wallet: Wallet, pack: Pack, plus: PlusSheet, ach: AchCard, item: Item, create: CreateTable, tourCreate: TourCreate, join: Join, name: Name, quit: Quit, erase: Erase, support: Support, pass: Pass, login: Login, player: Player, invite: Invite, help: Help, rules: Rules, exit: Exit, dm: Dm, add: AddFriend, chat: ChatSheet }[sh.k];
+  const V = { riddle: Riddle, ruleday: RuleDay, emotes: Emotes, duel: Duel, ranks: Ranks, sit: Sit, stat: Stat, wallet: Wallet, pack: Pack, plus: PlusSheet, ach: AchCard, item: Item, create: CreateTable, tourCreate: TourCreate, join: Join, name: Name, quit: Quit, erase: Erase, support: Support, pass: Pass, login: Login, player: Player, invite: Invite, help: Help, rules: Rules, exit: Exit, dm: Dm, add: AddFriend, chat: ChatSheet }[sh.k];
   return <V key={sh.k + (sh.id || '')} {...sh} />;
 }
 const ChatSheet = () => <Sheet title="Чат" tall><ChatBox /></Sheet>;

@@ -44,6 +44,10 @@ export const SILLY = {
   queen: { name: 'Дама пик', make: () => ({ queen: true, text: 'Дама пик точно у кого-то на руках. На вскрытии она проигрывает всем.' }) },
 };
 
+// Правило дня: одно на всех. С него начинается каждый новый «Дурацкий» стол
+export const today = (t = Date.now()) => Math.floor((t + 5 * 3600e3) / 86400e3);
+export const dayRule = (d = today()) => { const k = Object.keys(SILLY); return k[(d * 8) % k.length]; };
+
 export function ruleFor(table) {
   const m = table.mode;
   if (m === 'omaha') return { id: '', hole: 4, boards: 1, omaha: true };
@@ -51,7 +55,10 @@ export function ruleFor(table) {
   if (m !== 'silly') return { id: '', hole: 2, boards: 1 };
   if (table.forceRule) return { hole: 2, boards: 1, id: table.forceRule, name: SILLY[table.forceRule].name, ...SILLY[table.forceRule].make() };
   // «Мешок» правил: пока не выпадут все, повторов не будет
-  if (!table.bag?.length) table.bag = process.env.RULES ? process.env.RULES.split(',').reverse() : shuffle(Object.keys(SILLY));
+  if (!table.bag?.length) {
+    const first = !table.bag; table.bag = process.env.RULES ? process.env.RULES.split(',').reverse() : shuffle(Object.keys(SILLY));
+    if (first && !process.env.RULES) { const d = dayRule(); table.bag = [...table.bag.filter((x) => x !== d), d]; }
+  }
   const id = table.bag.pop();
   return { hole: 2, boards: 1, id, name: SILLY[id].name, ...SILLY[id].make() };
 }

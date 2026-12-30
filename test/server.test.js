@@ -25,6 +25,7 @@ async function client(v) {
 function act(c) { const L = c.table?.legal; if (L && !c.busy) { c.busy = true; setTimeout(() => { c.busy = false; const t = c.table; if (t?.legal) c.call('act', { hand: t.hand, a: t.legal.toCall ? (Math.random() < .6 ? 'call' : 'fold') : 'check' }).catch(() => {}); }, 3); } }
 try {
   const a = await client('t1'), b = await client('t2');
+  { const g = a.me.guess, was = a.me.chips; assert.equal(g.win, undefined, 'ответ не должен уходить заранее'); await assert.rejects(a.call('guess', { pick: 5 }), /Выберите/); const r = await a.call('guess', { pick: 0 }); const m = (await a.call('sync')).me; assert.equal(r.got, m.guess.win === 0 ? g.prize : 0); assert.equal(m.chips, was + r.got); await assert.rejects(a.call('guess', { pick: 1 }), /уже/); }
   await a.call('name', { name: 'First', ava: 1 }); await b.call('name', { name: 'Second', ava: 2 });
   const patient = async (f) => { for (let i = 0; ; i++) try { return await f(); } catch (e) { if (i > 5 || !/Слишком часто/.test(e.message)) throw e; limited++; await sleep(1500); } };
   let limited = 0;

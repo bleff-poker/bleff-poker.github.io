@@ -9,7 +9,8 @@ import { Table } from './engine.js';
 import { Tour, SPEEDS } from './tour.js';
 import { BOTS } from './bots.js';
 import { RANKS, rankOf } from './ranks.js';
-import { OPEN, MODES, STAKES, SILLY } from './rules.js';
+import { OPEN, MODES, STAKES, SILLY, dayRule, today } from './rules.js';
+import { riddle } from './riddle.js';
 import { authList, authStart, authBack, authTake, PACKS, payOn, payNew, payGet } from './services.js';
 import { shuffle, unpack, comboName } from './cards.js';
 
@@ -91,7 +92,8 @@ const SHOP = {
 // Что игрок настраивает под себя. Темп ботов действует, только пока он за столом один живой
 const PREFS = ['sound', 'vibro', 'theme', 'four', 'hint', 'bg', 'suit', 'sure', 'swipe', 'emo', 'lefty', 'calm', 'wake', 'peek', 'pace', 'deco'];
 const PACE = { slow: 1.7, fast: 0.4 };
-const day = (t = Date.now()) => Math.floor((t + 5 * 3600e3) / 86400e3);
+const day = today, GUESS = 500;
+const guessView = (u) => { const r = riddle(day()), g = u.data.guess, done = g?.d === r.d; return { board: r.board, hands: r.hands, prize: GUESS, ...(done && { pick: g.pick, win: r.win, names: r.names, five: r.five }) }; };
 const week = () => Math.floor((day() + 3) / 7);
 // Характер бота для карточки: доверчивость, напор, блеф — от 1 до 5
 const styleOf = (b) => { const k = (v, a, z) => Math.max(1, Math.min(5, 1 + Math.round(((v - a) / (z - a)) * 4))); return [k(b.loose, -0.09, 0.12), k(b.aggr, 0.2, 0.85), k(b.bluff, 0.02, 0.2)]; };
@@ -157,7 +159,7 @@ function meView(u) {
     ach: Object.entries(ACH).map(([id, a]) => ({ id, ...a, n: Math.min(a.need, D.ach[id]?.n || 0), got: !!D.ach[id]?.got })),
     week: D.week.k === week() ? D.week.n : 0, giftLeft: Math.max(0, giftDay(u) - (D.gift.d === d ? D.gift.s : 0)), plus: isPlus(u) ? D.plus.till : 0, trialUsed: !!D.plus, toursLeft: toursLeft(u),
     unread: Q.unread.all(u.id).reduce((a, x) => a + x.n, 0), requests: Q.friends.all(u.id, u.id).filter((f) => f.b === u.id && !f.ok).length,
-    tour: r.tour?.card(u.id) || null, inTable: !!r.table,
+    tour: r.tour?.card(u.id) || null, inTable: !!r.table, guess: guessView(u), ruleDay: dayRule(),
   };
 }
 const pushMe = (u) => { if (online(u.id)) push(u.id, { t: 'me', me: meView(u) }); };
@@ -402,6 +404,7 @@ const API = {
 
   daily: (u) => { const D = u.data, d = day(); if (D.daily >= d) fail('Сегодня бонус уже получен'); D.streak = D.daily === d - 1 ? (D.streak % 7) + 1 : 1; D.daily = d; const p = DAILY[D.streak - 1] * (isPlus(u) ? 2 : 1); u.chips += p; move(u, 'Бонус дня', p); save(u); pushMe(u); return { got: p }; },
   refill: (u) => { if (u.chips + u.escrow + u.entry >= 1000) fail('Подъёмные доступны, когда осталось меньше 1000 фишек'); if (u.data.refill > Date.now()) fail('Подъёмные ещё не готовы'); u.data.refill = Date.now() + 3600e3; u.chips += 2000; move(u, 'Помощь новичку', 2000); save(u); pushMe(u); return { got: 2000 }; },
+  guess: (u, { pick }) => { const r = riddle(day()); if (pick !== 0 && pick !== 1) fail('Выберите руку'); if (u.data.guess?.d === r.d) fail('Сегодня вы уже отвечали'); u.data.guess = { d: r.d, pick }; const got = pick === r.win ? GUESS : 0; if (got) { u.chips += got; move(u, 'Раздача дня', got); } save(u); pushMe(u); return { got }; },
   quest: (u, { id }) => { const q = quests(u).find((x) => x.id === id); if (!q || q.got || q.n < QUESTS[id].need) fail('Задание ещё не выполнено'); q.got = true; u.chips += QUESTS[id].prize; move(u, 'Задание', QUESTS[id].prize); save(u); pushMe(u); return { got: QUESTS[id].prize }; },
   achieve: (u, { id }) => { const a = Object.hasOwn(ACH, id) && u.data.ach[id]; if (!a || a.got || a.n < ACH[id].need) fail('Награда ещё не открыта'); a.got = true; u.chips += ACH[id].prize; move(u, `Награда «${ACH[id].name}»`, ACH[id].prize); save(u); pushMe(u); return { got: ACH[id].prize }; },
   buy: (u, { id }) => { const it = Object.hasOwn(SHOP, id) && SHOP[id]; if (!it) fail('Нет такого товара'); if (it.plus) { if (!isPlus(u)) fail('Это входит в BLEFF Plus'); } else if (!u.data.items.includes(id)) { if (u.chips < it.price) fail('Не хватает фишек'); u.chips -= it.price; u.data.items.push(id); if (it.price) move(u, `${{ back: 'Рубашка', face: 'Вид карт', toss: 'Сброс карт', room: 'Тема' }[id.split(':')[0]]} «${it.name}»`, -it.price); } const [k, v] = id.split(':'); u.data[k] = v; save(u); const t = R(u.id).table; if (t && k !== 'face' && k !== 'room') { t.seats[t.seatOf(u.id)][k] = v; t.changed(); } pushMe(u); },
