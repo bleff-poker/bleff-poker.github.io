@@ -7,7 +7,7 @@ import { setSound, unlock } from './sound.js';
 import { setVibro } from './hap.js';
 import { TableScreen } from './table.jsx';
 import { Play, Tours, Friends, Cabinet, Shop, Sheets, Welcome, SUBS, SubPage } from './screens.jsx';
-import { Ava, AVAS, Coin, Logo, Plus2 as PlusTag, Burst, Count, LIVE, BEND, glass, open, turned } from './ui.jsx';
+import { Ava, AVAS, Coin, Logo, Plus2 as PlusTag, Burst, Count, LIVE, BEND, glass, open, turned, roomOf } from './ui.jsx';
 
 const TABS = [['tours', 'Турниры', Trophy, Tours], ['friends', 'Друзья', Users, Friends], ['play', 'Играть', SpadeLine, Play], ['shop', 'Магазин', Storefront, Shop], ['me', 'Кабинет', User, Cabinet]];
 const claims = (me) => (me.daily.ready ? 1 : 0) + (me.refill.ok && !me.refill.inMs ? 1 : 0);
@@ -121,7 +121,9 @@ function App() {
     document.querySelectorAll('[data-glass=tabs]').forEach((e) => { const c = getComputedStyle(e); for (const [k, v] of [['--lg-idle', '--mut'], ['--lg-accent', '--pri']]) if (e.style.getPropertyValue(k)) e.style.setProperty(k, c.getPropertyValue(v).trim()); });
     const t = setTimeout(() => delete el.dataset.swap, 260); return () => clearTimeout(t); }, [dark]);
   // Полоска над страницей в браузере телефона того же цвета, что и экран под ней
-  useEffect(() => { if (!s.ready) return; const c = getComputedStyle(document.querySelector('.tbl') || document.documentElement).getPropertyValue(tbl ? '--tb' : '--bg').trim(); document.querySelector('meta[name=theme-color]').content = c; }, [s.ready, dark, tbl, s.table?.mode, p.bg]);
+  const room = roomOf(s.me);
+  useLayoutEffect(() => { const d = document.documentElement.dataset; if (room === 'classic') delete d.room; else d.room = room; }, [room]);
+  useEffect(() => { if (!s.ready) return; const c = getComputedStyle(document.querySelector('.tbl') || document.documentElement).getPropertyValue(tbl ? '--tb' : '--bg').trim(); document.querySelector('meta[name=theme-color]').content = c; }, [s.ready, dark, tbl, s.table?.mode, p.bg, room]);
   useEffect(() => { setSound(p.sound !== false); setVibro(p.vibro !== false); }, [p.sound, p.vibro]);
   useEffect(() => { if (s.ready) leaveBoot(); else if (boot) boot.dataset.net = s.net; }, [s.ready, s.net]);
   return <div class={`host ${framed ? 'framed' : ''} ${big ? 'big' : ''}`}>

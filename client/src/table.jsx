@@ -182,8 +182,8 @@ export function TableScreen() {
     const take = () => { if (!off && !document.hidden) navigator.wakeLock.request('screen').then((x) => { if (off) x.release(); else l = x; }, () => {}); };
     take(); document.addEventListener('visibilitychange', take); return () => { off = true; l?.release(); document.removeEventListener('visibilitychange', take); };
   }, [s.me.prefs.wake]);
-  const look = tableOf(s.me), gold = look === 'gold', hint = quiet || shut ? '' : word; // до флопа старшую карту и так видно
-  return <main data-m={v.mode} data-b={gold ? 'oval' : look} ref={root} class={`tbl tone ${v.phase} ${few ? 'few' : ''} ${gold ? 'au' : ''} ${s.me.prefs.lefty ? 'lefty' : ''}`}>
+  const look = tableOf(s.me), hint = quiet || shut ? '' : word; // до флопа старшую карту и так видно
+  return <main data-m={v.mode} data-b={look} ref={root} class={`tbl tone ${v.phase} ${few ? 'few' : ''} ${s.me.prefs.lefty ? 'lefty' : ''}`}>
     <header class="thead">
       <button type="button" class="ic" data-flat="button" aria-label="Выйти из-за стола" onClick={() => (t || (me?.inHand && !me.folded && v.phase !== 'show' && v.phase !== 'idle') ? open('exit') : run('leave'))}><Door size={24} /></button>
       {!t && v.rule && (v.boards[0].length > 0 || v.phase === 'show') ? <div class="tinfo"><RuleTop v={v} key={v.hand} /></div> : <div class="tinfo"><h1>{t ? t.name : v.modeName}</h1><small>{t && <><b>{t.rank}</b> из {t.left}<i /></>}{fmt(v.sb)}/{fmt(v.bb)}{t && <><i /><Clock size={14} />{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</>}</small></div>}
@@ -192,7 +192,7 @@ export function TableScreen() {
       <button type="button" class="ic" data-flat="button" aria-label="Правила и комбинации" onClick={() => open('help')}><Help size={24} /></button>
       <button type="button" class="ic chatbtn" data-flat="button" aria-label={`Чат${s.unreadChat ? `, новых: ${s.unreadChat}` : ''}`} onClick={() => { set({ unreadChat: 0 }); open('chat'); }}><Chat size={24} />{s.unreadChat > 0 && <i class="badge">{Math.min(9, s.unreadChat)}</i>}</button>
     </header>
-    {(gold || look === 'oval') && <i class="rim" aria-hidden="true" />}
+    {look === 'oval' && <i class="rim" aria-hidden="true" />}
     <section class={`ledger c${others.length}`} aria-label="Соперники"><div class="lgl">{others.map((x, k) => <Seat k={k - (others.length - 1) / 2} key={x.id || x.bot + x.i} s={x} v={v} big={L === 'desk' ? 88 : L === 'land' ? 48 : few ? 92 : others.length < 5 ? 78 : 70} />)}</div></section>
     <section class="mid"><div class="potcol"><Pot v={v} /></div><div class="bw"><Board v={v} /></div></section>
     <section class="foot"><Actions v={v} me={me} time={myst ? { v: myv, k: mykey, st: myst } : null} /></section>

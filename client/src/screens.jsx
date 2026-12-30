@@ -3,7 +3,7 @@ import { EyeOff, Smile, Sparkle, Hash, UserPlus, Check, Timer, SpadeLine, Chevro
 import { useS, useData, useShown, S, set, run, call, fmt, toast, plural, sync, party, away, LOCAL } from './store.js';
 import { still, foldFx } from './fx.js';
 import { canVibrate, apple } from './hap.js';
-import { Rk, TablePick, tableOf, Slide, affordable, Ava, AVAS, Hero, Ring, Bar, Card, Coin, Count, Done, Fan, Li, Num, Row, RuleTile, Seg, Sheet, PCard, Pic, Plus2, REACT, Emo, myReacts, LIMIT, Stakes, Sum, Switch, Logo, open, close, short } from './ui.jsx';
+import { Rk, TablePick, tableOf, RoomPic, roomOf, Slide, affordable, Ava, AVAS, Hero, Ring, Bar, Card, Coin, Count, Done, Fan, Li, Num, Row, RuleTile, Seg, Sheet, PCard, Pic, Plus2, REACT, Emo, myReacts, LIMIT, Stakes, Sum, Switch, Logo, open, close, short } from './ui.jsx';
 import { ChatBox, copy } from './table.jsx';
 
 const Img = ({ n, class: k = '' }) => <img class={`im ${k}`} src={`./img/${n}.webp`} alt="" draggable={false} decoding="sync" />;
@@ -90,7 +90,7 @@ function PlusSheet() {
       <section><h3>Только в Plus</h3><div class="pgrid">
         <figure><span class="pbox"><Card c={45} face="holo" k="lg" /></span><figcaption><b>Голограмма</b><small>Лицо карт</small></figcaption></figure>
         <figure><span class="pbox"><TossDemo id="midas" /></span><figcaption><b>Мидас</b><small>Сброс карт</small></figcaption></figure>
-        <figure><span class="pbox"><span class="tv tone au" data-b="oval" data-m="classic"><i class="rim" /><span><i /><i /><i /></span><u /></span></span><figcaption><b>Золото</b><small>Стол</small></figcaption></figure>
+        <figure><span class="pbox"><RoomPic k="gold" /></span><figcaption><b>Золото</b><small>Тема</small></figcaption></figure>
         <figure><span class="pbox"><strong class="gold">{me.name}</strong></span><figcaption><b>Золотое имя</b><small>Видят все за столом</small></figcaption></figure>
       </div><small class="mut">И три рубашки: «Медуза», «Золотая» и BLEFF</small></section>
       <section><table class="ptab"><thead><tr><th /><th>Обычно</th><th>Plus</th></tr></thead><tbody>{rows.map(([t, a, b]) => <tr key={t}><th scope="row">{t}</th><td>{a}</td><td>{b}</td></tr>)}</tbody></table><small class="mut">На карты и шансы подписка не влияет</small></section>
@@ -111,7 +111,7 @@ export function Shop() {
     <PlusCard />
     <section class="grp"><h2>Наборы фишек</h2><Packs /></section>
     <section class="grp free"><h2>Бонус каждый день</h2><Week /><div class="list"><Refill /></div></section>
-    {[['toss', 'Сброс карт'], ['back', 'Рубашка карт'], ['face', 'Лицо карт']].map(([k, t]) => <section class="grp" key={k}><h2>{t}</h2>{k === 'toss' && <p class="mut lead">Так ваши карты уходят со стола на Fold. Видят все соперники</p>}<div class={`goods g-${k}`}>{Object.entries(s.info.shop).filter(([id]) => id.startsWith(k)).map(([id, it]) => { const own = me.items.includes(id), on = me[k] === id.split(':')[1]; return <button type="button" key={id} aria-pressed={on} onClick={() => (own || (it.plus && me.plus) ? run('buy', { id }) : it.plus ? open('plus') : open('item', { id }))}><span class="gd">{good(id)}{on && <i class="tick"><Check size={16} /></i>}</span><b>{it.name}</b>{on ? <small>{{ toss: 'Выбран', back: 'Выбрана', face: 'Выбрано' }[k]}</small> : own ? <small>{{ toss: 'Ваш', back: 'Ваша', face: 'Ваше' }[k]}</small> : it.plus ? <Plus2 /> : <small class="sum"><Coin s={14} />{fmt(it.price)}</small>}</button>; })}</div></section>)}
+    {[['room', 'Темы'], ['toss', 'Сброс карт'], ['back', 'Рубашка карт'], ['face', 'Лицо карт']].map(([k, t]) => <section class="grp" key={k}><h2>{t}</h2>{k === 'toss' && <p class="mut lead">Так ваши карты уходят со стола на Fold. Видят все соперники</p>}<div class={`goods g-${k}`}>{Object.entries(s.info.shop).filter(([id]) => id.startsWith(k)).map(([id, it]) => { const own = owns(me, id, it), on = (k === 'room' ? roomOf(me) : me[k]) === id.split(':')[1]; return <button type="button" key={id} aria-pressed={on} onClick={() => pickItem(me, id, it)}><span class="gd">{good(id)}{on && <i class="tick"><Check size={16} /></i>}</span><b>{it.name}</b>{on ? <small>{{ room: 'Выбрана', toss: 'Выбран', back: 'Выбрана', face: 'Выбрано' }[k]}</small> : own ? <small>{{ room: 'Ваша', toss: 'Ваш', back: 'Ваша', face: 'Ваше' }[k]}</small> : it.plus ? <Plus2 /> : <small class="sum"><Coin s={14} />{fmt(it.price)}</small>}</button>; })}</div></section>)}
   </div>;
 }
 function Pack({ id }) {
@@ -293,7 +293,10 @@ function AchCard({ id }) {
   return <Sheet title={a.name} cta={a.got ? null : <button type="button" class="btn pri big" disabled={!ok} onClick={() => run('achieve', { id }, (r) => { won(r); close(); })}>{ok ? 'Забрать' : 'Приз'} {fmt(a.prize)}</button>}><div class="center achc"><Medal id={id} s={120} /><p>{a.text}</p>{a.got ? <Done /> : a.need > 1 && <><Bar v={a.n} n={a.need} /><small class="mut">{fmt(a.n)} из {fmt(a.need)}</small></>}</div></Sheet>;
 }
 const FC = { classic: 48, line: 45, bold: 41, press: 44, pop: 46, ink: 40, pixel: 49, giant: 45, deco: 48, kin: 48, holo: 45 };
-const good = (id, big) => { const [k, v] = id.split(':'); return k === 'toss' ? <TossDemo id={v} live={big} /> : k === 'back' ? <Card c={-1} back={v} k={big ? 'xl' : 'md'} /> : big ? <span class="trio">{[48, 45, 34].map((c) => <Card key={c} c={c} face={v} k="xl" />)}</span> : <Card c={FC[v] ?? 41} face={v} k="md" />; };
+// Нажатие на товар: своё надеваем, чужое открываем на покупку
+const owns = (me, id, it) => me.items.includes(id) || (!it.plus && !it.price);
+const pickItem = (me, id, it) => (owns(me, id, it) || (it.plus && me.plus) ? run('buy', { id }) : it.plus ? open('plus') : open('item', { id }));
+const good = (id, big) => { const [k, v] = id.split(':'); if (k === 'room') return <RoomPic k={v} big={big} />; return k === 'toss' ? <TossDemo id={v} live={big} /> : k === 'back' ? <Card c={-1} back={v} k={big ? 'xl' : 'md'} /> : big ? <span class="trio">{[48, 45, 34].map((c) => <Card key={c} c={c} face={v} k="xl" />)}</span> : <Card c={FC[v] ?? 41} face={v} k="md" />; };
 function Item({ id }) { const s = useS(), it = s.info.shop[id], no = s.me.chips < it.price; return <Sheet title={it.name} cta={<button type="button" class="btn pri big" disabled={no} onClick={() => run('buy', { id }, () => { close(); party(); })}>{no ? `Нужно ${fmt(it.price)} фишек` : `Купить за ${fmt(it.price)}`}</button>}><div class={`center show ${id.startsWith('toss') ? 'wide' : ''}`}>{good(id, true)}</div></Sheet>; }
 // В турнире вместо карт кубок за призовое место, без приза билет
 const cupOf = (x) => { const m = x.delta > 0 && /^([1-3]) место/.exec(x.note); return m && `cup-${m[1]}`; };
@@ -312,7 +315,8 @@ const Social = () => { const a = useS().info.auth, any = SVC.some(([k]) => a[k])
 function Settings() {
   const s = useS(), p = s.me.prefs, up = (d) => run('prefs', d), sw = (k, icon, label, def, sub) => <Switch icon={icon} label={label} sub={sub} value={def ? p[k] !== false : !!p[k]} onChange={(v) => up({ [k]: v })} />;
   return <div class="stack-v sets">
-    <section class="grp"><h2>Вид</h2><Seg label="Тема" value={p.theme || 'auto'} onChange={(v) => up({ theme: v })} options={[['light', <><Sun size={18} />Светлая</>], ['dark', <><Moon size={18} />Тёмная</>], ['auto', <><SunMoon size={18} />Авто</>]]} /></section>
+    <section class="grp"><h2>Вид</h2><Seg label="Тема" value={p.theme || 'auto'} onChange={(v) => up({ theme: v })} options={[['light', <><Sun size={18} />Светлая</>], ['dark', <><Moon size={18} />Тёмная</>], ['auto', <><SunMoon size={18} />Авто</>]]} />
+      <div class="rooms" role="radiogroup" aria-label="Цвет темы">{Object.entries(s.info.shop).filter(([id]) => id.startsWith('room:')).map(([id, it]) => <button type="button" role="radio" key={id} aria-checked={id === `room:${roomOf(s.me)}`} onClick={() => pickItem(s.me, id, it)}><RoomPic k={id.slice(5)} /><b>{it.name}</b>{owns(s.me, id, it) || (it.plus && s.me.plus) ? null : it.plus ? <Plus2 /> : <small class="sum"><Coin s={12} />{fmt(it.price)}</small>}</button>)}</div></section>
     <section class="grp"><h2>Стол</h2><TablePick value={tableOf(s.me)} onChange={(v) => up({ bg: v })} /></section>
     <section class="grp"><h2>Темп соперников</h2><Seg label="Темп соперников" value={p.pace || 'normal'} onChange={(v) => up({ pace: v })} options={[['slow', 'Спокойно'], ['normal', 'Обычно'], ['fast', 'Быстро']]} /><small class="mut note">Когда за столом вы и боты</small></section>
     <section class="grp"><h2>Карты</h2><div class="list">{sw('four', Palette, 'Четыре цвета мастей')}{sw('hint', Bulb, 'Подсказывать комбинацию', true)}{sw('peek', EyeOff, 'Прятать свои карты', false, 'Видны, пока держите палец')}</div></section>

@@ -51,8 +51,7 @@ def full(f, n, size, inset=0):
     im = Image.open(f'{art}/{f}.png').convert('RGB'); w, h = im.size; w2 = min(w, h * size[0] / size[1]) - inset * 2; h2 = w2 * size[1] / size[0]
     im.crop((round((w - w2) / 2), round((h - h2) / 2), round((w + w2) / 2), round((h + h2) / 2))).resize(size, Image.LANCZOS).save(f'{out}/{n}.webp', quality=82, method=6)
 full('bk-medusa', 'bk-medusa', (320, 448)); full('bk-hole', 'bk-hole', (320, 448)); full('fc-kintsugi', 'fc-kin', (240, 336))
-# Эмблемы рангов, хромовые масти «Голограммы», золотой стол: змея кусает свой хвост
+# Эмблемы рангов, хромовые масти «Голограммы», фактуры тем
 sheet('ranks.png', 4, 3, [f'rk-{i}' for i in (0, 1, 2, 3, 4, 6, 5, 8, 7, 9, 10, 11)], 0, (220, 220))
 sheet('holo-suits.png', 2, 2, ['hs-0', 'hs-1', 'hs-2', 'hs-3'], 0, (200, 200))
-for f, n, w in (('au-snake', 'au', 1000), ('au-snake-wide', 'au-wide', 1600)):
-    c = cut(Image.open(f'{art}/{f}.png'), 0); c.thumbnail((w, w), Image.LANCZOS); c.save(f'{out}/{n}.webp', quality=86, method=6, alpha_quality=95)
+for k in ('walnut', 'gold'): full(f'room-{k}', f'room-{k}', (720, 1280))
