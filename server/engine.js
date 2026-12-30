@@ -85,7 +85,7 @@ export class Table {
       s.inHand = true; s.folded = false; s.startStack = s.stack;
       s.cards = this.deck.splice(0, R.hole);
     }
-    this.dealt = r.length;
+    this.dealt = r.length; const n = r.length * R.hole; this.dealtAt = this.startedAt + (n * Math.min(62, 680 / n) + 900) / SPEED;
     if (R.queen) this.plantQueen(r);
     if (R.name) this.say(`${R.name}. ${R.text}`, 'rule');
     const sbI = r.length === 2 ? this.button : this.after(this.button, r), bbI = this.after(sbI, r);
@@ -137,7 +137,9 @@ export class Table {
       this.turnEnds = Date.now() + this.turnMs; this.changed();
       const quick = !this.slow();
       const men = this.seats.filter((x) => x && !x.bot), pace = men.length === 1 ? men[0].pace || 1 : 1;
-      return this.later(quick ? 180 : (1200 + Math.random() * 900) * pace, () => { const d = decide(this, i); this.act(i, d.a, d.to); });
+      // Пока карты ещё летят, никто не ходит
+      const wait = quick ? 0 : Math.max(0, (this.dealtAt || 0) - Date.now()) * SPEED;
+      return this.later(quick ? 180 : wait + (1200 + Math.random() * 900) * pace, () => { const d = decide(this, i); this.act(i, d.a, d.to); });
     }
     const ms = s.away ? 700 : away ? 6000 : this.turnMs;
     this.turnFor = ms;

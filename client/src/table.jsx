@@ -3,6 +3,7 @@ import { Door, Chat, Help, UserPlus, Smile, Minus, Plus, ArrowUp, ChevronUp, Tim
 import { useS, S, set, run, fmt, toast, LOCAL } from './store.js';
 import { Ava, Count, Flip, Num, tableOf, REACT, Emo, myReacts, MOOD, warmFaces, RuleTile, Say, Slide, Suit, open, turned as isTurned } from './ui.jsx';
 import { buzz } from './hap.js';
+import { beep } from './sound.js';
 import { calm, dealTime, fit, play, snap, tossMine } from './fx.js';
 
 const LAST = { fold: 'Fold', check: 'Check', call: 'Call', bet: 'Bet', raise: 'Raise', allin: 'All-in', swap1: 'сменил 1', swap2: 'сменил 2', keep: 'оставил', pick: 'выбрал' };
@@ -67,20 +68,22 @@ const canFold = (v, me) => v.legal && me.inHand && !me.folded && !me.allin && v.
 const fold = (v) => run('act', { a: 'fold', hand: v.hand });
 // Карты едут за пальцем только вверх, вбок не сдвигаются. Смахнули вверх, значит Fold
 const NEED = 70;
+// Чем выше подняты карты, тем они прозрачнее: видно, что ещё немного, и они уйдут
+const fade = (up) => (1 - 0.32 * Math.min(1, Math.max(0, (up - 24) / NEED))).toFixed(3);
 function Hand2({ v, me, peek, children }) {
   const el = useRef(), tag = useRef(), p = useRef(null), tap = useRef(null), ok = S.me.prefs.swipe !== false && canFold(v, me);
   // Раздача, в которую сели уже без карт, или Fold по времени
   useLayoutEffect(() => { const h = el.current; if (h.dataset.gone && h.dataset.gone !== String(v.hand)) delete h.dataset.gone; if (me.folded && me.inHand) tossMine(v, '', h.dataset.was !== String(v.hand)); else h.dataset.was = v.hand; }, [v.hand, me.folded, me.inHand]);
-  const say = (up) => { const k = up > NEED ? 'go' : up > 14 ? 'near' : ''; if (tag.current.dataset.k !== k) { tag.current.dataset.k = k; tag.current.textContent = k === 'go' ? 'Отпустите: Fold' : 'Fold'; if (k === 'go') buzz(12); } };
+  const say = (up) => { const k = up > NEED ? 'go' : up > 14 ? 'near' : ''; if (tag.current.dataset.k !== k) { if (k === 'near' && !tag.current.dataset.k) beep('lift'); tag.current.dataset.k = k; tag.current.textContent = k === 'go' ? 'Отпустите: Fold' : 'Fold'; if (k === 'go') buzz(12); } };
   const at = (e) => { const q = p.current, a = (e.clientX - q.x) / q.z, b = (e.clientY - q.y) / q.z; return isTurned() ? [b, a] : [a, -b]; };
   const down = (e) => { peek?.(true); tap.current = e.button || v.swap ? null : [e.clientX, e.clientY, e.timeStamp]; if (!ok || e.button || v.swap || el.current.dataset.gone) return; const r = el.current.getBoundingClientRect(); p.current = { x: e.clientX, y: e.clientY, t: e.timeStamp, z: isTurned() ? 1 : r.width / el.current.offsetWidth || 1 }; el.current.getAnimations().forEach((x) => x.cancel()); el.current.setPointerCapture(e.pointerId); };
-  const move = (e) => { if (!p.current) return; let [, up] = at(e); up = up < 0 ? up * 0.12 : up > 170 ? 170 + (up - 170) * 0.3 : up; el.current.style.transform = `translateY(${-up}px)`; say(up); };
+  const move = (e) => { if (!p.current) return; let [, up] = at(e); up = up < 0 ? up * 0.12 : up > 170 ? 170 + (up - 170) * 0.3 : up; el.current.style.transform = `translateY(${-up}px)`; el.current.style.opacity = fade(up); say(up); };
   const end = (e) => {
     // Короткое касание без движения открывает комбинации, удержание и смахивание работают как раньше
     peek?.(false); const q = tap.current; tap.current = q && e.type === 'pointerup' && e.timeStamp - q[2] < 300 && Math.hypot(e.clientX - q[0], e.clientY - q[1]) < 9;
-    if (!p.current) return; const h = el.current, [dx, up] = at(e), quick = up > 34 && up > Math.abs(dx) && up / Math.max(1, e.timeStamp - p.current.t) > 0.55, from = h.style.transform; p.current = null; say(0);
-    if (e.type === 'pointerup' && (up > NEED || quick) && canFold(v, me)) { tossMine(v, from); return fold(v); }
-    h.style.transform = ''; if (from && !calm.matches) h.animate([{ transform: from }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3, 1.45, .45, 1)' });
+    if (!p.current) return; const h = el.current, [dx, up] = at(e), quick = up > 34 && up > Math.abs(dx) && up / Math.max(1, e.timeStamp - p.current.t) > 0.55, from = h.style.transform, dim = +h.style.opacity || 1; p.current = null; say(0);
+    if (e.type === 'pointerup' && (up > NEED || quick) && canFold(v, me)) { tossMine(v, from, false, dim); return fold(v); }
+    h.style.transform = h.style.opacity = ''; if (up > 14) beep('lay'); if (from && !calm.matches) h.animate([{ transform: from, opacity: dim }, { transform: 'none', opacity: 1 }], { duration: 340, easing: 'cubic-bezier(.22, .8, .3, 1)' });
   };
   // Открываем по click, а не по отпусканию: иначе тот же click попал бы в затемнение и сразу закрыл лист
   const click = () => { if (tap.current === true) open('help', { mode: 'mine' }); tap.current = null; };
@@ -168,14 +171,17 @@ export function TableScreen() {
   useEffect(() => { if (picked.length) set({ picked: [] }); }, [v.hand, v.swap]);
   useEffect(() => { if (!emo) return; const f = (e) => { if (!e.target.closest('.emo-w')) setEmo(false); }; addEventListener('pointerdown', f); return () => removeEventListener('pointerdown', f); }, [emo]);
   useEffect(() => { v.seats.forEach((x) => x && warmFaces(x.ava, x.bot, 'cut')); }, [v.seats.map((x) => x && `${x.bot || x.ava}`).join()]);
-  const root = useRef(), dt = dealTime(v), wait = Math.round(dt.n * dt.step + 260); useFly(root, v);
+  const root = useRef(), dl = useRef({}); useFly(root, v);
+  // Когда открывать свои карты, решаем один раз на раздачу: иначе переворот дёргается, если стол обновился на полпути
+  if (dl.current.hand !== v.hand) { const wait = calm.matches ? 0 : dl.current.id === v.id ? dealTime(v).wait : 260; dl.current = { id: v.id, hand: v.hand, wait, ends: performance.now() + wait }; }
+  const wait = dl.current.wait;
   const n = v.seats.length, others = Array.from({ length: n - 1 }, (_, k) => v.seats[(v.you + 1 + k) % n]).filter(Boolean), t = v.tour, few = others.length < 3, L = s.layout;
   const [, tick] = useState(0); useEffect(() => { if (!t) return; const i = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(i); }, [!!t]);
   const left = t && Math.max(0, Math.round((t.nextIn - (performance.now() - v.at)) / 1000)), mb = me && S.bubbles[me.id];
   const word = me?.combo || v.hint || '', quiet = s.me.prefs.hint === false || (!v.boards[0].length && word.startsWith('Старшая'));
   const myv = v.swap ? { ...v, turn: 99 } : v, [mykey, myst] = useTimer(myv, !!me && !!(v.swap || v.legal));
   // Карты закрыты, пока их не держишь: рядом с людьми никто не подсмотрит
-  const [held, setHeld] = useState(false), shut = s.me.prefs.peek === true && !v.swap && v.phase !== 'show' && v.phase !== 'idle' && !held;
+  const [held, setHeld] = useState(false), lift = (x) => { if (x && !held) { dl.current.wait = Math.max(0, dl.current.ends - performance.now()); if (v.phase !== 'show' && v.phase !== 'idle') beep('lift'); } setHeld(x); }, shut = s.me.prefs.peek === true && !v.swap && v.phase !== 'show' && v.phase !== 'idle' && !held;
   useEffect(() => { if (!held) return; const f = () => setHeld(false); addEventListener('pointerup', f); addEventListener('pointercancel', f); return () => { removeEventListener('pointerup', f); removeEventListener('pointercancel', f); }; }, [held]);
   useEffect(() => {
     if (s.me.prefs.wake === false || !navigator.wakeLock) return; let l = null, off = false;
@@ -197,7 +203,7 @@ export function TableScreen() {
     <section class="mid"><div class="potcol"><Pot v={v} /></div><div class="bw"><Board v={v} /></div></section>
     <section class="foot"><Actions v={v} me={me} time={myst ? { v: myv, k: mykey, st: myst } : null} /></section>
     {me && <section class={`mine ${v.turn === v.you ? 'turn' : ''} ${me.folded && me.inHand ? 'out' : ''} ${me.win ? 'won' : ''} h${v.hole}`} aria-label="Ваше место">
-      <Hand2 v={v} me={me} peek={s.me.prefs.peek ? setHeld : null}>{me.cards.map((x, i) => { const c = shut && x >= 0 ? -1 : x; const card = <Flip key={v.pick === 'drop' ? `${v.hand}-${c}` : `${v.hand}-${i}-${v.rule?.swap ? c : ''}`} c={c} k="lg" back={me.back} i={i} d={v.phase === 'show' || v.boards[0].length ? 0 : wait + i * 130} wild={v.rule?.wild} hit={me.win > 0 && (!me.best || me.best.includes(c))} dim={me.win > 0 && me.best && c >= 0 && !me.best.includes(c)} note={shut && x >= 0 ? (i ? '' : 'держите, чтобы увидеть') : c < 0 ? (v.rule?.id !== 'blind' ? 'видят все, кроме вас' : i ? 'откроется на тёрне' : 'откроется на флопе') : ''} />; return v.swap ? <button type="button" class={`pick ${picked.includes(i) ? 'on' : ''}`} aria-pressed={picked.includes(i)} aria-label={`Карта ${i + 1}: ${v.pick === 'give' ? 'отдать' : v.pick ? 'выбросить' : 'поменять'}`} onClick={() => set({ picked: picked.includes(i) ? picked.filter((x) => x !== i) : v.pick ? [i] : [...picked, i] })}>{card}</button> : card; })}</Hand2>
+      <Hand2 v={v} me={me} peek={s.me.prefs.peek ? lift : null}>{me.cards.map((x, i) => { const c = shut && x >= 0 ? -1 : x; const card = <Flip key={v.pick === 'drop' ? `${v.hand}-${c}` : `${v.hand}-${i}-${v.rule?.swap ? c : ''}`} c={c} k="lg" back={me.back} i={i} d={v.phase === 'show' || v.boards[0].length ? 0 : wait + i * 90} wild={v.rule?.wild} hit={me.win > 0 && (!me.best || me.best.includes(c))} dim={me.win > 0 && me.best && c >= 0 && !me.best.includes(c)} note={shut && x >= 0 ? (i ? '' : 'держите, чтобы увидеть') : c < 0 ? (v.rule?.id !== 'blind' ? 'видят все, кроме вас' : i ? 'откроется на тёрне' : 'откроется на флопе') : ''} />; return v.swap ? <button type="button" class={`pick ${picked.includes(i) ? 'on' : ''}`} aria-pressed={picked.includes(i)} aria-label={`Карта ${i + 1}: ${v.pick === 'give' ? 'отдать' : v.pick ? 'выбросить' : 'поменять'}`} onClick={() => set({ picked: picked.includes(i) ? picked.filter((x) => x !== i) : v.pick ? [i] : [...picked, i] })}>{card}</button> : card; })}</Hand2>
       <div class="plate self">
         <span class="meb"><Pos v={v} i={v.you} /><Ava cut ava={me.ava} s={96} mood={moodOf(me, v, mb)} />{me.bet > 0 && <span class="mybet"><Bet n={me.bet} /></span>}{mb && <span class={`bub ${REACT[mb.text] ? 'emo' : ''}`} key={mb.ts}><Say t={mb.text} /></span>}</span>
         <div class="emo-w">{emo && <Reacts edit onPick={() => setEmo(false)} />}<button type="button" class="smb" aria-label="Отправить реакцию" aria-expanded={emo} onClick={() => setEmo(!emo)}><Smile size={22} /></button></div>

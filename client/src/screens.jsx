@@ -200,7 +200,7 @@ function Dm() {
 }
 
 // Показ сброса: та же анимация, что за столом. В витрине это застывший кадр, в окне товара она идёт по кругу
-const FREEZE = { classic: 0.5, fan: 0.5, whirl: 0.42, plane: 0.44, magic: 0.62, shards: 0.42, fire: 0.5, hole: 0.36, glitch: 0.5, midas: 0.27 };
+const FREEZE = { classic: 0.2, fan: 0.5, whirl: 0.42, plane: 0.44, magic: 0.62, shards: 0.42, fire: 0.5, hole: 0.36, glitch: 0.5, midas: 0.27 };
 export function TossDemo({ id, live }) {
   const el = useRef(), w = live ? 74 : 36, h = Math.round(w * 1.4), W = live ? 300 : 92, H = live ? 250 : 92;
   useEffect(() => {

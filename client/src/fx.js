@@ -1,10 +1,13 @@
 // Движение на столе. Координаты берём из раскладки, а не с экрана: стол бывает повёрнут и уменьшен.
 // Двигаем только transform и opacity, поэтому ничего вокруг не перестраивается
 import { S } from './store.js';
+import { beep } from './sound.js';
+import { dealTime } from './time.js';
+export { dealTime };
 export const still = matchMedia('(prefers-reduced-motion: reduce)');
 // Движение на столе выключается и системой, и настройкой игрока
 export const calm = { get matches() { return still.matches || S.me?.prefs.calm === true; } };
-const FLY = 'cubic-bezier(.2,.75,.25,1)', DROP = 'cubic-bezier(.45,.05,.35,1)';
+const FLY = 'cubic-bezier(.2,.75,.25,1)', DROP = 'cubic-bezier(.45,.05,.35,1)', SOFT = 'cubic-bezier(.22,.7,.25,1)';
 const tbl = () => document.querySelector('.tbl');
 export function spot(n, el = tbl()) { if (typeof n === 'string') n = el.querySelector(n); if (!n || !el) return null; let x = n.offsetWidth / 2, y = n.offsetHeight / 2; while (n && n !== el) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } return [x, y]; }
 const seatOf = (el, v, i) => (i === v.you ? el.querySelector('.mine') : el.querySelector(`.seat[data-i="${i}"]`));
@@ -12,23 +15,21 @@ const cardsOf = (el, v, i) => [...(seatOf(el, v, i)?.querySelectorAll(i === v.yo
 const face = (el, v, i) => spot(i === v.you ? '.mine .meb' : `.seat[data-i="${i}"] .head`, el);
 const around = (v, from) => Array.from({ length: v.seats.length }, (_, k) => (from + 1 + k) % v.seats.length).filter((i) => v.seats[i]?.inHand);
 
-// Сколько длится раздача: свои карты переворачиваются, когда долетели все
-export const dealTime = (v) => { const n = v.seats.filter((s) => s?.inHand).length * v.hole; return { n, step: Math.min(58, 620 / Math.max(1, n)) }; };
+// Раздача: карты мягко скользят от банка, чуть повернувшись, и проявляются на ходу. Общие карты проявляются сами, в table.css
 export function deal(el, v) {
-  const o = spot('.pot', el), { step } = dealTime(v), who = around(v, v.button); let k = 0; if (!o) return;
-  const put = (f, delay, turn) => { const p = spot(f, el); f.animate([{ transform: `translate(${o[0] - p[0]}px, ${o[1] - p[1]}px) rotate(${turn}deg) scale(.7)`, opacity: 0 }, { opacity: 1, offset: 0.12 }, { transform: 'none', opacity: 1 }], { duration: 400, delay, easing: FLY, fill: 'backwards' }); };
-  for (let c = 0; c < v.hole; c++) for (const i of who) { const f = cardsOf(el, v, i)[c]; if (f) put(f, k * step, i === v.you ? -90 : 120); k++; }
-  el.querySelectorAll('.boards .flip').forEach((f, i) => put(f, k * step + 80 + i * 34, -30));
+  const o = spot('.pot', el), { step, fly } = dealTime(v), who = around(v, v.button); let k = 0; if (!o) return;
+  const put = (f, delay, turn) => { const p = spot(f, el); f.animate([{ transform: `translate(${o[0] - p[0]}px, ${o[1] - p[1]}px) rotate(${turn}deg) scale(.86)`, opacity: 0 }, { opacity: 1, offset: 0.24 }, { transform: 'none', opacity: 1 }], { duration: fly, delay, easing: SOFT, fill: 'backwards' }); };
+  for (let c = 0; c < v.hole; c++) for (const i of who) { const f = cardsOf(el, v, i)[c]; if (f) put(f, k * step, i === v.you ? 14 : 24); k++; }
 }
 
 // ---------- сброс карт ----------
 // Каждый вид сброса сам создаёт копии карты в слое и возвращает свои анимации. Тем же кодом живёт витрина магазина
 const rnd = (a, b) => a + Math.random() * (b - a), T = (x, y, r = 0, z = 1, zx = z) => `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${r.toFixed(1)}deg) scale(${zx.toFixed(3)}, ${z.toFixed(3)})`;
 const PLANE = '<svg viewBox="0 0 64 40"><path d="M2 3 62 20 20 22z" fill="#fff"/><path d="M2 3 20 22 17 37z" fill="#b9bec6"/><path d="M20 22 62 20 17 37 24 26z" fill="#dfe2e7"/><path d="M20 22 62 20 24 26 17 37z" fill="#cfd3d9"/></svg>';
-export function foldFx(layer, f, { p, to, k = 0, n = 2, style = 'classic', from = '', end = 0.95, W = 390, w = f.offsetWidth, h = f.offsetHeight, twist = 0, stay, open }) {
+export function foldFx(layer, f, { p, to, k = 0, n = 2, style = 'classic', from = '', dim = 1, end = 0.95, W = 390, w = f.offsetWidth, h = f.offsetHeight, twist = 0, stay, open }) {
   const out = [], made = [], s = k - (n - 1) / 2, dx = to[0] - p[0], dy = to[1] - p[1], up = !open && f.classList.contains('up');
   const add = (e, x = p[0] - w / 2, y = p[1] - h / 2) => { Object.assign(e.style, { position: 'absolute', left: `${x}px`, top: `${y}px`, margin: 0, visibility: '' }); layer.append(e); made.push(e); return e; };
-  const card = () => { const c = f.cloneNode(true); c.querySelectorAll('.card').forEach((x) => x.style.setProperty('--w', w + 'px')); c.style.animation = 'none'; c.firstChild.style.animation = 'none'; return add(c); };
+  const card = () => { const c = f.cloneNode(true), at = f.closest('.mine, .minis'); if (at) c.classList.add(at.matches('.mine') ? 'own' : 'mini'); c.querySelectorAll('.card').forEach((x) => x.style.setProperty('--w', w + 'px')); c.style.animation = 'none'; c.firstChild.style.animation = 'none'; return add(c); };
   const bit = (cls, css = {}) => { const e = document.createElement('i'); e.className = cls; Object.assign(e.style, css); return e; };
   const go = (e, frames, o) => { const a = e.animate(frames, { fill: 'both', ...o }); out.push(a); return a; };
   const hide = (c, ms = 240) => up && go(c.firstChild, [{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(0deg)' }], { duration: ms, easing: 'ease-out' });
@@ -84,15 +85,16 @@ export function foldFx(layer, f, { p, to, k = 0, n = 2, style = 'classic', from 
     for (const e of [c, g]) go(e, spin, { duration: 1080, delay: d });
     for (let j = 0; j < 16; j++) { const z = w * rnd(0.12, 0.26), e = add(bit('gcoin', { width: `${z}px`, height: `${z}px` }), p[0] - s * w * 0.2 - z / 2, p[1] + up2 - z / 2), a = (j / 16) * 6.283 + rnd(-0.2, 0.2), vx = Math.cos(a) * w * rnd(0.6, 1.5), vy = Math.sin(a) * h * rnd(0.3, 0.7) - h * 0.35, N = 8, tw = rnd(2, 5); go(e, Array.from({ length: N + 1 }, (_, i) => { const t = i / N; return { transform: `translate(${(vx * t).toFixed(1)}px, ${(vy * t + h * 1.35 * t * t).toFixed(1)}px) rotate(${(a * 57 + t * 200).toFixed(0)}deg) scale(${Math.cos(t * Math.PI * tw).toFixed(2)}, 1)`, opacity: !i ? 0 : t > 0.7 ? (1 - t) / 0.3 : 1 }; }), { duration: rnd(620, 860), delay: d + 960 }); }
   } else {
-    const c = card(), r = (k ? 1 : -1) * (24 + k * 9) + twist; hide(c, 260);
-    go(c, [{ transform: from || 'none', opacity: 1 }, { opacity: 1, offset: 0.68 }, { transform: `translate(${dx + (k ? 12 : -12)}px, ${dy}px) rotate(${r}deg) scale(${end})`, opacity: 0 }], { duration: 460, delay: k * 36, easing: FLY });
+    // Обычный сброс: карты легко скользят к банку и растворяются по дороге, не долетая
+    const c = card();
+    go(c, [{ transform: from || 'none', opacity: dim }, { opacity: dim * 0.8, offset: 0.38 }, { opacity: dim * 0.26, offset: 0.76 }, { transform: `translate(${dx * 0.62}px, ${dy * 0.62}px) rotate(${s * 9 + twist}deg) scale(${1 - (1 - end) * 0.5})`, opacity: 0 }], { duration: 620, delay: k * 34, easing: 'cubic-bezier(.3,.45,.35,1)' });
   }
   if (!stay) Promise.allSettled(out.map((a) => a.finished)).then(() => made.forEach((e) => e.remove()));
   return out;
 }
-export function toss(el, v, i, from = '') {
+export function toss(el, v, i, from = '', dim = 1) {
   const to = spot('.pot', el), layer = el.querySelector('.fx'); if (!to || !layer) return;
-  const l = cardsOf(el, v, i); l.forEach((f, k) => foldFx(layer, f, { p: spot(f, el), to, k, n: l.length, from, style: v.seats[i].toss, end: i === v.you ? 0.5 : 0.95, W: el.offsetWidth, twist: (i % 3) * 14 }));
+  const l = cardsOf(el, v, i); l.forEach((f, k) => foldFx(layer, f, { p: spot(f, el), to, k, n: l.length, from, dim, style: v.seats[i].toss, end: i === v.you ? 0.5 : 0.95, W: el.offsetWidth, twist: ((i % 3) - 1) * 5 }));
 }
 // All-in: удар волны от игрока, фишки сыплются в банк, слово влетает и держится секунду
 function allin(el, v, i) {
@@ -106,9 +108,9 @@ function allin(el, v, i) {
   for (const n of el.querySelectorAll('.ledger, .mine')) n.animate([0, 5, -4, 3, -2, 0].map((y) => ({ translate: `0 ${y}px` })), { duration: 340, delay: 190 });
 }
 // Свои карты сбрасываем один раз за раздачу: сразу от нажатия или свайпа, не дожидаясь сервера
-export function tossMine(v, from, still) {
+export function tossMine(v, from, still, dim) {
   const el = tbl(), h = el?.querySelector('.hand'); if (!h || h.dataset.gone === String(v.hand)) return;
-  if (!still && !calm.matches) toss(el, v, v.you, from); h.style.transform = ''; h.dataset.gone = v.hand;
+  if (!still && !calm.matches) toss(el, v, v.you, from, dim); if (!still) beep('fold'); h.style.transform = h.style.opacity = ''; h.dataset.gone = v.hand;
   setTimeout(() => { const t = S.table; if (t?.hand === v.hand && !t.seats[t.you]?.folded) delete h.dataset.gone; }, 2500);
 }
 

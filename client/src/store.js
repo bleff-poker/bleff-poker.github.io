@@ -93,7 +93,7 @@ function on(m) {
   if (m.re) { const w = wait.get(m.re); if (!w) return; wait.delete(m.re); clearTimeout(w.timer); if (m.ok) w.ok(m.d); else { if (!w.quiet) toast(m.err, 'bad'); w.no(new Error(m.err)); } return; }
   switch (m.t) {
     case 'me': return set({ me: m.me });
-    case 'table': { const was = S.table; if (was?.id !== m.v.id) set({ chat: [], bubbles: {}, unreadChat: 0 }); playFor(was, m.v); if (m.v.phase === 'show' && was?.phase !== 'show' && m.v.seats[m.v.you]?.win) party(); return set({ table: stamp(m.v) }); }
+    case 'table': { const was = S.table; if (was?.id !== m.v.id) set({ chat: [], bubbles: {}, unreadChat: 0 }); playFor(was, m.v, S.me?.prefs.calm === true || matchMedia('(prefers-reduced-motion: reduce)').matches); if (m.v.phase === 'show' && was?.phase !== 'show' && m.v.seats[m.v.you]?.win) party(); return set({ table: stamp(m.v) }); }
     case 'left': if (m.note) toast(m.note); return set({ table: null, chat: [], bubbles: {}, sheet: null });
     case 'seated': return set({ sheet: null, tourEnd: null, chat: [], bubbles: {} });
     case 'tourEnd': beep(m.prize ? 'win' : 'fold'); return set({ tourEnd: m, table: null, sheet: null });

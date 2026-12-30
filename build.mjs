@@ -6,11 +6,12 @@ await import('./client/icons.mjs');
 
 // Обычная сборка для своего сервера: dist/public. С ключом --solo: dist/solo, игра с ботами целиком в браузере, без сервера
 const solo = process.argv.includes('--solo'), out = solo ? 'dist/solo' : 'dist/public', here = (p) => path.resolve(import.meta.dirname, p);
-for (const d of ['img', 'fonts']) rmSync(`${out}/${d}`, { recursive: true, force: true });
+for (const d of ['img', 'fonts', 'snd']) rmSync(`${out}/${d}`, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 await build({ entryPoints: ['client/src/main.jsx'], bundle: true, minify: true, format: 'iife', target: 'es2020', jsx: 'automatic', jsxImportSource: 'preact', charset: 'utf8', define: { SOLO: String(solo) }, outfile: `${out}/app.js` });
 await build({ entryPoints: ['client/src/styles.css'], minify: true, bundle: true, external: ['./fonts/*', './img/*'], charset: 'utf8', outfile: `${out}/styles.css` });
 cpSync('client/img', `${out}/img`, { recursive: true });
+cpSync('client/snd', `${out}/snd`, { recursive: true });
 cpSync('client/fonts', `${out}/fonts`, { recursive: true });
 if (!solo) copyFileSync('client/index.html', `${out}/index.html`);
 else {
