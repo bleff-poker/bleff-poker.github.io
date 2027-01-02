@@ -7,7 +7,7 @@ import Database from 'better-sqlite3';
 const PORT = process.env.TEST_PORT || '5077', DB = `/tmp/blef-test-${PORT}.db`; for (const x of ['', '-wal', '-shm']) fs.rmSync(DB + x, { force: true });
 // База времён 13 правил: собранная награда остаётся собранной, несобранная доступна, незаконченная продолжается
 const old = new Database(DB); old.exec('CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, key TEXT UNIQUE, pass TEXT, chips INTEGER, escrow INTEGER DEFAULT 0, entry INTEGER DEFAULT 0, data TEXT, created INTEGER, seen INTEGER)');
-[{ n: 13, got: true }, { n: 13, got: false }, { n: 12, got: false }].forEach((rules, i) => old.prepare('INSERT INTO users (name, key, chips, data) VALUES (?, ?, 5, ?)').run('Старый' + i, 'старый' + i, JSON.stringify({ xp: 7, ach: { rules } })));
+[{ n: 13, got: true }, { n: 13, got: false }, { n: 12, got: false, rules: ['wild', 'bomb', 'queen'] }].forEach(({ rules: done, ...rules }, i) => old.prepare('INSERT INTO users (name, key, chips, data) VALUES (?, ?, 5, ?)').run('Старый' + i, 'старый' + i, JSON.stringify({ xp: 7, ach: { rules }, ...(done && { stats: { rules: done }, items: ['room:emerald', 'room:plum'], room: 'plum' }) })));
 const srv = spawn(process.execPath, ['server/server.js'], { env: { ...process.env, DEV: '1', SPEED: '60', PORT, DB }, stdio: ['ignore', 'pipe', 'pipe'] });
 let err = ''; srv.stderr.on('data', (d) => { err += d; }); await new Promise((r, no) => { srv.stdout.once('data', r); srv.once('exit', (c) => no(new Error(`сервер не запустился (код ${c}): ${err}`))); });
 const kept = old.prepare('SELECT chips, data FROM users ORDER BY id LIMIT 3').all().map((r) => ({ c: r.chips, ...JSON.parse(r.data) })); assert.deepEqual(kept.map((d) => [d.c, d.xp, d.ach.rules.n, d.ach.rules.got]), [[5, 7, 21, true], [5, 7, 21, false], [5, 7, 12, false]]); assert.equal(old.pragma('user_version', { simple: true }), 1); old.close();
@@ -44,6 +44,13 @@ try {
     assert.equal(got[0], before[0] - 500 + e[0].prize); assert.equal(got[1], before[1] - 500 + e[1].prize); a.me = now[0]; b.me = now[1];
     console.log(Math.round((Date.now() - T0) / 1000) + ' c', mode, bots ? '18 с ботами' : '2 без ботов', 'места', e.map((x) => `${x.place}/${x.total} приз ${x.prize}`).join(', '));
   }
+  // Игра с ботами: учебные фишки, счёт, статистика и опыт не меняются; проиграл всё, фишки выдают заново
+  await sleep(5200);
+  { const m0 = (await a.call('sync')).me; await a.call('train', { mode: 'classic' }); for (let i = 0; i < 400 && !(a.table?.train && a.table.hand >= 3); i++) await sleep(25);
+    assert(a.table.train && a.table.hand >= 3, 'игра с ботами не идёт'); assert.equal(a.table.seats.filter(Boolean).length, 6); await sleep(5200); await a.call('leave'); const m1 = (await a.call('sync')).me;
+    for (const k of ['chips', 'xp', 'stats']) assert.deepEqual(m1[k], m0[k], k); await assert.rejects(a.call('train', { mode: 'нет' })); }
+  // Турнир со своим стеком и призом для одного
+  { const free = async () => { await sleep(5200); }; await free(); const { code } = await a.call('tourCreate', { name: 'Один', mode: 'classic', buy: 500, size: 6, speed: 'turbo', bots: true, stack: 1500, pay: 'one' }); assert(code); const t = (await a.call('sync')).tours.own.find((x) => x.in && x.pay === 'one'); assert(t, 'турнир в списке'); assert.deepEqual([t.stack, t.speed], [1500, 'turbo']); assert(t.mins > 2 && t.prizes.length === 1); await a.call('tourLeave'); }
   // подарок не другу и отрицательная сумма запрещены
   await sleep(5200); // счётчик частоты запросов обнуляется раз в 5 с, при SPEED=60 он забит ходами
   await assert.rejects(a.call('gift', { id: b.me.id, amount: 500 })); await a.call('addFriend', { name: 'second' }); await b.call('addFriend', { id: a.me.id });

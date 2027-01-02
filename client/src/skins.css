@@ -19,8 +19,9 @@
 .card.hid.b-gold { --bi: url(./img/bk-gold.webp); }
 .card.hid.b-hole { --bi: url(./img/bk-hole.webp); }
 .card.hid.b-medusa { --bi: url(./img/bk-medusa.webp); }
+.card.hid.b-mono { --bi: url(./img/bk-mono.webp); }
 .card.hid.b-bleff { --bi: url(./img/bk-bleff.webp); }
-.card.hid:is(.b-lines, .b-dots, .b-cubes, .b-grid, .b-maze, .b-topo, .b-diag, .b-sun, .b-tiles, .b-rings, .b-garden, .b-peacock, .b-gold, .b-bleff, .b-hole, .b-medusa) { background: var(--bi) 50% / 100% 100% #1b1d22 !important; box-shadow: 0 0 0 .5px rgb(0 0 0 / .3), 0 5px 14px rgb(0 0 0 / .26) !important; }
+.card.hid:is(.b-lines, .b-dots, .b-cubes, .b-grid, .b-maze, .b-topo, .b-diag, .b-sun, .b-tiles, .b-rings, .b-garden, .b-peacock, .b-gold, .b-bleff, .b-hole, .b-medusa, .b-mono) { background: var(--bi) 50% / 100% 100% #1b1d22 !important; box-shadow: 0 0 0 .5px rgb(0 0 0 / .3), 0 5px 14px rgb(0 0 0 / .26) !important; }
 .card.xs.hid:not(.b-plain) { background-size: 230% auto !important; box-shadow: inset 0 0 0 1.25px #fff, 0 2px 6px rgb(0 0 0 / .3) !important; }
 .card.hid:not(.b-plain) em { inset: auto 7% 7%; padding: 4px 3px; border-radius: 7px; background: rgb(12 14 18 / .82); }
 
@@ -70,34 +71,25 @@
 
 /* Темы: красят всё приложение и игровой экран. Светлая и тёмная остаются отдельным переключателем */
 [data-room=classic] { --r-acc: #07845a; --r-acc2: #35c78e; --r-on: #06281b; --r-lbg: #ffffff; --r-bg: #0e0f11; --r-sur: #1b1c20; --r-glow: rgb(53 199 142 / .16); --r-top: #313840; --r-mid: #1d2126; --r-low: #0d0f11; --r-bk: #2aa876; --r-tex: linear-gradient(transparent, transparent); }
-[data-room=night] { --r-acc: #2b57d9; --r-acc2: #7ea6ff; --r-on: #06122e; --r-lbg: #f3f6fd; --r-bg: #080d1c; --r-sur: #141b30; --r-glow: rgb(72 112 255 / .26); --r-top: #243764; --r-mid: #121c38; --r-low: #070b18; --r-bk: #3d63c9; --r-tex: linear-gradient(transparent, transparent); }
-[data-room=emerald] { --r-acc: #06734e; --r-acc2: #4fd6a1; --r-on: #03251a; --r-lbg: #f0f7f3; --r-bg: #04140f; --r-sur: #0d241c; --r-glow: rgb(30 190 130 / .26); --r-top: #146049; --r-mid: #0a3a2c; --r-low: #031811; --r-bk: #1c8a66; --r-tex: linear-gradient(transparent, transparent); }
-[data-room=wine] { --r-acc: #a01f42; --r-acc2: #ff8ba0; --r-on: #35040f; --r-lbg: #fbf2f3; --r-bg: #16070b; --r-sur: #2a1117; --r-glow: rgb(200 40 80 / .28); --r-top: #6a1b2e; --r-mid: #3d0f1b; --r-low: #16050a; --r-bk: #a8324c; --r-tex: linear-gradient(transparent, transparent); }
-[data-room=plum] { --r-acc: #6b3fbf; --r-acc2: #c2a2ff; --r-on: #1d0a3d; --r-lbg: #f6f3fc; --r-bg: #100a1b; --r-sur: #201733; --r-glow: rgb(150 100 255 / .26); --r-top: #46306f; --r-mid: #261a42; --r-low: #0d0819; --r-bk: #7a56bd; --r-tex: linear-gradient(transparent, transparent); }
-[data-room=walnut] { --r-acc: #8a5422; --r-acc2: #e3b27a; --r-on: #2c1604; --r-lbg: #f8f3ec; --r-bg: #140d08; --r-sur: #261a11; --r-glow: rgb(200 130 60 / .2); --r-top: #4a3020; --r-mid: #2a1b11; --r-low: #120b06; --r-bk: #9a6a3c; --r-tex: url(./img/room-walnut.webp); }
+[data-room=night] { --r-acc: #2b57d9; --r-acc2: #7ea6ff; --r-on: #06122e; --r-lbg: #f3f6fd; --r-bg: #080d1c; --r-sur: #141b30; --r-glow: rgb(72 112 255 / .26); --r-top: #243764; --r-mid: #121c38; --r-low: #070b18; --r-bk: #3d63c9; --r-tex: url(./img/room-night.webp); }
+[data-room=wine] { --r-acc: #a01f42; --r-acc2: #ff8ba0; --r-on: #35040f; --r-lbg: #fbf2f3; --r-bg: #16070b; --r-sur: #2a1117; --r-glow: rgb(200 40 80 / .28); --r-top: #6a1b2e; --r-mid: #3d0f1b; --r-low: #16050a; --r-bk: #a8324c; --r-tex: url(./img/room-wine.webp); }
 [data-room=gold] { --r-acc: #1c1a16; --r-acc2: #e9dcbc; --r-on: #17130a; --r-lbg: #fbf9f4; --r-bg: #090908; --r-sur: #171613; --r-glow: rgb(233 214 168 / .07); --r-top: #22201b; --r-mid: #131210; --r-low: #070706; --r-bk: #15130f; --r-tex: url(./img/room-gold.webp); }
 :root[data-room] { --bg: var(--r-lbg); --soft: color-mix(in srgb, var(--r-acc) 6%, #fff); --pri: var(--r-acc); --pos: var(--r-acc); --tint: color-mix(in srgb, var(--r-acc) 12%, transparent); }
 :root[data-room][data-theme=dark] { --bg: var(--r-bg); --sur: var(--r-sur); --soft: var(--r-sur); --pri: var(--r-acc2); --on: var(--r-on); --pos: var(--r-acc2); --tint: color-mix(in srgb, var(--r-acc2) 16%, transparent); --thumb: color-mix(in srgb, var(--r-sur) 78%, #fff); }
 :root[data-room] .stage { background: radial-gradient(130% 60% at 50% 100%, color-mix(in srgb, var(--r-acc) 14%, transparent), transparent 70%), var(--bg); }
 :root[data-room][data-theme=dark] .stage { background: radial-gradient(130% 60% at 50% 100%, var(--r-glow), transparent 72%), var(--bg); }
 :root[data-room][data-theme=dark] :is(.sheet:not(.color)) { --bg: color-mix(in srgb, var(--r-sur) 72%, var(--r-bg)); }
-:root:is([data-room=walnut], [data-room=gold])[data-theme=dark] .stage { background: linear-gradient(rgb(0 0 0 / .3), rgb(0 0 0 / .3)), var(--r-tex) 50% / cover, var(--bg); } :root:is([data-room=walnut], [data-room=gold])[data-theme=dark] .bar-top::before { background: linear-gradient(rgb(0 0 0 / .72) 60%, transparent); }
+:root:is([data-room=night], [data-room=wine], [data-room=gold])[data-theme=dark] .stage { background: linear-gradient(rgb(0 0 0 / .3), rgb(0 0 0 / .3)), var(--r-tex) 50% / cover, var(--bg); } :root:is([data-room=night], [data-room=wine], [data-room=gold])[data-theme=dark] .bar-top::before { background: linear-gradient(rgb(0 0 0 / .72) 60%, transparent); }
 :root[data-room] .tbl.tone { --ta: var(--r-mid); --tb: var(--r-low); --tone: var(--r-top); --bk: var(--r-bk); --pri: var(--r-acc2); --go: var(--r-acc2); --gt: var(--r-on); --on: var(--r-on); --felt: radial-gradient(110% 56% at 50% 43%, var(--r-top), var(--r-mid) 52%, var(--r-low)); --plate: linear-gradient(var(--r-top), var(--r-mid)); }
-:root:is([data-room=walnut], [data-room=gold]) .tbl.tone { --felt: radial-gradient(100% 50% at 50% 40%, var(--r-glow), transparent 70%), var(--r-tex) 50% / cover; }
+:root:is([data-room=night], [data-room=wine], [data-room=gold]) .tbl.tone { --felt: radial-gradient(100% 50% at 50% 40%, var(--r-glow), transparent 70%), var(--r-tex) 50% / cover; }
 :root[data-room] .tbl.tone[data-b=light] { --ta: #fff; --tb: var(--r-lbg); --tone: #fff; --pri: var(--r-acc); --go: var(--r-acc); --gt: #fff; --on: #fff; --felt: linear-gradient(#fff, var(--r-lbg)); --plate: #fff; }
-.roomp { position: relative; display: block; width: 100%; height: 84px; border-radius: 16px; overflow: hidden; background: radial-gradient(100% 70% at 50% 40%, var(--r-glow), transparent 75%), var(--r-tex) 50% / cover, var(--r-low); box-shadow: inset 0 0 0 .75px rgb(255 255 255 / .16); }
-.roomp:not([data-room=walnut], [data-room=gold]) { background: radial-gradient(110% 75% at 50% 40%, var(--r-top), var(--r-mid) 55%, var(--r-low)); }
-.roomp i { position: absolute; width: 17px; height: 24px; border-radius: 4px; background: #fff; top: 22px; left: calc(50% - 19px); box-shadow: 0 2px 6px rgb(0 0 0 / .35); } .roomp i + i { left: calc(50% + 2px); } .roomp u { position: absolute; bottom: 12px; left: 22%; right: 22%; height: 9px; border-radius: 5px; background: var(--r-acc2); }
 /* Золото: чёрный атлас, рубашки чёрные с тонкой золотой рамкой */
 :root[data-room=gold] .tbl.tone .card.hid.b-plain { background: radial-gradient(circle, #d9c187 0 9%, transparent 11%), linear-gradient(150deg, #1f1d18, #0d0c0a); box-shadow: inset 0 0 0 1px #12100c, inset 0 0 0 2px #cdb477, 0 3px 8px rgb(0 0 0 / .45); }
-.roomp.big { width: 190px; height: 300px; border-radius: 28px; } .roomp.big i { width: 52px; height: 74px; border-radius: 9px; top: 105px; left: calc(50% - 56px); } .roomp.big i + i { left: calc(50% + 4px); } .roomp.big u { height: 34px; border-radius: 17px; bottom: 22px; left: 24px; right: 24px; } .pbox .roomp { width: 116px; }
-.rooms { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 8px; margin-top: 4px; } .rooms button { display: grid; gap: 5px; justify-items: center; align-content: start; min-width: 0; } .rooms b { font-size: 13.5px; font-weight: 500; } .rooms small { font-size: 12.5px; } .rooms .roomp { height: 76px; } .rooms [aria-checked=true] .roomp { box-shadow: 0 0 0 2.5px var(--bg), 0 0 0 5px var(--pri); }
-.goods.g-room .roomp { height: 92px; }
+.rooms { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 8px; margin-top: 4px; } .rooms button { display: grid; gap: 5px; justify-items: center; align-content: start; min-width: 0; } .rooms b { font-size: 13.5px; font-weight: 500; } .rooms small { font-size: 12.5px; } .rooms [aria-checked=true] .roomp { box-shadow: 0 0 0 2.5px var(--bg), 0 0 0 5px var(--pri); }
 .g-room .gd { display: block; position: relative; width: 100%; } .g-room .gd .tick { position: absolute; right: -4px; bottom: -4px; } .rooms small { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
 
 /* Карточка игрока: фон той же темы, что и стол */
 .pcd { display: grid; gap: 16px; padding: 18px; border-radius: 26px; color: #fff; --mut: rgb(255 255 255 / .72); --fill2: rgb(255 255 255 / .2); --pri: var(--r-acc2); background: radial-gradient(120% 130% at 100% 0, var(--r-top), var(--r-mid) 55%, var(--r-low)); box-shadow: inset 0 0 0 .75px rgb(255 255 255 / .14); }
-.pcd[data-room=walnut] { background: linear-gradient(90deg, rgb(0 0 0 / .45), rgb(0 0 0 / .1)), var(--r-tex) 50% / cover, var(--r-low); }
 .pcd[data-room=gold] { background: var(--r-tex) 50% 42% / 150%, var(--r-low); box-shadow: inset 0 0 0 1px #cdb477, inset 0 0 0 5px rgb(0 0 0 / .5), inset 0 0 0 5.75px rgb(205 180 119 / .35); }
 .pcd-top { display: flex; align-items: center; gap: 16px; width: 100%; text-align: left; } .pcd .heroa { width: 76px; height: 76px; flex: none; } .pcd .heroa > .on { border-color: var(--r-mid); }
 .pcd-n { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; } .pcd-n b { min-width: 0; font-size: 25px; font-weight: 600; letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pcd[data-room=gold] .pcd-n b { color: var(--r-acc2); }
@@ -119,3 +111,29 @@ textarea.ta { width: 100%; resize: none; font: inherit; font-size: 16px; color: 
 .li.tk .lt small { white-space: pre-wrap; overflow-wrap: anywhere; }
 .btn.red { background: #d5303e; color: #fff; }
 .ask { margin: 0; text-align: center; color: var(--mut); } .ask b { color: var(--ink); font-weight: 600; }
+
+/* Именная рубашка: буква стоит в овале */
+.card.hid.b-mono { position: relative; } .flip .bk .card.hid.b-mono { position: absolute; }
+.mono { position: absolute; inset: 0; display: grid; place-items: center; font: 400 calc(var(--w) * .46)/1 'Card deco', serif; text-decoration: none; padding-top: .06em; background: linear-gradient(165deg, #fff3cf 24%, #d9b766 52%, #9a7430 76%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.card.xs.b-mono { background-size: 100% 100% !important; } .card.xs .mono { font-size: 12px; }
+
+/* Материал темы: у каждой свой, им оформлены карточка игрока, турниры, график и лучшая рука */
+:where(:root) { --r-acc2: #35c78e; }
+:root, [data-room=classic] { --mat: radial-gradient(120% 130% at 100% 0, #323a42, #1d2126 55%, #101214); --matl: rgb(255 255 255 / .12); }
+[data-room=night] { --mat: linear-gradient(100deg, rgb(8 14 34 / .55), rgb(20 40 110 / .2)), url(./img/room-night.webp) 50% 34% / cover, #0b1430; --matl: rgb(126 166 255 / .28); }
+[data-room=wine] { --mat: linear-gradient(100deg, rgb(28 4 10 / .5), rgb(90 10 30 / .12)), url(./img/room-wine.webp) 50% 30% / cover, #2a0812; --matl: rgb(255 139 160 / .26); }
+[data-room=gold] { --mat: url(./img/room-gold.webp) 50% 42% / cover, #0a0a09; --matl: rgb(205 180 119 / .55); }
+.mat, .pcd, .cupd, .rwin, .hero[data-m] { background: var(--mat); color: #fff; box-shadow: inset 0 0 0 1px var(--matl); }
+.pcd[data-room=gold] { background: var(--mat); box-shadow: inset 0 0 0 1px #cdb477, inset 0 0 0 5px rgb(0 0 0 / .5), inset 0 0 0 5.75px rgb(205 180 119 / .35); }
+:root[data-room=night] { --soft: #e9effd; --fill: rgb(32 72 200 / .075); --fill2: rgb(32 72 200 / .16); --line: rgb(32 72 200 / .14); } :root[data-room=wine] { --soft: #fae9ec; --fill: rgb(160 31 66 / .07); --fill2: rgb(160 31 66 / .15); --line: rgb(160 31 66 / .14); } :root[data-room=gold] { --soft: #f4f0e5; --fill: rgb(92 74 30 / .075); --fill2: rgb(92 74 30 / .17); --line: rgb(92 74 30 / .17); }
+:root[data-room=night][data-theme=dark] { --fill: rgb(126 166 255 / .11); --fill2: rgb(126 166 255 / .22); --line: rgb(126 166 255 / .15); } :root[data-room=wine][data-theme=dark] { --fill: rgb(255 139 160 / .1); --fill2: rgb(255 139 160 / .21); --line: rgb(255 139 160 / .15); } :root[data-room=gold][data-theme=dark] { --fill: rgb(233 220 188 / .09); --fill2: rgb(233 220 188 / .19); --line: rgb(233 220 188 / .16); }
+
+/* Тема в магазине и настройках: маленький экран игры в этих цветах */
+.roomp { --pb: var(--r-lbg); --ps: color-mix(in srgb, var(--r-acc) 12%, #fff); --pi: color-mix(in srgb, var(--r-acc) 46%, #b9bcc2); --pa: var(--r-acc); position: relative; display: grid; grid-template-rows: auto 1fr .62fr auto; gap: 7cqw; width: 100%; aspect-ratio: 3 / 4.2; container-type: inline-size; border-radius: 16px; overflow: hidden; background: var(--pb); box-shadow: inset 0 0 0 1px var(--edge), 0 2px 8px rgb(0 0 0 / .08); }
+.roomp { padding: 9px; gap: 6px; } [data-theme=dark] .roomp { --pb: linear-gradient(rgb(0 0 0 / .25), rgb(0 0 0 / .25)), var(--r-tex) 50% / cover, var(--r-bg); --ps: color-mix(in srgb, var(--r-sur) 82%, transparent); --pi: color-mix(in srgb, var(--r-acc2) 50%, #50535b); --pa: var(--r-acc2); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16); }
+.rph { display: flex; align-items: center; gap: 4px; } .rph i { width: 13cqw; aspect-ratio: 1; border-radius: 50%; background: var(--pi); } .rph b { width: 30cqw; height: 5cqw; border-radius: 9px; background: var(--pi); opacity: .5; }
+.rpm { position: relative; border-radius: 10cqw; background: var(--mat); box-shadow: inset 0 0 0 .75px var(--matl); } .rpm i { position: absolute; width: 17cqw; height: 24cqw; border-radius: 3.5cqw; background: #fff; top: calc(50% - 12cqw); left: calc(50% - 16cqw); rotate: -8deg; box-shadow: 0 1px 4px rgb(0 0 0 / .4); } .rpm i + i { left: calc(50% + 0cqw); rotate: 8deg; }
+.rpt { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; } .rpt i { border-radius: 7cqw; background: var(--ps); }
+.roomp > u { height: 10cqw; border-radius: 99px; background: linear-gradient(var(--pa), var(--pa)) 50% / 22% 100% no-repeat, var(--ps); }
+.roomp.big { width: 190px; border-radius: 30px; padding: 16px; gap: 12px; } .pbox .roomp { width: 80px; } .rooms [aria-checked=true] .roomp { box-shadow: 0 0 0 2.5px var(--bg), 0 0 0 5px var(--pri); }
+.goods.g-room { grid-template-columns: repeat(4, minmax(0, 1fr)); } [data-l=desk] .goods.g-room { grid-template-columns: repeat(4, 130px); }

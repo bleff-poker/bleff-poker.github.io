@@ -37,18 +37,13 @@ export function unpack(score, R = {}) {
   return { cat: ord(score, R.short), ks };
 }
 
-// «Вверх дном»: старшинство рангов перевёрнуто, но стриты те же. Туз младший, а в A-2-3-4-5 встаёт над двойкой
-const LOW5 = 15 << 9 | 1;
-const topStraight = (mask, w, R) => (R.flip && (mask & LOW5) === LOW5 ? 13 : R.flip ? plain(mask) : straightTop(mask, w, R.short));
-function plain(mask) { for (let t = 12; t >= 4; t--) if (((mask >> (t - 4)) & 31) === 31) return t; return -1; }
-
 const cnt = new Int8Array(13), sm = new Int32Array(4), sc = new Int8Array(4);
 
 export function evaluate(cards, R = {}) {
   cnt.fill(0); sm.fill(0); sc.fill(0);
   let w = 0, mask = 0;
   for (let i = 0; i < cards.length; i++) {
-    const r = R.flip ? 12 - (cards[i] >> 2) : cards[i] >> 2, s = cards[i] & 3;
+    const r = cards[i] >> 2, s = cards[i] & 3;
     if (R.wild === r) { w++; continue; }
     cnt[r]++; sm[s] |= 1 << r; sc[s]++; mask |= 1 << r;
   }
@@ -57,7 +52,7 @@ export function evaluate(cards, R = {}) {
 
   if (w) { const f = top(5); if (f >= 0) return pack(FIVE, [f], R); }
   let sf = -1;
-  for (let s = 0; s < 4; s++) if (sc[s] + w >= 5) sf = Math.max(sf, topStraight(sm[s], w, R));
+  for (let s = 0; s < 4; s++) if (sc[s] + w >= 5) sf = Math.max(sf, straightTop(sm[s], w, R.short));
   if (sf >= 0) return pack(SF, [sf], R);
   const q = top(4);
   if (q >= 0) return pack(QUADS, [q, ...kick(1, q)], R);
@@ -84,7 +79,7 @@ export function evaluate(cards, R = {}) {
   }
   if (full >= 0 || flush >= 0) return Math.max(full, flush);
 
-  const st = topStraight(mask, w, R);
+  const st = straightTop(mask, w, R.short);
   if (st >= 0) return pack(STRAIGHT, [st], R);
   const t = top(3);
   if (t >= 0) return pack(TRIPS, [t, ...kick(2, t)], R);
@@ -137,10 +132,9 @@ export const rankMany = (r) => MANY[r];
 
 export function comboName(score, R = {}) {
   const { cat, ks } = unpack(score, R);
-  if (R.flip) ks.forEach((k, i) => { ks[i] = k > 12 ? 12 : 12 - k; });
   switch (cat) {
     case FIVE: return `Пять ${OFMANY[ks[0]]}`;
-    case SF: return ks[0] === 12 && !R.flip ? 'Роял-флеш' : `Стрит-флеш до ${OF[ks[0]]}`;
+    case SF: return ks[0] === 12 ? 'Роял-флеш' : `Стрит-флеш до ${OF[ks[0]]}`;
     case QUADS: return `Каре ${OFMANY[ks[0]]}`;
     case FULL: return `Фулл-хаус: ${MANY[ks[0]]} и ${MANY[ks[1]]}`;
     case FLUSH: return `Флеш до ${OF[ks[0]]}`;

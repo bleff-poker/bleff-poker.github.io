@@ -2,23 +2,21 @@ import { Table } from './engine.js';
 import { BOTS } from './bots.js';
 import { shuffle } from './cards.js';
 import { MODES } from './rules.js';
+import { LEVELS, SPEEDS, STACKS, minutes, shares, prizesOf } from './plan.js';
+export { LEVELS, SPEEDS, STACKS, minutes, shares };
 
 const SPEED = Number(process.env.SPEED || 1);
-const LEVELS = [[25, 50], [50, 100], [75, 150], [100, 200], [150, 300], [200, 400], [300, 600], [400, 800], [600, 1200], [1000, 2000], [1500, 3000], [2500, 5000], [4000, 8000], [7000, 14000], [12000, 24000]];
-export const SPEEDS = { fast: { name: 'Быстро', level: 90000, turn: 12000 }, normal: { name: 'Спокойно', level: 210000, turn: 20000 } };
-export const shares = (n) => (n <= 3 ? [1] : n <= 6 ? [0.65, 0.35] : [0.5, 0.3, 0.2]);
-
 const RISE = 3;
 let ids = 1;
 export class Tour {
   constructor(cfg, hooks) {
-    Object.assign(this, { name: 'Турнир', mode: 'classic', buy: 500, size: 6, stack: 3000, speed: 'fast', bots: true, kind: 'quick', fund: 0, host: null, code: '', startAt: 0, duel: '', turn: 0, skill: 'normal' }, cfg);
+    Object.assign(this, { name: 'Турнир', mode: 'classic', buy: 500, size: 6, stack: 3000, pay: 'top', speed: 'fast', bots: true, kind: 'quick', fund: 0, host: null, code: '', startAt: 0, duel: '', turn: 0, skill: 'normal' }, cfg);
     this.id = 'r' + ids++; this.hooks = hooks; this.players = new Map(); this.tables = new Set(); this.status = 'open';
   }
   humans() { return [...this.players.values()].filter((p) => !p.bot); }
   alive() { return [...this.players.values()].filter((p) => !p.place); }
   bank() { return this.fund || this.buy * this.players.size; }
-  prizes(n = this.players.size) { const b = this.fund || this.buy * n; return shares(n).map((s) => Math.round((b * s) / 10) * 10); }
+  prizes(n = this.players.size) { return prizesOf(this.fund || this.buy * n, n, this.pay); }
   add(p) { if (this.status !== 'open' || this.players.size >= this.size || this.players.has(p.id)) return false; this.players.set(p.id, { ...p, place: 0, prize: 0 }); return true; }
   remove(id) { return this.status === 'open' && this.players.delete(id); }
 
@@ -110,6 +108,6 @@ export class Tour {
     return { id: this.id, name: this.name, level: L + 1, next: LEVELS[Math.min(L + 1, LEVELS.length - 1)], nextIn: this.started ? step - ((Date.now() - this.started) % step) : 0, left: al.length, total: this.total, rank: al.findIndex((x) => x[0] === id) + 1, prizes: this.prizes(this.total), ...(this.duel && { duel: this.duel, up: this.duel === 'rise' ? RISE - (Math.max(0, ([...this.tables][0]?.handNo || 0) - 1) % RISE) : 0 }) };
   }
   card(id) {
-    return { id: this.id, kind: this.kind, name: this.name, mode: this.mode, modeName: MODES[this.mode].name, buy: this.buy, size: this.size, speed: this.speed, count: this.players.size, names: this.humans().map((p) => p.name), who: this.humans().slice(0, 6).map((p) => ({ id: p.id, name: p.name, ava: p.ava })), people: this.humans().length, bots: this.bots, fund: this.fund || this.buy * (this.bots ? this.size : this.players.size), prizes: this.prizes(this.bots ? this.size : Math.max(2, this.players.size)), in: this.players.has(id) && !this.players.get(id).place, host: this.host === id, code: this.code, startIn: this.startAt ? Math.max(0, this.startAt - Date.now()) : 0, status: this.status };
+    return { id: this.id, kind: this.kind, name: this.name, mode: this.mode, modeName: MODES[this.mode].name, buy: this.buy, size: this.size, speed: this.speed, stack: this.stack, pay: this.pay, turn: SPEEDS[this.speed].turn / 1000, level: SPEEDS[this.speed].level / 1000, mins: minutes(this.size, this.stack, this.speed), count: this.players.size, names: this.humans().map((p) => p.name), who: this.humans().slice(0, 6).map((p) => ({ id: p.id, name: p.name, ava: p.ava })), people: this.humans().length, bots: this.bots, fund: this.fund || this.buy * (this.bots ? this.size : this.players.size), prizes: this.prizes(this.bots ? this.size : Math.max(2, this.players.size)), in: this.players.has(id) && !this.players.get(id).place, host: this.host === id, code: this.code, startIn: this.startAt ? Math.max(0, this.startAt - Date.now()) : 0, status: this.status };
   }
 }

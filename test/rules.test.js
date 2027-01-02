@@ -3,13 +3,13 @@ process.env.SPEED = '100000';
 // Боты запоминают Math.random при загрузке, поэтому подменяемый источник ставим заранее
 const real = Math.random; let dice = real; Math.random = () => dice();
 import assert from 'node:assert/strict';
-const { evaluate, evalHand, comboName, bestFive, makeDeck, QS } = await import('../server/cards.js');
+const { QS } = await import('../server/cards.js');
 const { Table } = await import('../server/engine.js');
 const { SILLY } = await import('../server/rules.js');
-const { BOTS, equity, decide, decideGive } = await import('../server/bots.js');
+const { BOTS, equity, decide } = await import('../server/bots.js');
 
 const P = (s) => s.split(' ').map((x) => '23456789TJQKA'.indexOf(x[0]) * 4 + 'shdc'.indexOf(x[1]));
-const bank = (t) => t.seats.reduce((a, s) => a + (s ? s.stack : 0), 0) + t.pot();
+const bank = (t) => t.seats.reduce((a, s) => a + (s ? s.stack : 0), 0) + (t.phase === 'show' ? 0 : t.pot());
 const open = [];
 // Стол, где время идёт только по команде: шаги раздачи делаем руками
 function table(rule, hands, { deck, stacks } = {}) {
@@ -27,73 +27,51 @@ function play(t, until) { for (let n = 0; !until(t); n++) { assert(n < 200, 'н�
 const str = (a) => a.map((c) => (c === null ? null : c < 0 ? c : '23456789TJQKA'[c >> 2] + 'shdc'[c & 3])).join(' ');
 const cards = (t, i) => str(t.seats[i].cards), seen = (t, who, at) => str(t.view('p' + who).seats[at].cards);
 
-// ---------- Передай соседу ----------
-{
-  const t = table('pass', ['As Ah', 'Ks Kh', 'Qs Qh'], { deck: '2s 3h 4d 7c 8d' }), sum = bank(t);
-  play(t, (x) => x.phase === 'swap'); assert.equal(t.phase, 'swap');
-  assert.equal(t.view('p0').pick, 'give'); assert(t.view('p0').swap);
-  assert(!t.doSwap(0, []), 'карту надо выбрать'); assert(!t.doSwap(0, [0, 1])); assert(!t.doSwap(0, [0.5])); assert(!t.doSwap(0, [7]));
-  assert(t.doSwap(0, [0])); assert(!t.doSwap(0, [1]), 'второй раз нельзя'); assert.equal(cards(t, 0), 'As Ah', 'пока выбирают не все, карты на месте');
-  t.doSwap(1, [1]); t.doSwap(2, [0]); step(t);
-  assert.deepEqual([cards(t, 0), cards(t, 1), cards(t, 2)], ['Qs Ah', 'Ks As', 'Kh Qh']);
-  assert.equal(seen(t, 0, 1), '-1 As', 'отданную карту помним'); assert.equal(seen(t, 2, 1), '-1 -1'); assert.equal(bank(t), sum);
-}
-{ // молчание и уход посреди выбора
-  const t = table('pass', ['As 2h', 'Ks 3h', 'Qs 4h'], { deck: 'Ah Kh Qd 7c 8d' });
-  play(t, (x) => x.phase === 'swap'); t.doSwap(0, [1]); t.leave('p1'); step(t);
-  if (t.phase === 'swap') step(t); assert.equal(cards(t, 0), 'As 4h'); assert.equal(cards(t, 2), 'Qs 2h');
-}
-{ // двое просто меняются
-  const t = table('pass', ['As Ah', 'Ks Kh'], { deck: '2s 3h 4d 7c 8d' }); play(t, (x) => x.phase === 'swap'); t.doSwap(0, [0]); t.doSwap(1, [0]); step(t);
-  assert.deepEqual([cards(t, 0), cards(t, 1)], ['Ks Ah', 'As Kh']);
-}
 // ---------- Карусель ----------
 {
   const t = table('carousel', ['As Ah', 'Ks Kh', 'Qs Qh', 'Js Jh'], { deck: '2s 3h 4d 7c 8d' }), sum = bank(t);
   play(t, (x) => x.phase === 'flop' && x.turn >= 0); t.act(t.turn, 'fold'); const gone = t.seats.findIndex((s) => s.folded), al = t.alive(), was = al.map((i) => cards(t, i));
   play(t, (x) => x.swapped); al.forEach((i, k) => assert.equal(cards(t, al[(k + 1) % al.length]), was[k])); assert.equal(seen(t, al[0], al[1]), was[0]); assert.equal(seen(t, al[0], al[2]), '-1 -1'); assert.equal(seen(t, al[0], gone), '-1 -1');
-  play(t, (x) => x.phase === 'show'); assert.equal(bank(t) - t.pot(), sum);
+  play(t, (x) => x.phase === 'show'); assert.equal(bank(t), sum);
 }
-// ---------- Подмена ----------
+// ---------- Монетка ----------
 {
-  const t = table('burn', ['As Ah', 'Ks Kd'], { deck: 'Kh 3h 4d 7c 9d 8d' });
-  play(t, (x) => x.burning); assert.equal(t.view('p0').boards[0][0], null, 'сгоревшая карта закрыта'); assert(!/undefined/.test(t.view('p0').hint)); step(t); assert.equal(str(t.boards[0]), '9d 3h 4d 7c');
-  play(t, (x) => x.phase === 'show'); assert.equal(str(t.boards[0]), '9d 3h 4d 7c 8d'); assert(t.seats[0].win && !t.seats[1].win, 'сгоревший король сет не даёт');
+  const seenSides = new Set();
+  for (let k = 0; k < 40; k++) {
+    const t = table('coin', ['As Ah', 'Ks 7d'], { deck: '2h 3h 4d 7c 9d' }), sum = bank(t); play(t, (x) => x.phase === 'flop' && x.turn >= 0); assert.equal(t.view('p0').rule.coin, undefined, 'до тёрна исход неизвестен');
+    play(t, (x) => x.tossing); assert.equal(t.turn, -1, 'пока монетка в воздухе, никто не ходит'); const side = t.view('p0').rule.coin; seenSides.add(side);
+    play(t, (x) => x.phase === 'show'); assert.equal(bank(t), sum); assert(side === 'high' ? t.seats[0].win && !t.seats[1].win : t.seats[1].win && !t.seats[0].win, side);
+  }
+  assert.equal(seenSides.size, 2);
+  const t = table('coin', ['As Ah', 'Ks 7d'], { deck: '2h 3h 4d 7c 9d' }); play(t, (x) => x.tossing); t.leave('p0'); assert.equal(t.phase, 'show'); assert(t.seats[1].win > 0, 'ушёл, пока монетка летит');
 }
-// ---------- Вслепую ----------
+// ---------- Рука дилера ----------
 {
-  const t = table('blind', ['As Ah', 'Ks Kd'], { deck: '2h 3h 4d 7c 9d' });
-  assert.equal(seen(t, 0, 0), '-1 -1'); assert.equal(t.view('p0').hint, '');
-  play(t, (x) => x.phase === 'flop'); assert.equal(seen(t, 0, 0), 'As -1'); assert.equal(seen(t, 1, 0), '-1 -1');
-  play(t, (x) => x.phase === 'turn'); assert.equal(seen(t, 0, 0), 'As Ah'); assert.equal(seen(t, 1, 0), '-1 -1');
+  const go = (house) => { const t = table('dealer', ['As Kh', '2s 7d'], { deck: '3h 4d 9c Tc Jd' }); t.dealer = P(house); return t; };
+  let t = go('3s 3d'); const sum = bank(t); assert.equal(str(t.view('p0').dealer), '3s -1', 'вторая карта дилера закрыта'); play(t, (x) => x.phase === 'show'); assert.equal(str(t.view('p0').dealer), '3s 3d');
+  assert.equal(t.seats[0].win, t.seats[1].win, 'дилер сильнее всех: поровну'); assert.equal(bank(t), sum); assert(t.result.dealer.won);
+  t = go('2c 5d'); play(t, (x) => x.phase === 'show'); assert(t.seats[0].win && !t.seats[1].win, 'дилер слабее: банк берёт сильнейший'); assert(!t.result.dealer.won);
+  t = go('3s 3d'); play(t, (x) => x.turn === 1); t.act(1, 'fold'); assert(t.seats[0].win > 0); assert.equal(str(t.view('p0').dealer), '3s -1', 'без вскрытия дилер карту не показывает');
 }
-// ---------- Карты на стол ----------
+{ // боковой банк при сильном дилере делят только те, кто на него претендует
+  const t = table('dealer', ['As Kh', '2s 7d', 'Qs Qd'], { deck: '3h 4d 9c Tc Jd', stacks: [1000, 200, 1000] }); t.dealer = P('3s 3d');
+  while (t.phase !== 'show') { if (t.turn >= 0) { const L = t.legal(t.turn); if (!(L.canRaise && t.act(t.turn, 'raise', L.maxTo))) t.act(t.turn, L.toCall ? 'call' : 'check'); } else step(t); }
+  assert.deepEqual(t.seats.slice(0, 3).map((s) => s.stack), [1000, 200, 1000]);
+}
+// ---------- Общая с соседом ----------
 {
-  const t = table('show', ['As Ah', 'Ks Kd', 'Qs Qd'], { deck: '2h 3h 4d 7c 9d' });
-  play(t, (x) => x.phase === 'flop'); assert.equal(seen(t, 0, 1), '-1 -1'); t.act(t.turn, 'fold'); const out = t.seats.findIndex((s) => s.folded);
-  play(t, (x) => x.phase === 'turn'); assert(t.turn >= 0, 'ставки продолжаются'); const al = t.alive();
-  assert.equal(seen(t, al[0], al[1]), cards(t, al[1])); assert.equal(seen(t, al[0], out), '-1 -1', 'сброшенные не открываем');
+  for (const n of [2, 3, 6]) {
+    const t = table('siam', Array(n).fill('')), C = t.seats.slice(0, n).map((s) => s.cards);
+    if (n === 2) { assert.equal(C[0][0], C[1][0]); assert.notEqual(C[0][1], C[1][1]); } else C.forEach((c, i) => assert.equal(c[0], C[(i + 1) % n][1], 'левая общая с соседом слева'));
+    const all = new Set(t.deck.concat(...C, ...t.boards)); assert.equal(all.size, n === 2 ? 51 : 52 - n, 'лишние карты в раздачу не возвращаются');
+    const v = t.view('p0'); assert(v.seats[1].cards.includes(C[0][0]), 'общую карту видно у соседа'); if (n === 6) assert.equal(str(v.seats[3].cards), '-1 -1');
+  }
 }
-// ---------- Вверх дном ----------
+// ---------- Один выстрел ----------
 {
-  const F = { flip: true }, e = (s) => evaluate(P(s), F), n = (s) => comboName(e(s), F);
-  assert(e('2s 2h 5d 9c Js') > e('As Ah 5d 9c Js'), 'двойки старше тузов'); assert(e('2s 7h 9d Tc Ks') > e('3s 7h 9d Tc Ks'));
-  assert(e('As Ah Ad 9c Js') > e('2s 2h 5d 9c Js'), 'тройка старше пары'); assert(e('2s 3h 4d 5c 6s') > e('Ts Jh Qd Kc As'));
-  assert(e('As 2h 3d 4c 5s') > e('2s 3h 4d 5c 6s')); assert(e('Ah 2h 3h 4h 5h') > e('As Ah Ad Ac Js')); assert(e('2s Ah Kd Qc Js') < e('Ts Jh Qd Kc As'), 'стрита 2-A-K-Q-J нет');
-  assert.equal(n('2s 2h 5d 9c Js'), 'Пара двоек'); assert.equal(n('Ts Jh Qd Kc As'), 'Стрит до десятки'); assert.equal(n('As 2h 3d 4c 5s'), 'Стрит до туза'); assert.equal(n('As 9h 7d 4c Js'), 'Старшая карта: четвёрка'); assert.equal(n('3h 7h 9h Jh Kh'), 'Флеш до тройки');
-  const h = P('Ah 2s'), b = P('3d 4c 5s Kh Kd'); assert.deepEqual(bestFive(h, b, F, evalHand(h, b, F)).map((c) => c >> 2).sort((a, x) => a - x), [0, 1, 2, 3, 12]);
-  // стрит узнаётся на тех же картах, что и в обычной игре
-  for (let k = 0; k < 20000; k++) { const c = Array.from({ length: 7 }, () => Math.floor(Math.random() * 52)); if (new Set(c).size < 7) continue; const st = (R) => /Стрит|Роял/.test(comboName(evaluate(c, R), R)); assert.equal(st(F), st({}), str(c)); }
-}
-// ---------- Лишняя ----------
-{
-  const t = table('extra', ['As Ah 2c', 'Ks Kh 3c'], { deck: '2s 3h 4d 7c 8d' }); play(t, (x) => x.phase === 'swap');
-  assert.equal(t.view('p0').pick, 'drop'); assert.equal(t.view('p0').hole, 3); t.doSwap(0, [1]); t.doSwap(1, [2]); step(t);
-  assert.deepEqual([cards(t, 0), cards(t, 1)], ['As 2c', 'Ks Kh']); assert.equal(t.view('p0').hole, 2); assert(!seen(t, 1, 0).includes('h'), 'чужой сброс не виден');
-  play(t, (x) => x.phase === 'show'); assert(t.seats.every((s) => !s || s.cards.length === 2));
-}
-{ // время вышло: уходит самая ненужная
-  const t = table('extra', ['As 2c Ah', 'Ks Kh 5c'], { deck: '9s 9h 4d 7c 8d' }); play(t, (x) => x.phase === 'swap'); step(t); step(t); assert.deepEqual([cards(t, 0), cards(t, 1)], ['As Ah', 'Ks Kh']);
+  const t = table('shot', ['As Ah', 'Ks Kh', 'Qs Qh']); play(t, (x) => x.turn >= 0); const i = t.turn, L = t.legal(i); assert(t.act(i, 'raise', L.minTo)); assert(t.view('p' + i).rule.shot);
+  const j = t.turn; assert(t.legal(j).canRaise); t.act(j, 'raise', t.legal(j).minTo); play(t, (x) => x.turn === i); assert(!t.legal(i).canRaise, 'второй раз поднять нельзя'); assert(!t.act(i, 'raise', 900));
+  play(t, (x) => x.phase === 'flop' && x.turn >= 0); assert([i, j].every((k) => !t.legal(k).canRaise)); const z = [0, 1, 2].find((k) => k !== i && k !== j); assert(!t.seats[z].shot);
 }
 // ---------- Дама пик ----------
 {
@@ -127,9 +105,9 @@ console.log('механика новых правил OK');
     dice = real; const t = table(rule, ['', '', '', '']); t.seats.forEach((s, i) => { if (s) s.bot = BOTS[i]; });
     const stop = k % 5; play(t, (y) => y.phase === 'show' || (y.turn >= 0 && y.boards[0].length >= [0, 3, 4, 5, 3][stop])); let i = t.turn;
     if (t.phase === 'show') continue; if (t.phase === 'swap') i = [...t.swapWait][0]; if (i === undefined || i < 0) continue;
-    const me = t.seats[i], v = t.view(me.id), ask = () => { seed(1234 + k); return JSON.stringify([equity(t, i, 40), t.phase === 'swap' ? (t.rule.swap ? 0 : decideGive(t, i)) : decide(t, i)]); }, a = ask(); dice = real;
+    const me = t.seats[i], v = t.view(me.id), ask = () => { seed(1234 + k); return JSON.stringify([equity(t, i, 40), t.phase === 'swap' ? 0 : decide(t, i)]); }, a = ask(); dice = real;
     // всё, что закрыто в виде игрока, перемешиваем вместе с колодой
-    const spots = []; t.seats.forEach((s, q) => s && s.cards.forEach((c, n) => { if (v.seats[q].cards[n] === -1) spots.push([s.cards, n]); })); v.boards.forEach((b, bi) => b.forEach((c, n) => { if (c === -1) spots.push([t.boards[bi], n]); })); t.deck.forEach((c, n) => spots.push([t.deck, n]));
+    const spots = []; t.seats.forEach((s, q) => s && s.cards.forEach((c, n) => { if (v.seats[q].cards[n] === -1) spots.push([s.cards, n]); })); v.boards.forEach((b, bi) => b.forEach((c, n) => { if (c === -1) spots.push([t.boards[bi], n]); })); t.deck.forEach((c, n) => spots.push([t.deck, n])); if (t.dealer && !t.reveal) spots.push([t.dealer, 1]);
     const pool = spots.map(([arr, n]) => arr[n]);
     if (rule === 'queen' && !me.cards.includes(QS)) { pool.splice(pool.indexOf(QS), 1); for (let j = pool.length - 1; j > 0; j--) { const y = Math.floor(real() * (j + 1)); [pool[j], pool[y]] = [pool[y], pool[j]]; } const h = spots.filter(([arr]) => t.seats.some((s) => s?.cards === arr)); const put = h[Math.floor(real() * h.length)]; let z = 0; for (const sp of spots) sp[0][sp[1]] = sp === put ? QS : pool[z++]; } else { for (let j = pool.length - 1; j > 0; j--) { const y = Math.floor(real() * (j + 1)); [pool[j], pool[y]] = [pool[y], pool[j]]; } spots.forEach(([arr, n], z) => { arr[n] = pool[z]; }); }
     assert.equal(ask(), a, `бот подсмотрел: ${rule}, фаза ${t.phase}`); dice = real; open.length = 0;
@@ -139,15 +117,16 @@ console.log('механика новых правил OK');
 
 // Что законно видит игрок: своё, отданное им самим, открытое правилом. Всё остальное в виде должно быть закрыто
 function audit(t) {
-  const R = t.rule, show = t.phase === 'show', len = t.boards[0].length;
+  const R = t.rule, show = t.phase === 'show';
   for (let w = 0; w < t.max; w++) {
     const me = t.seats[w], v = t.view(me ? me.id : 'зритель'), hidden = new Set(t.deck);
     t.seats.forEach((s, i) => s && s.cards.forEach((c, k) => {
       const got = v.seats[i].cards[k], up = (t.reveal && !s.folded) || (show && s.showAll && s.win > 0);
-      const may = up || (i === w ? show || !(R.forehead && k === 0) && !(R.blind && k >= len - 2) : !s.folded && (((R.forehead || R.open) && k === 0) || !!me?.seen.includes(c)));
-      if (!may && s.inHand) { assert.equal(got, -1, `${R.id}: игроку ${w} видна карта ${k} места ${i}, фаза ${t.phase}`); hidden.add(c); } else if (s.inHand && got !== undefined) assert.equal(got, c);
+      const may = up || (i === w ? show || !(R.forehead && k === 0) : !s.folded && (((R.forehead || R.open) && k === 0) || !!me?.seen.includes(c)));
+      if (!may && s.inHand) { assert.equal(got, -1, `${R.id}: игроку ${w} видна карта ${k} места ${i}, фаза ${t.phase}`); if (!R.siam) hidden.add(c); } else if (s.inHand && got !== undefined) assert.equal(got, c);
     }));
-    const text = JSON.stringify({ ...v, log: 0 }); assert(!/"(deck|seen|give|dealt|burnt|swapWait)":/.test(text), 'служебные поля');
+    if (t.dealer) { assert.equal(v.dealer[1], t.reveal ? t.dealer[1] : -1); if (!t.reveal) hidden.add(t.dealer[1]); }
+    const text = JSON.stringify({ ...v, log: 0 }); assert(!/"(deck|seen|dealt|swapWait)":/.test(text), 'служебные поля');
     for (const s of v.seats) if (s) for (const c of s.cards) assert(c < 0 || !hidden.has(c) || s.i === w, 'закрытая карта в виде');
     for (const b of v.boards) for (const c of b) assert(c === null || c < 0 || !hidden.has(c));
   }
@@ -167,4 +146,4 @@ const run = (rule, max, need) => new Promise((res, rej) => {
 const N = Number(process.env.HANDS || 25);
 for (const r of Object.keys(SILLY)) { const t0 = Date.now(); await Promise.all([2, 3, 4, 6].map((m) => run(r, m, N))); console.log(r, Date.now() - t0, 'мс'); }
 await run(null, 6, 100);
-console.log('раздач', hands); assert(hands >= 2000); console.log('OK'); process.exit(0);
+console.log('раздач', hands); assert(hands >= 1200); console.log('OK'); process.exit(0);

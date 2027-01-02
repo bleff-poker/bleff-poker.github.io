@@ -144,7 +144,7 @@ export function play(el, p, v) {
   if (p.bets.some(Boolean) && (!bets.some(Boolean) || over)) { p.bets.forEach((b, i) => b && chips(el, face(el, v, i), spot('.pot', el), 4)); pop(el.querySelector('.pot'), 1.1, 420); }
   v.seats.forEach((s, i) => { if (s?.allin && p.allin[i] === false) allin(el, v, i); });
   if (over) v.result?.winners.forEach((w) => { chips(el, spot('.pot', el), face(el, v, w.i), 9, 900, 18); pop(seatOf(el, v, w.i)?.querySelector('.ava'), 1.16, 1350); });
-  if (/^(pass|carousel)$/.test(v.rule?.id) && v.seats[v.you] && p.key !== v.seats[v.you].cards.join() && v.phase !== 'show') shift(el, v, v.rule.id === 'pass');
+  if (/^(carousel)$/.test(v.rule?.id) && v.seats[v.you] && p.key !== v.seats[v.you].cards.join() && v.phase !== 'show') shift(el, v, v.rule.id === 'pass');
 }
 export const snap = (v) => ({ id: v.id, hand: v.hand, phase: v.phase, key: v.seats[v.you]?.cards.join(), bets: v.seats.map((s) => s?.bet || 0), folded: v.seats.map((s) => !!s?.folded), allin: v.seats.map((s) => !!s?.allin) });
 

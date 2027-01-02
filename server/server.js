@@ -6,7 +6,7 @@ import { randomBytes, randomInt, scryptSync, timingSafeEqual } from 'node:crypto
 import { WebSocketServer } from 'ws';
 import Database from 'better-sqlite3';
 import { Table } from './engine.js';
-import { Tour, SPEEDS } from './tour.js';
+import { Tour, SPEEDS, STACKS, LEVELS } from './tour.js';
 import { BOTS } from './bots.js';
 import { RANKS, rankOf } from './ranks.js';
 import { OPEN, DUELS, MODES, STAKES, SILLY, dayRule, today } from './rules.js';
@@ -83,16 +83,18 @@ const ACH = {
   h100: { name: 'Втянулся', text: 'Сыграть 100 раздач', need: 100, prize: 2000 }, h1000: { name: 'Старожил', text: 'Сыграть 1000 раздач', need: 1000, prize: 15000 },
   bluff25: { name: 'Блеф', text: 'Забрать 25 банков без вскрытия', need: 25, prize: 3000 },
   full: { name: 'Полный дом', text: 'Выиграть с фулл-хаусом', need: 1, prize: 1000 }, quads: { name: 'Четверо', text: 'Выиграть с каре', need: 1, prize: 4000 }, sf: { name: 'Масть в масть', text: 'Выиграть со стрит-флешем', need: 1, prize: 20000 },
-  rules: { name: 'Не такой уж дурак', text: 'Победить при каждом из 21 правила «Дурацкого»', need: 21, prize: 10000 },
+  rules: { name: 'Не такой уж дурак', text: `Победить при каждом из ${Object.keys(SILLY).length} правил «Дурацкого»`, need: Object.keys(SILLY).length, prize: 10000 },
   twin: { name: 'Чемпион', text: 'Выиграть турнир', need: 1, prize: 3000 }, twin5: { name: 'Серийный чемпион', text: 'Выиграть 5 турниров', need: 5, prize: 10000 },
   gift: { name: 'Щедрость', text: 'Передать фишки другу', need: 1, prize: 500 }, rich: { name: 'Сто тысяч', text: 'Накопить 100 000 фишек', need: 100000, prize: 5000 },
 };
 const SHOP = {
-  'back:plain': { name: 'Гладкая', price: 0 }, 'back:lines': { name: 'Волна', price: 3000 }, 'back:dots': { name: 'Терраццо', price: 6000 }, 'back:cubes': { name: 'Кубы', price: 9000 }, 'back:grid': { name: 'Лапка', price: 12000 }, 'back:maze': { name: 'Лабиринт', price: 16000 }, 'back:topo': { name: 'Рельеф', price: 20000 }, 'back:diag': { name: 'Ёлочка', price: 25000 }, 'back:sun': { name: 'Лучи', price: 32000 }, 'back:tiles': { name: 'Изразцы', price: 45000 }, 'back:rings': { name: 'Гильош', price: 60000 }, 'back:garden': { name: 'Сад', price: 75000 }, 'back:peacock': { name: 'Павлин', price: 100000 }, 'back:hole': { name: 'Горизонт', price: 250000 }, 'back:medusa': { name: 'Медуза', price: 0, plus: true }, 'back:gold': { name: 'Золотая', price: 0, plus: true }, 'back:bleff': { name: 'BLEFF', price: 0, plus: true },
+  'back:plain': { name: 'Гладкая', price: 0 }, 'back:lines': { name: 'Волна', price: 3000 }, 'back:dots': { name: 'Терраццо', price: 6000 }, 'back:cubes': { name: 'Кубы', price: 9000 }, 'back:grid': { name: 'Лапка', price: 12000 }, 'back:maze': { name: 'Лабиринт', price: 16000 }, 'back:topo': { name: 'Рельеф', price: 20000 }, 'back:diag': { name: 'Ёлочка', price: 25000 }, 'back:sun': { name: 'Лучи', price: 32000 }, 'back:tiles': { name: 'Изразцы', price: 45000 }, 'back:rings': { name: 'Гильош', price: 60000 }, 'back:garden': { name: 'Сад', price: 75000 }, 'back:peacock': { name: 'Павлин', price: 100000 }, 'back:hole': { name: 'Горизонт', price: 250000 }, 'back:medusa': { name: 'Медуза', price: 0, plus: true }, 'back:mono': { name: 'Именная', price: 0, plus: true }, 'back:gold': { name: 'Золотая', price: 0, plus: true }, 'back:bleff': { name: 'BLEFF', price: 0, plus: true },
   'toss:classic': { name: 'Классика', price: 0 }, 'toss:fan': { name: 'Веер', price: 3000 }, 'toss:whirl': { name: 'Вихрь', price: 6000 }, 'toss:plane': { name: 'Самолётик', price: 12000 }, 'toss:magic': { name: 'Фокус', price: 20000 }, 'toss:shards': { name: 'Осколки', price: 35000 }, 'toss:fire': { name: 'Огонь', price: 50000 }, 'toss:glitch': { name: 'Помехи', price: 75000 }, 'toss:hole': { name: 'Чёрная дыра', price: 120000 }, 'toss:midas': { name: 'Мидас', price: 0, plus: true },
   'face:classic': { name: 'Обычные', price: 0 }, 'face:line': { name: 'Контур', price: 5000 }, 'face:bold': { name: 'Крупные', price: 8000 }, 'face:press': { name: 'Типография', price: 12000 }, 'face:pop': { name: 'Плакат', price: 16000 }, 'face:ink': { name: 'Чернильные', price: 20000 }, 'face:pixel': { name: 'Пиксели', price: 25000 }, 'face:giant': { name: 'Великан', price: 32000 }, 'face:deco': { name: 'Позолота', price: 60000 }, 'face:kin': { name: 'Кинцуги', price: 120000 }, 'face:holo': { name: 'Голограмма', price: 0, plus: true },
-  'room:classic': { name: 'Стандарт', price: 0 }, 'room:night': { name: 'Полночь', price: 0 }, 'room:emerald': { name: 'Изумруд', price: 10000 }, 'room:wine': { name: 'Бордо', price: 25000 }, 'room:plum': { name: 'Аметист', price: 40000 }, 'room:walnut': { name: 'Орех', price: 75000 }, 'room:gold': { name: 'Золото', price: 0, plus: true },
+  'room:classic': { name: 'Стандарт', price: 0 }, 'room:night': { name: 'Полночь', price: 0 }, 'room:wine': { name: 'Бордо', price: 25000 }, 'room:gold': { name: 'Атлас', price: 0, plus: true },
 };
+// Темы, которые сняли с продажи: тем, кто их купил, фишки вернулись, а сама тема сменилась на самую близкую из оставшихся
+const GONE = { 'room:emerald': [10000, 'classic'], 'room:plum': [40000, 'night'], 'room:walnut': [75000, 'wine'] };
 // Что игрок настраивает под себя. Темп ботов действует, только пока он за столом один живой
 const PREFS = ['sound', 'vibro', 'theme', 'four', 'hint', 'bg', 'suit', 'sure', 'swipe', 'emo', 'lefty', 'calm', 'wake', 'peek', 'pace', 'deco'];
 const PACE = { slow: 1.7, fast: 0.4 };
@@ -131,8 +133,15 @@ function getUser(id) {
   const r = Q.user.get(id); if (!r) return null;
   const u = { ...r, data: { ...blank(), ...JSON.parse(r.data) } };
   if (!u.data.items.includes('toss:classic')) u.data.items.push('toss:classic'); // сброс появился позже остальных товаров
-  cache.set(id, u); return u;
+  let back = 0; const own = new Set(u.data.items);
+  for (const [k, [price, to]] of Object.entries(GONE)) { if (own.delete(k)) back += price; if (`room:${u.data.room}` === k) u.data.room = own.has(`room:${to}`) || !SHOP[`room:${to}`].price ? to : 'classic'; }
+  if (back) { u.data.items = [...own]; u.chips += back; move(u, 'Возврат за снятые темы', back); }
+  // Часть правил «Дурацкого» ушла: в счёт награды идут только те, что остались
+  if (!u.data.r12) { const S = u.data.stats, A = u.data.ach.rules; u.data.r12 = 1; S.rules = S.rules.filter((r) => SILLY[r]); if (A && !A.got) A.n = A.n >= 21 ? ACH.rules.need : Math.min(ACH.rules.need, S.rules.length); }
+  cache.set(id, u); if (back) save(u); return u;
 }
+// Именная рубашка: на ней первая буква имени, её видят все за столом
+const backOf = (u) => (u.data.back === 'mono' ? `mono-${(u.name.match(/[A-Za-zА-Яа-яЁё0-9]/) || ['B'])[0].toUpperCase()}` : u.data.back);
 // Лицо, которое сейчас видят другие. После дуэли «На кону лицо» оно на сутки чужое (100 + номер бота) или пустое (-1)
 const maskOf = (u) => (u.data.mask?.till > Date.now() ? u.data.mask : null), faceOf = (u) => maskOf(u)?.ava ?? u.data.ava;
 const save = (u) => Q.save.run(u.name, u.key, u.pass, u.chips, u.escrow, u.entry, JSON.stringify(u.data), Date.now(), u.id);
@@ -197,9 +206,10 @@ const tableHooks = {
   change(t) { if (!dirty.size) setImmediate(flush); dirty.add(t); },
   away(t, s) { toast(s.id, 'Вы пропустили два хода, поэтому пока отдыхаете.'); },
   settled(t, res) {
+    if (t.train) return; // учебные фишки: ни рейтинга, ни заданий, ни истории
     for (const s of t.seats) {
       if (!s || s.bot || !s.cards.length) continue;
-      const u = getUser(s.id), S = u.data.stats, delta = s.win - s.total, won = res.winners.some((w) => w.id === s.id && w.amount > s.total);
+      const u = getUser(s.id), S = u.data.stats, delta = s.win - s.total, won = !res.dealer?.won && res.winners.some((w) => w.id === s.id && w.amount > s.total);
       S.hands++; S.ms = (S.ms || 0) + Math.min(600e3, Math.max(0, Date.now() - (t.startedAt || Date.now()))); S.run = won ? (S.run || 0) + 1 : 0; S.runMax = Math.max(S.runMax || 0, S.run); xp(u, won ? 15 : 5); bump(u, 'hands'); ach(u, 'h100', S.hands); ach(u, 'h1000', S.hands);
       if (t.mode === 'silly') bump(u, 'silly');
       if (res.kind === 'show' && !s.folded) S.shows++;
@@ -245,6 +255,9 @@ function fillBots(t) {
     t.sit({ id: 'bot' + botN++, name: b.name, bot: b, ava: randomInt(8), stack: Math.round((t.buy * (0.6 + Math.random() * 0.8)) / t.sb) * t.sb }); have++;
   }
 }
+// «С ботами»: пять ботов одной силы и учебные фишки. Ничего не выбирают, сразу играют
+const BOTS_N = 5;
+function makeTrain(mode) { const t = new Table({ mode, sb: 10, bb: 20, buy: 1000, turnMs: 30000, max: 6, pub: false, stake: 1, wantBots: BOTS_N, botLevel: 'normal', train: true }, cashHooks); tables.set(t.id, t); return t; }
 function makeCash({ mode, stake, pub, bots = 0, level = 'normal', host = null, rule = null }) {
   const s = STAKES[stake];
   const t = new Table({ mode, sb: s.sb, bb: s.bb, buy: buyIn(mode, s), turnMs: mode === 'blitz' ? 8000 : 20000, max: mode === 'duel' ? 2 : 6, pub, stake, wantBots: bots, botLevel: level, host, forceRule: rule }, cashHooks);
@@ -257,16 +270,17 @@ function sitDown(u, t) {
   const r = R(u.id);
   if (r.table === t) return;
   if (r.table?.tour) fail('Сначала доиграйте партию');
-  if (u.chips + (r.table ? u.escrow : 0) < t.buy) fail(`Нужно ${t.buy} фишек, чтобы сесть`);
+  if (!t.train && u.chips + (r.table ? u.escrow : 0) < t.buy) fail(`Нужно ${t.buy} фишек, чтобы сесть`);
   if (t.free() < 0) { const b = t.seats.find((s) => s?.bot && !(t.live() && s.inHand)) || t.seats.find((s) => s?.bot); if (!b) fail('За столом нет мест'); t.leave(b.id); if (t.closed) fail('Стол закрылся'); }
   if (r.table) leaveCash(u);
-  u.chips -= t.buy; u.escrow = t.buy; save(u);
-  t.sit({ id: u.id, name: u.name, ava: faceOf(u), back: u.data.back, toss: u.data.toss, plus: isPlus(u), pace: PACE[u.data.prefs.pace], stack: t.buy });
+  if (!t.train) { u.chips -= t.buy; u.escrow = t.buy; save(u); }
+  t.sit({ id: u.id, name: u.name, ava: faceOf(u), back: backOf(u), toss: u.data.toss, plus: isPlus(u), pace: PACE[u.data.prefs.pace], stack: t.buy });
   r.table = t; fillBots(t); t.changed(); t.kick();
 }
 function leaveCash(u, note) {
   const r = R(u.id), t = r.table; if (!t || t.tour) return;
   const s = t.seats[t.seatOf(u.id)];
+  if (t.train) { r.table = null; closeTable(t); push(u.id, { t: 'left', note }); pushMe(u); return; }
   if (s && t.live() && s.inHand && s.total > 0) {
     u.data.stats.net -= s.total; u.data.stats.hands++; u.data.stats.run = 0; weekOf(u).n -= s.total;
     Q.hist.run(u.id, Date.now(), MODES[t.mode].name, -s.total, 'Вышел из раздачи', JSON.stringify(s.cards));
@@ -328,7 +342,7 @@ function register(u, t) {
   if (r.tour) fail(r.tour.status === 'run' ? 'Вы уже играете турнир' : 'Вы уже записаны на турнир');
   if (t.status !== 'open') fail('Турнир уже начался');
   if (u.chips < t.buy) fail(`Для взноса нужно ${t.buy} фишек`);
-  if (!t.add({ id: u.id, name: u.name, ava: faceOf(u), back: u.data.back, toss: u.data.toss, plus: isPlus(u), pace: PACE[u.data.prefs.pace] })) fail('Мест не осталось');
+  if (!t.add({ id: u.id, name: u.name, ava: faceOf(u), back: backOf(u), toss: u.data.toss, plus: isPlus(u), pace: PACE[u.data.prefs.pace] })) fail('Мест не осталось');
   u.chips -= t.buy; u.entry = t.buy; r.tour = t; save(u);
   if (t.kind === 'duel') { if (t.players.size === 2) t.startAt = Date.now(); else if (!process.env.SOLO) t.startAt = Date.now() + 8000 / Number(process.env.SPEED || 1); }
   if (t.kind === 'quick' && !t.startAt) t.startAt = Date.now() + 12000 / Number(process.env.SPEED || 1);
@@ -355,7 +369,7 @@ function friendList(id) {
 }
 // Тестовые друзья: на них можно проверить сообщения, подарки и приглашения. Включаются переменной DEMO_FRIENDS
 // Чем оформлена карточка игрока: своя тема или чёрный атлас из Plus
-const DEMO_ROOM = { mark: 'emerald', sonya: 'wine', timur: 'walnut' };
+const DEMO_ROOM = { mark: 'night', sonya: 'wine' };
 const skinOf = (u) => { const room = u.data.room || (u.data.demo && DEMO_ROOM[u.key]) || 'classic', plus = isPlus(u); return { room: room === 'gold' && !plus ? 'classic' : room, deco: plus && u.data.prefs.deco !== false }; };
 const DEMO = [['Mark', 2, 1400, 'Марк Тест'], ['Sonya', 6, 700, 'Соня Тест'], ['Timur', 9, 3200, 'Тимур Тест']];
 const demoIds = process.env.DEMO_FRIENDS ? DEMO.map(([name, ava, x, was]) => { const key = name.toLowerCase(), row = Q.byKey.get(key), old = Q.byKey.get(was.toLowerCase()), mine = (r) => r && JSON.parse(r.data).demo; if (mine(row)) return row.id; if (row) return old?.id; if (mine(old)) { const u = getUser(old.id); u.name = name; u.key = key; save(u); return old.id; } const id = Number(Q.ins.run(name, key, START, JSON.stringify({ ...blank(), ava, xp: x, fresh: false, demo: true }), Date.now(), Date.now()).lastInsertRowid); return id; }) : [];
@@ -377,7 +391,7 @@ const seat = (u) => { const t = R(u.id).table; const i = t ? t.seatOf(u.id) : -1
 const wake = (t, s) => { s.timeouts = 0; if (s.away) { s.away = false; t.changed(); t.kick(); } };
 
 const API = {
-  sync: (u) => { demoFriends(u); const t = R(u.id).table; return { me: meView(u), table: t ? t.view(u.id) : null, tours: tourList(u.id), friends: friendList(u.id), info: { boards: Object.entries(BOARDS).map(([id, b]) => ({ id, name: b.name, text: b.text })), modes: Object.fromEntries([...OPEN, 'duel'].map((m) => [m, MODES[m]])), duels: Object.entries(DUELS).map(([id, d]) => ({ id, ...d })), stakes: STAKES.map((s) => ({ ...s, blitz: buyIn('blitz', s) })), rules: Object.entries(SILLY).map(([id, r]) => ({ id, name: r.name, text: ({ wild: 'Одно из достоинств заменяет любую карту.', trump: 'Одна масть — козырь. Для козырного флеша хватит четырёх карт.' })[id] || r.make().text })), shop: SHOP, plus: PLUS, tourFree: TOUR_FREE, ranks: RANKS.map(([level, name]) => ({ level, name, xp: xpAt(level) })), auth: authList, packs: Object.entries(PACKS).map(([id, p]) => ({ id, ...p })), pay: payOn, bots: BOTS.map((b) => ({ id: b.id, name: b.name, about: b.about, style: styleOf(b) })), speeds: SPEEDS } }; },
+  sync: (u) => { demoFriends(u); const t = R(u.id).table; return { me: meView(u), table: t ? t.view(u.id) : null, tours: tourList(u.id), friends: friendList(u.id), info: { boards: Object.entries(BOARDS).map(([id, b]) => ({ id, name: b.name, text: b.text })), modes: Object.fromEntries([...OPEN, 'duel'].map((m) => [m, MODES[m]])), duels: Object.entries(DUELS).map(([id, d]) => ({ id, ...d })), stakes: STAKES.map((s) => ({ ...s, blitz: buyIn('blitz', s) })), tour: { speeds: SPEEDS, stacks: STACKS, levels: LEVELS }, rules: Object.entries(SILLY).map(([id, r]) => ({ id, name: r.name, text: ({ wild: 'Одно из достоинств заменяет любую карту.', trump: 'Одна масть — козырь. Для козырного флеша хватит четырёх карт.' })[id] || r.make().text })), shop: SHOP, plus: PLUS, tourFree: TOUR_FREE, ranks: RANKS.map(([level, name]) => ({ level, name, xp: xpAt(level) })), auth: authList, packs: Object.entries(PACKS).map(([id, p]) => ({ id, ...p })), pay: payOn, bots: BOTS.map((b) => ({ id: b.id, name: b.name, about: b.about, style: styleOf(b) })), speeds: SPEEDS } }; },
   name: (u, { name }) => {
     name = cleanText(name, 14).replace(/\s+/g, ' ');
     if (!/^[a-z0-9][a-z0-9 _-]{1,13}$/i.test(name)) fail('Имя: 2–14 знаков, английские буквы и цифры');
@@ -453,7 +467,7 @@ const API = {
   award: (u) => { const l = db.prepare('SELECT sum FROM awards WHERE uid = ? AND got = 0').all(u.id), got = l.reduce((a, x) => a + x.sum, 0); if (!got) fail('Призов пока нет'); db.prepare('UPDATE awards SET got = 1 WHERE uid = ?').run(u.id); u.chips += got; move(u, 'Рейтинг недели', got); save(u); pushMe(u); return { got }; },
   quest: (u, { id }) => { const q = quests(u).find((x) => x.id === id); if (!q || q.got || q.n < QUESTS[id].need) fail('Задание ещё не выполнено'); q.got = true; u.chips += QUESTS[id].prize; move(u, 'Задание', QUESTS[id].prize); save(u); pushMe(u); return { got: QUESTS[id].prize }; },
   achieve: (u, { id }) => { const a = Object.hasOwn(ACH, id) && u.data.ach[id]; if (!a || a.got || a.n < ACH[id].need) fail('Награда ещё не открыта'); a.got = true; u.chips += ACH[id].prize; move(u, `Награда «${ACH[id].name}»`, ACH[id].prize); save(u); pushMe(u); return { got: ACH[id].prize }; },
-  buy: (u, { id }) => { const it = Object.hasOwn(SHOP, id) && SHOP[id]; if (!it) fail('Нет такого товара'); if (it.plus) { if (!isPlus(u)) fail('Это входит в BLEFF Plus'); } else if (!u.data.items.includes(id)) { if (u.chips < it.price) fail('Не хватает фишек'); u.chips -= it.price; u.data.items.push(id); if (it.price) move(u, `${{ back: 'Рубашка', face: 'Вид карт', toss: 'Сброс карт', room: 'Тема' }[id.split(':')[0]]} «${it.name}»`, -it.price); } const [k, v] = id.split(':'); u.data[k] = v; save(u); const t = R(u.id).table; if (t && k !== 'face' && k !== 'room') { t.seats[t.seatOf(u.id)][k] = v; t.changed(); } pushMe(u); },
+  buy: (u, { id }) => { const it = Object.hasOwn(SHOP, id) && SHOP[id]; if (!it) fail('Нет такого товара'); if (it.plus) { if (!isPlus(u)) fail('Это входит в BLEFF Plus'); } else if (!u.data.items.includes(id)) { if (u.chips < it.price) fail('Не хватает фишек'); u.chips -= it.price; u.data.items.push(id); if (it.price) move(u, `${{ back: 'Рубашка', face: 'Вид карт', toss: 'Сброс карт', room: 'Тема' }[id.split(':')[0]]} «${it.name}»`, -it.price); } const [k, v] = id.split(':'); u.data[k] = v; save(u); const t = R(u.id).table; if (t && k !== 'face' && k !== 'room') { t.seats[t.seatOf(u.id)][k] = k === 'back' ? backOf(u) : v; t.changed(); } pushMe(u); },
   trial: (u) => { if (u.data.plus) fail('Пробный период уже был'); if (u.data.fresh) fail('Сначала выберите имя'); u.data.plus = { till: Date.now() + PLUS.trial * 86400e3 }; save(u); pushMe(u); return { till: u.data.plus.till }; },
   wallet: walletList,
   history: (u) => Q.hists.all(u.id).map((h) => ({ ...h, cards: JSON.parse(h.cards) })),
@@ -465,9 +479,10 @@ const API = {
     const fresh = !t; t ||= makeCash({ mode, stake, pub: true, level: stake <= 1 ? 'easy' : stake <= 4 ? 'normal' : 'hard' });
     try { sitDown(u, t); } catch (e) { if (fresh) closeTable(t); throw e; }
   },
-  create: (u, { mode, stake, bots, level, rule }) => {
-    okMode(mode); stake = okStake(stake); bots = Math.max(0, Math.min(5, Math.floor(Number(bots)) || 0));
-    const t = makeCash({ mode, stake, pub: false, bots, level: ['easy', 'normal', 'hard'].includes(level) ? level : 'normal', host: u.id, rule: DEV && Object.hasOwn(SILLY, rule) ? rule : null });
+  train: (u, { mode }) => { if (!['classic', 'silly', 'short'].includes(mode)) fail('Нет такого режима'); const t = makeTrain(mode); try { sitDown(u, t); } catch (e) { closeTable(t); throw e; } },
+  create: (u, { mode, stake, bots, rule }) => {
+    okMode(mode); stake = okStake(stake);
+    const t = makeCash({ mode, stake, pub: false, bots: bots ? BOTS_N : 0, host: u.id, rule: DEV && Object.hasOwn(SILLY, rule) ? rule : null });
     try { sitDown(u, t); } catch (e) { closeTable(t); throw e; }
     return { code: t.code };
   },
@@ -477,7 +492,7 @@ const API = {
   act: (u, { a, to, hand }) => { const [t, i, s] = seat(u); if (hand !== t.handNo) return; wake(t, s); if (t.turn === i && !t.act(i, a, to)) fail('Такая ставка сейчас невозможна'); },
   swap: (u, { idx }) => { const [t, i, s] = seat(u); s.timeouts = 0; t.doSwap(i, Array.isArray(idx) ? idx.slice(0, 4) : []); },
   back: (u) => { const [t, , s] = seat(u); wake(t, s); },
-  rebuy: (u) => { const [t, , s] = seat(u); if (t.tour) fail('В турнире докупка закрыта'); if (s.stack > 0) return; if (u.chips < t.buy) fail('Не хватает фишек для докупки'); u.chips -= t.buy; s.stack = t.buy; u.escrow = t.buy; s.away = false; save(u); pushMe(u); t.changed(); t.kick(); },
+  rebuy: (u) => { const [t, , s] = seat(u); if (t.tour) fail('В турнире докупка закрыта'); if (s.stack > 0) return; if (t.train) { s.stack = t.buy; s.away = false; t.changed(); t.kick(); return; } if (u.chips < t.buy) fail('Не хватает фишек для докупки'); u.chips -= t.buy; s.stack = t.buy; u.escrow = t.buy; s.away = false; save(u); pushMe(u); t.changed(); t.kick(); },
   chat: (u, { text }) => { const [t, , s] = seat(u); text = cleanText(text, 140); if (!text) return; s.said = (s.said || []).filter((x) => Date.now() - x < 5000); if (s.said.length >= 5) fail('Не так быстро'); s.said.push(Date.now()); chat(t, s, text); },
 
   friends: (u) => friendList(u.id),
@@ -521,13 +536,13 @@ const API = {
   tourJoin: (u, { id }) => { const t = tours.get(id); if (!t) fail('Турнир уже закончился'); if (t.kind === 'own' && t.host !== u.id && !areFriends(t.host, u.id)) fail('Введите код турнира'); register(u, t); },
   tourLeave: (u) => unregister(u),
   tourQuick: (u, { buy }) => { if (!TIERS.includes(buy)) fail('Нет такого турнира'); register(u, quickTour(buy)); },
-  tourCreate: (u, { name, mode, buy, size, speed, bots }) => {
+  tourCreate: (u, { name, mode, buy, size, speed, bots, stack, pay }) => {
     if (R(u.id).tour) fail('Вы уже записаны на турнир'); okMode(mode);
     buy = [0, 500, 1000, 5000, 10000].includes(buy) ? buy : fail('Нет такого взноса'); size = [2, 4, 6, 12, 18].includes(size) ? size : fail('Нет такого размера');
     if (!isPlus(u) && size > TOUR_FREE.size) fail('Турниры больше 6 игроков открывает BLEFF Plus');
     if (toursLeft(u) === 0) fail('Сегодня вы уже создали турнир. С BLEFF Plus их сколько угодно');
     if (u.chips < buy) fail(`Для взноса нужно ${buy} фишек`);
-    const t = makeTour({ kind: 'own', host: u.id, name: cleanText(name, 24) || `Турнир ${u.name}`, mode, buy, size, speed: SPEEDS[speed] ? speed : 'fast', bots: !!bots });
+    const t = makeTour({ kind: 'own', host: u.id, name: cleanText(name, 24) || `Турнир ${u.name}`, mode, buy, size, speed: Object.hasOwn(SPEEDS, speed) ? speed : 'fast', stack: STACKS.includes(stack) ? stack : 3000, pay: pay === 'one' ? 'one' : 'top', bots: !!bots });
     register(u, t); if (!isPlus(u)) { u.data.made = { d: day(), n: (u.data.made?.d === day() ? u.data.made.n : 0) + 1 }; save(u); pushMe(u); } return { code: t.code };
   },
   tourStart: (u) => { const t = R(u.id).tour; if (!t || t.host !== u.id) fail('Начать может только организатор'); if (!t.bots && t.players.size < 2) fail('Нужно хотя бы два игрока'); t.start(); pushTours(); },

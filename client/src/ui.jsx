@@ -1,6 +1,6 @@
 import { cloneElement } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { Spade, Heart, Diamond, Club, X, ChevronRight, Check, Sparkle, Sort, Layers, Eye, EyeOff, Seven, Rows, Cut, Crown, SquarePlus, Repeat, Bomb, Fog, Art, ArrowRight, Rotate, Flash, Moon, Sound, SunMoon, Minus } from './icons.jsx';
+import { Spade, Heart, Diamond, Club, X, ChevronRight, Check, Sparkle, EyeOff, Eye, Seven, Rows, Crown, Repeat, Art, Rotate, Flash, Swap, User, Users } from './icons.jsx';
 import { S, set, fmt } from './store.js';
 
 // Стекло из библиотеки включено везде. Chrome гнёт живой фон. Safari и все браузеры iPhone так не умеют: там та же
@@ -15,10 +15,12 @@ const SUITS = [Spade, Heart, Diamond, Club], SN = ['пик', 'червей', 'б
 const RK = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'], RN = ['двойка', 'тройка', 'четвёрка', 'пятёрка', 'шестёрка', 'семёрка', 'восьмёрка', 'девятка', 'десятка', 'валет', 'дама', 'король', 'туз'];
 export const Suit = ({ s, size }) => { const I = SUITS[s]; return <I size={size} class={`suit s${s}`} aria-hidden="true" />; };
 
+// Именная рубашка: первая буква имени
+const initial = (n) => ((n || '').match(/[A-Za-z0-9]/) || ['B'])[0].toUpperCase();
 // На карте только буква и масть. «?» обозначает «Дурацкий», где карта может стать чем угодно
 export function Card({ c, k = '', back = 'plain', dim, hit, wild, i = 0, note, face = S.me?.face || 'classic' }) {
   if (c === '?') return <span class={`card jk f-${face} ${k}`} aria-hidden="true"><b>?</b></span>;
-  if (c < 0) return <span class={`card hid ${k} b-${back}`} style={{ '--i': i }} role="img" aria-label={note || 'Закрытая карта'}>{note && <em>{note}</em>}</span>;
+  if (c < 0) { const own = back.startsWith('mono'); return <span class={`card hid ${k} b-${own ? 'mono' : back}`} style={{ '--i': i }} role="img" aria-label={note || 'Закрытая карта'}>{own && <u class="mono">{back[5] || initial(S.me?.name)}</u>}{note && <em>{note}</em>}</span>; }
   const s = c & 3, r = c >> 2;
   return <span class={`card f-${face} ${k} s${s} ${dim ? 'dim' : ''} ${hit ? 'hit' : ''} ${wild === r ? 'wild' : ''}`} style={{ '--i': i }} role="img" aria-label={`${RN[r]} ${SN[s]}`}><b class={r === 8 ? 'ten' : ''}>{RK[r]}</b><Suit s={s} /></span>;
 }
@@ -40,7 +42,7 @@ export const Coin = ({ s = 16, c = 'r' }) => <svg class="coin" data-c={c} width=
 export const Sum = ({ v, sign }) => <span class="sum"><Num v={v} sign={sign} /></span>;
 export const Tile = ({ i: I, s = 24 }) => <span class="tile" aria-hidden="true"><I size={s} /></span>;
 
-const RULE = { wild: Sparkle, low: Sort, three: Layers, forehead: EyeOff, open: Eye, seven: Seven, boards: Rows, short: Cut, trump: Crown, six: SquarePlus, swap: Repeat, bomb: Bomb, fog: Fog, pass: ArrowRight, carousel: Rotate, burn: Flash, blind: Moon, show: Sound, flip: SunMoon, extra: Minus, queen: Spade };
+const RULE = { wild: Sparkle, coin: Swap, dealer: User, siam: Users, shot: Flash, forehead: EyeOff, seven: Seven, boards: Rows, trump: Crown, swap: Repeat, carousel: Rotate, queen: Spade };
 // Крупно правило показано предметом. Мельче 28 пикселей тёмные предметы сливаются со столом, там линейная иконка
 export const RuleTile = ({ id, s = 32 }) => (s < 28 || !RULE[id] ? <Tile i={RULE[id] || Sparkle} s={s} /> : <span class="tile obj" aria-hidden="true"><img src={`./img/r-${id}.webp`} width={s} height={s} alt="" draggable={false} decoding="sync" /></span>);
 
@@ -188,8 +190,8 @@ export const PCard = ({ ava, name, children, onFace }) => { const c = <span clas
 
 // ---------- вид стола ----------
 export const TABLES = [['graph', 'Графит'], ['oval', 'Овал'], ['glow', 'Свет'], ['light', 'Светлый']];
-// Тема красит всё приложение и игровой экран: мини-экран с картами и кнопкой
-export const RoomPic = ({ k, big }) => <span class={`roomp ${big ? 'big' : ''}`} data-room={k} aria-hidden="true"><i /><i /><u /></span>;
+// Тема красит всё приложение: показываем главный экран в миниатюре
+export const RoomPic = ({ k, big }) => <span class={`roomp ${big ? 'big' : ''}`} data-room={k} aria-hidden="true"><span class="rph"><i /><b /></span><span class="rpm"><i /><i /></span><span class="rpt"><i /><i /></span><u /></span>;
 export const roomOf = (me) => (me?.room && (me.room !== 'gold' || me.plus) ? me.room : 'classic');
 export const tableOf = (me) => (TABLES.some(([k]) => k === me?.prefs.bg) ? me.prefs.bg : 'graph');
 export const TablePick = ({ value, onChange, mode = 'classic' }) => <div class="tpick" role="radiogroup" aria-label="Вид стола">{TABLES.map(([k, t]) => <button type="button" role="radio" key={k} aria-checked={value === k} onClick={() => onChange(k)}><span class="tv tone" data-b={k} data-m={mode} aria-hidden="true">{k === 'oval' && <i class="rim" />}<span><i /><i /><i /></span><u /></span><b>{t}</b></button>)}</div>;

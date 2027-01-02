@@ -19,13 +19,13 @@ export const BOTS = [
 const rnd = Math.random;
 
 // Шанс на банк методом Монте-Карло. Бот видит ровно то же, что видел бы человек на его месте.
-export function equity(t, i, iters, hole = t.seats[i].cards.map((c, k) => (t.hid(k) ? -1 : c)), gift = -1) {
+export function equity(t, i, iters, hole = t.seats[i].cards.map((c, k) => (t.hid(k) ? -1 : c))) {
   const R = t.rule, me = t.seats[i];
   const known = new Set();
   let mine = hole.slice();
-  mine.concat(me.seen || [], gift, t.burnt ?? -1).forEach((c) => c >= 0 && known.add(c));
-  const boards = t.boards.map((b) => b.map((c, k) => (R.fog && k === 4 ? -1 : c)));
-  boards.forEach((b) => b.forEach((c) => c >= 0 && known.add(c)));
+  mine.concat(me.seen || [], t.dealer?.[0] ?? -1, t.reveal && t.dealer ? t.dealer[1] : -1).forEach((c) => c >= 0 && known.add(c));
+  const boards = t.boards;
+  boards.forEach((b) => b.forEach((c) => known.add(c)));
   // Соперники по кругу, начиная с соседа слева
   let opp = [];
   for (let d = 1; d < t.max; d++) {
@@ -35,17 +35,15 @@ export function equity(t, i, iters, hole = t.seats[i].cards.map((c, k) => (t.hid
     opp.push(vis);
   }
   if (!opp.length) return 1;
-  // Карта, которую собираемся отдать, окажется у соседа слева
-  if (gift >= 0) opp[0] = [gift, ...opp[0].slice(1)];
   // «Карусель»: до переезда играем за карты соседа справа, а наши достанутся соседу слева
   if (R.carousel && !t.swapped) { const all = [mine, ...opp]; all.unshift(all.pop()); mine = all[0]; opp = all.slice(1); }
   // «Дама пик»: чужую даму ищем среди всех, кому сдавали, в том числе среди сбросивших
-  const giving = R.pass && !t.swapped && t.phase !== 'swap';
   const cursed = R.queen && mine.includes(QS), seenQ = opp.findIndex((o) => o.includes(QS));
   if (cursed) return 0;
   if (R.queen) known.add(QS);
   const deck = makeDeck(R.short).filter((c) => !known.has(c));
-  const total = R.six ? 6 : 5;
+  // «Монетка» ещё не брошена: половину раз побеждает слабая рука
+  const flip = R.coin && !R.fell;
   let win = 0;
   const fill = (a) => a.map((c) => (c >= 0 ? c : draw()));
   let top;
@@ -53,18 +51,18 @@ export function equity(t, i, iters, hole = t.seats[i].cards.map((c, k) => (t.hid
   for (let n = 0; n < iters; n++) {
     top = deck.length;
     const h = fill(mine), os = opp.map(fill), q = !R.queen ? -1 : seenQ >= 0 || t.reveal ? seenQ : Math.floor(rnd() * (t.dealt - 1));
-    // «Передай соседу»: до обмена считаем, что каждый отдаст младшую карту
-    if (giving) { const all = [h, ...os], low = all.map((a) => (a[0] >> 2 <= a[1] >> 2 ? 0 : 1)), out = all.map((a, k) => a[low[k]]); all.forEach((a, k) => { a[low[k]] = out[(k + all.length - 1) % all.length]; }); }
+    const low = flip ? n % 2 === 1 : R.low, house = t.dealer && [t.dealer[0], t.reveal ? t.dealer[1] : draw()];
     for (const b of boards) {
-      const bb = fill(b); while (bb.length < total) bb.push(draw());
-      if (R.burn && t.burnt === null) bb[0] = draw();
-      let my = evalHand(h, bb, R); if (R.low) my = -my;
+      const bb = b.slice(); while (bb.length < 5) bb.push(draw());
+      let my = evalHand(h, bb, R), top1 = my; if (low) my = -my;
       let ties = 1, lost = false;
       for (const [k, o] of os.entries()) {
         if (k === q) continue;
-        let s = evalHand(o, bb, R); if (R.low) s = -s;
+        let s = evalHand(o, bb, R); if (s > top1) top1 = s; if (low) s = -s;
         if (s > my) { lost = true; break; } if (s === my) ties++;
       }
+      // Дилер обошёл всех: делим поровну. Если проиграли сопернику, у дилера могла быть рука ещё сильнее
+      if (house) { const d = evalHand(house, bb, R); for (const o of lost ? os : []) top1 = Math.max(top1, evalHand(o, bb, R)); if (d > top1) { win += 1 / (os.length + 1); continue; } }
       if (!lost) win += 1 / ties / boards.length;
     }
   }
@@ -125,11 +123,4 @@ export function decideSwap(t, i) {
     if (e > bestEq) { bestEq = e; best = idx; }
   }
   return best;
-}
-
-// «Передай соседу» и «Лишняя»: с какой картой расстаться. Отданная карта усилит соседа, выброшенная — никого
-export function decideGive(t, i) {
-  const c = t.seats[i].cards, pass = t.rule.pass;
-  const v = c.map((x, k) => equity(t, i, 70, pass ? c.map((y, n) => (n === k ? -1 : y)) : c.filter((_, n) => n !== k), pass ? x : -1));
-  return v.indexOf(Math.max(...v));
 }

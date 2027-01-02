@@ -1,7 +1,7 @@
 import { render } from 'preact';
 import { auto, glass as lib } from '../vendor/liquid-glass/liquid-glass.mjs';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { SpadeLine, Trophy, Users, User, Storefront, Monitor, Smartphone, ChevronLeft, PlusS, Gear, Signal, Wifi, Battery, Check, Warn, Dots, SquarePlus, Hash, BookOpen, UserPlus, Art } from './icons.jsx';
+import { SpadeLine, Trophy, Users, User, Storefront, Monitor, Smartphone, ChevronLeft, PlusS, Gear, Signal, Wifi, Battery, Check, Warn, Dots, SquarePlus, Hash, BookOpen, UserPlus, Art, Bot } from './icons.jsx';
 import { useS, S, set, start, Shown, warm, LOCAL } from './store.js';
 import { setSound, unlock } from './sound.js';
 import { setVibro } from './hap.js';
@@ -14,7 +14,7 @@ const claims = (me) => (me.daily.ready ? 1 : 0) + (me.refill.ok && !me.refill.in
 const go = (id) => set({ tab: id, sub: null });
 
 const Bal = ({ me }) => <button type="button" class="bal" {...glass('button')} onClick={() => open('wallet')} aria-haspopup="dialog" aria-label={`Фишек: ${me.chips}. Открыть кошелёк`}><Coin s={18} /><b><Count v={me.chips} /></b><PlusS size={18} /></button>;
-const MENU = [[SquarePlus, 'Свой стол', () => open('create')], ...(LOCAL ? [] : [[Hash, 'Войти по коду', () => open('join')]]), [Trophy, 'Новый турнир', () => open('tourCreate')], [BookOpen, 'Правила', () => open('rules')]];
+const MENU = [[Bot, 'С ботами', () => open('bots')], ...(LOCAL ? [] : [[SquarePlus, 'Свой стол', () => open('create')], [Hash, 'Войти по коду', () => open('join')]]), [Trophy, 'Новый турнир', () => open('tourCreate')], [BookOpen, 'Правила', () => open('rules')]];
 function More({ s }) {
   const [on, setOn] = useState(false), live = BEND && !turned(), list = MENU;
   const items = list.map(([I, t, f]) => <button type="button" key={t} onClick={() => { setOn(false); f(); }}><I size={24} />{t}</button>);
